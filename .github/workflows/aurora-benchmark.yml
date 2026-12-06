@@ -16,7 +16,7 @@ run-name: aurora-benchmark ${{ github.ref_name }} (${{ inputs.orders || '10000' 
 # The databases stay: Aurora pauses itself after 15 idle minutes, DynamoDB and the empty bucket
 # cost nothing idle.
 #
-# NOT FREE. A run of 10 000 orders costs about $0.35-0.75 (us-east-1, 2026-12):
+# NOT FREE. A run of 10 000 orders costs about $0.25-0.50 (us-east-1, 2026-12):
 #   Aurora PostgreSQL ~$0.05-0.25  0.5-2 ACU for the run plus 15 idle minutes before it pauses ($0.12 per ACU-hour)
 #   Aurora MySQL      ~$0.05-0.25  the same
 #   DynamoDB          ~$0.06       30 000 writes x 3 write units (table + 2 indexes), $0.625 per million
@@ -32,7 +32,7 @@ on:
   workflow_dispatch:
     inputs:
       orders:
-        description: How many orders to create, load, update and delete (10 000 cost about $0.35-0.75 in AWS)
+        description: How many orders to create, load, update and delete (10 000 cost about $0.25-0.50 in AWS)
         default: '10000'
       aurora:
         description: Aurora Serverless v2 PostgreSQL
@@ -82,9 +82,9 @@ defaults:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
-    # Aurora PostgreSQL ~25, Aurora MySQL ~25, DynamoDB ~35, S3 ~70 and S3 Express ~30 minutes for
-    # 10 000 orders (one request at a time); the AWS session of the role lasts up to 4 hours
-    timeout-minutes: 240
+    # 10 000 orders in parallel (8-100 threads per target): about half an hour for every target
+    # together, plus ~10 minutes when the stack is created; the AWS session of the role lasts up to 4 hours
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 

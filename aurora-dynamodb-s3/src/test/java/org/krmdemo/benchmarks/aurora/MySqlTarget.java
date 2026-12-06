@@ -6,14 +6,11 @@ import org.krmdemo.benchmarks.aurora.model.OrderType;
 import org.krmdemo.benchmarks.aurora.persistence.UuidV7Generator;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+import com.zaxxer.hikari.HikariDataSource;
 import org.testcontainers.mysql.MySQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.ByteBuffer;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -43,7 +40,7 @@ final class MySqlTarget implements BenchTarget {
     private final Kind kind;
     private final String about;
     private final MySQLContainer container;
-    private final SingleConnectionDataSource single;
+    private final HikariDataSource pool;
     private final JdbcClient jdbc;
     private final JsonMapper json = JsonMapper.builder().build();
     private final UuidV7Generator ids = new UuidV7Generator();
@@ -51,13 +48,13 @@ final class MySqlTarget implements BenchTarget {
     final Duration firstConnect;
 
     private MySqlTarget(String name, Kind kind, String where, MySQLContainer container,
-                        Connection connection, Duration firstConnect) {
+                        HikariDataSource pool, Duration firstConnect) {
         this.name = name;
         this.kind = kind;
         this.container = container;
         this.firstConnect = firstConnect;
-        this.single = new SingleConnectionDataSource(connection, true);
-        this.jdbc = JdbcClient.create(single);
+        this.pool = pool;
+        this.jdbc = JdbcClient.create(pool);
         jdbc.sql("""
                 CREATE TABLE IF NOT EXISTS orders (
                     id                  BINARY(16)  PRIMARY KEY,
@@ -87,15 +84,15 @@ final class MySqlTarget implements BenchTarget {
     }
 
     /** MySQL 8.0 in Docker, started by Testcontainers (the caller checks that Docker is there). */
-    static MySqlTarget docker() {
+    static MySqlTarget docker(int connections) {
         long t0 = System.nanoTime();
         MySQLContainer c = new MySQLContainer(DOCKER_IMAGE).withDatabaseName("benchdb");
         c.start();
         try {
-            Connection conn = new DriverManagerDataSource(c.getJdbcUrl(), c.getUsername(), c.getPassword()).getConnection();
-            return new MySqlTarget("docker-mysql", Kind.LOCAL, "MySQL in Docker (Testcontainers) on this machine",
-                    c, conn, Duration.ofNanos(System.nanoTime() - t0));
-        } catch (SQLException | RuntimeException e) {
+            return new MySqlTarget("docker-mysql", Kind.LOCAL, "MySQL in Docker (Testcontainers) on this machine", c,
+                    Pools.jdbc("docker-mysql", c.getJdbcUrl(), c.getUsername(), c.getPassword(), connections),
+                    Duration.ofNanos(System.nanoTime() - t0));
+        } catch (RuntimeException e) {
             c.stop();
             throw new IllegalStateException("docker-mysql: " + e.getMessage(), e);
         }
@@ -105,28 +102,11 @@ final class MySqlTarget implements BenchTarget {
      * A MySQL over the network, for example Aurora MySQL Serverless v2. A paused Aurora resumes on
      * the first connection, so this retries for up to {@code wait}.
      */
-    static MySqlTarget remote(String name, String url, String user, String password, Duration wait) {
-        DriverManagerDataSource ds = new DriverManagerDataSource(url, user, password);
-        long t0 = System.nanoTime();
-        long deadline = t0 + wait.toNanos();
-        SQLException last = null;
-        while (System.nanoTime() < deadline) {
-            try {
-                Connection c = ds.getConnection();
-                return new MySqlTarget(name, Kind.CLOUD, "remote " + url.replaceAll("\\?.*", ""), null, c,
-                        Duration.ofNanos(System.nanoTime() - t0));
-            } catch (SQLException e) {
-                last = e;
-                System.out.println("[" + name + "] not reachable yet: " + e.getMessage());
-                try {
-                    Thread.sleep(Duration.ofSeconds(5));
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    throw new IllegalStateException(ie);
-                }
-            }
-        }
-        throw new IllegalStateException(name + ": no connection within " + wait, last);
+    static MySqlTarget remote(String name, String url, String user, String password, Duration wait,
+                              int connections) {
+        Duration took = Pools.awaitConnection(name, url, user, password, wait);
+        return new MySqlTarget(name, Kind.CLOUD, "remote " + url.replaceAll("\\?.*", ""), null,
+                Pools.jdbc(name, url, user, password, connections), took);
     }
 
     @Override public String name() { return name; }
@@ -230,7 +210,7 @@ final class MySqlTarget implements BenchTarget {
     @Override
     public void close() {
         try {
-            single.destroy();
+            pool.close();
         } finally {
             if (container != null) {
                 container.stop();

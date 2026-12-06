@@ -25,9 +25,10 @@ in order; delete each from this file when it is done, and the file when it is em
 
 ## 4. The first full run
 
-About three and a half hours with every cloud target (plus ~10 minutes the first time: the stack
-`aurora-benchmark` is created) and about $0.35–0.75. Aurora MySQL and S3 Express are new since
-the run of 2026-12-04, so their lines have nothing to compare with. Ask the owner, then:
+About half an hour with every cloud target (one thread on 500 orders, then 10 000 orders in
+parallel, then the race) and about $0.25–0.50. The stack exists already (created by the first
+run of 1 000 orders, 2026-12-06). Aurora MySQL and S3 Express are new since the run of
+2026-12-04, so their lines have nothing to compare with. Ask the owner, then:
 
 ```
 gh workflow run aurora-benchmark.yml -R krm-demo/ai-benchmarks

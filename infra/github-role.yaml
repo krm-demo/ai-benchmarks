@@ -44,7 +44,7 @@ Resources:
         # (a DependsOn would fail when the provider already exists and is not created here)
         - Key: oidc-provider
           Value: !If [CreateProvider, !Ref GitHubOidcProvider, existing]
-      # a full run of every cloud target takes about three and a half hours
+      # room for long runs (a run of 10 000 orders in parallel takes about half an hour)
       MaxSessionDuration: 14400
       AssumeRolePolicyDocument:
         Version: '2012-10-17'

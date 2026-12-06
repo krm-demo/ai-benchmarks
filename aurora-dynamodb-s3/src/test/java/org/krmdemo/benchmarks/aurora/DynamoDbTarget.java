@@ -60,8 +60,8 @@ final class DynamoDbTarget implements BenchTarget {
     }
 
     /** The real DynamoDB: credentials and region from the environment, the table from infra/aurora-benchmark.yaml. */
-    static DynamoDbTarget aws(String table) {
-        DynamoDbClient ddb = DynamoDbClient.create();
+    static DynamoDbTarget aws(String table, int connections) {
+        DynamoDbClient ddb = DynamoDbClient.builder().httpClient(Pools.http(connections)).build();
         return new DynamoDbTarget("dynamodb", "table " + table + " in " + ddb.serviceClientConfiguration().region()
                 + ", on demand", ddb, null, table);
     }

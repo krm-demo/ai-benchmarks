@@ -1,5 +1,6 @@
 package org.krmdemo.benchmarks.aurora;
 
+import com.zaxxer.hikari.HikariDataSource;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.flywaydb.core.Flyway;
 import org.krmdemo.benchmarks.aurora.model.Order;
@@ -8,15 +9,10 @@ import org.krmdemo.benchmarks.aurora.model.OrderStatus;
 import org.krmdemo.benchmarks.aurora.model.OrderType;
 import org.krmdemo.benchmarks.aurora.persistence.jdbc.OrderJdbcClient;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import tools.jackson.databind.json.JsonMapper;
 
-import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -25,70 +21,56 @@ import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
- * Postgres through {@link OrderJdbcClient}, the persistence code under test. Both kinds use one
- * connection for all operations, so the numbers are the database and the network, not the
- * handshakes of new connections.
+ * Postgres through {@link OrderJdbcClient}, the persistence code under test, over a pool of
+ * already open connections ({@link Pools#jdbc}): the numbers are the database and the network,
+ * not the handshakes of new connections. The sequential phase uses one of them.
  */
 final class PostgresTarget implements BenchTarget {
 
     private final String name;
     private final String about;
     private final EmbeddedPostgres embedded;
-    private final SingleConnectionDataSource single;
+    private final HikariDataSource pool;
     private final JdbcClient jdbc;
     private final OrderJdbcClient orders;
     /** How long the first connection took (an Aurora that paused itself wakes up for it). */
     final Duration firstConnect;
 
-    private PostgresTarget(String name, String about, EmbeddedPostgres embedded, DataSource migrations,
-                           Connection connection, Duration firstConnect) {
+    private PostgresTarget(String name, String about, EmbeddedPostgres embedded, HikariDataSource pool,
+                           Duration firstConnect) {
         this.name = name;
         this.embedded = embedded;
+        this.pool = pool;
         this.firstConnect = firstConnect;
-        Flyway.configure().dataSource(migrations).locations("classpath:db/migration").load().migrate();
-        this.single = new SingleConnectionDataSource(connection, true);
-        this.jdbc = JdbcClient.create(single);
+        Flyway.configure().dataSource(pool).locations("classpath:db/migration").load().migrate();
+        this.jdbc = JdbcClient.create(pool);
         this.orders = new OrderJdbcClient(jdbc, JsonMapper.builder().build(), Clock.systemUTC());
         this.about = about + ", " + jdbc.sql("SELECT version()").query(String.class).single();
     }
 
-    /** Zonky: a real Postgres started in-process, on this machine. */
-    static PostgresTarget embedded() {
+    /** Zonky: a real Postgres started in-process, on this machine; {@code connections} for the parallel phase. */
+    static PostgresTarget embedded(int connections) {
         try {
             long t0 = System.nanoTime();
             EmbeddedPostgres pg = EmbeddedPostgres.start();
-            DataSource ds = pg.getPostgresDatabase();
-            Connection c = ds.getConnection();
-            return new PostgresTarget("embedded-postgres", "Zonky EmbeddedPostgres on the runner", pg, ds, c,
+            HikariDataSource pool = Pools.jdbc("embedded-postgres", pg.getJdbcUrl("postgres", "postgres"),
+                    "postgres", "postgres", connections);
+            return new PostgresTarget("embedded-postgres", "Zonky EmbeddedPostgres on the runner", pg, pool,
                     Duration.ofNanos(System.nanoTime() - t0));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        } catch (SQLException e) {
-            throw new IllegalStateException(e);
         }
     }
 
     /**
      * A Postgres over the network, for example Aurora Serverless v2. A paused Aurora resumes on
-     * the first connection, which takes about 15 seconds, so this retries for up to {@code wait}.
+     * the first connection, which takes about 15 seconds, so this waits for up to {@code wait}.
      */
-    static PostgresTarget remote(String name, String url, String user, String password, Duration wait) {
-        DriverManagerDataSource ds = new DriverManagerDataSource(url, user, password);
-        long t0 = System.nanoTime();
-        long deadline = t0 + wait.toNanos();
-        SQLException last = null;
-        while (System.nanoTime() < deadline) {
-            try {
-                Connection c = ds.getConnection();
-                Duration took = Duration.ofNanos(System.nanoTime() - t0);
-                return new PostgresTarget(name, "remote " + url.replaceAll("\\?.*", ""), null, ds, c, took);
-            } catch (SQLException e) {
-                last = e;
-                System.out.println("[" + name + "] not reachable yet: " + e.getMessage());
-                sleep(Duration.ofSeconds(5));
-            }
-        }
-        throw new IllegalStateException(name + ": no connection within " + wait, last);
+    static PostgresTarget remote(String name, String url, String user, String password, Duration wait,
+                                 int connections) {
+        Duration took = Pools.awaitConnection(name, url, user, password, wait);
+        return new PostgresTarget(name, "remote " + url.replaceAll("\\?.*", ""), null,
+                Pools.jdbc(name, url, user, password, connections), took);
     }
 
     @Override public String name() { return name; }
@@ -157,22 +139,13 @@ final class PostgresTarget implements BenchTarget {
 
     @Override
     public void close() {
-        single.destroy();
+        pool.close();
         if (embedded != null) {
             try {
                 embedded.close();
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-        }
-    }
-
-    private static void sleep(Duration d) {
-        try {
-            Thread.sleep(d);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(e);
         }
     }
 }

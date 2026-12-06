@@ -40,12 +40,40 @@ of orders built on it.
 
 ## The scenario
 
-0. ping: `SELECT 1` (DynamoDB: a read of a missing key; S3: a HEAD of a missing key) a thousand times — the round trip alone;
-1. create N orders (`-Dbench.orders`, 10 000 by default), ten per user, of random types;
-2. load each by id; update each with a version check;
-3. per user (not on S3): lookup(user, type), orders of the user, active orders of the user, orders of the DDA account;
-4. the newest order of every user in one query, ten times: `DISTINCT ON` in Postgres, `ROW_NUMBER()` in H2 and MySQL (they have no `DISTINCT ON`), `$sort` + `$group` in MongoDB, none in DynamoDB;
-5. delete each.
+Three phases on every target, one after another:
+
+1. **One thread**, 500 orders (`-Dbench.latency.orders`): the latency of a single request.
+   - ping: `SELECT 1` (DynamoDB: a read of a missing key; S3: a HEAD of a missing key; MongoDB:
+     `ping`), 500 times — the round trip alone;
+   - create the orders, ten per user, of random types; load each by id; update each with a version check;
+   - per user (not on S3): lookup(user, type), orders of the user, active orders of the user,
+     orders of the DDA account;
+   - the newest order of every user in one query, ten times: `DISTINCT ON` in Postgres,
+     `ROW_NUMBER()` in H2 and MySQL (they have no `DISTINCT ON`), `$sort` + `$group` in MongoDB,
+     none in DynamoDB;
+   - delete each.
+2. **In parallel**, N orders (`-Dbench.orders`: 10 000 by default, 1 000 in the build): the same
+   steps, each by all threads of the target at once; every thread has its own users and its own
+   connection. Operations per second, and p50/p99 under that load.
+
+   | target | threads | connections |
+   |---|--:|---|
+   | h2, embedded-dynamodb | 8 | a JDBC pool / in-process |
+   | embedded-postgres, embedded-mongo, docker-mysql | 16 | a JDBC pool / the driver's pool |
+   | aurora-postgres, mongodb-atlas | 64 | a JDBC pool / the driver's pool (Aurora PostgreSQL allows a few hundred at 2 ACU) |
+   | aurora-mysql | 50 | a JDBC pool (Aurora MySQL allows about a hundred at 2 ACU) |
+   | dynamodb, s3, s3-express | 100 | the SDK's HTTP pool |
+
+   The local databases share the runner's 4 vCPUs with the test, so more threads would not help
+   them; the cloud ones mostly wait for the network. `-Dbench.threads.max` caps all of them.
+   One runner makes the load: for the cloud targets the result is the ceiling of *runner +
+   network + database*, not of the database.
+3. **The race**: 20 rounds of 16 threads that update the same new order from version 1 at the
+   same moment. Exactly one may win and the version must grow by one; otherwise the test fails.
+   A check of the optimistic lock on every target, not a measurement.
+
+For every operation the report gives *count*, *time*, *ops/s*, and the percentiles:
+*p50* (median: half were faster), *p95* (1 in 20 was slower), *p99* (1 in 100 was slower), *max*.
 
 **MongoDB** stores an order as one document of the shape of the Postgres row (`_id`, `version`,
 timestamps, `payload` as a sub-document), with the indexes of the Postgres migration on the
@@ -56,10 +84,6 @@ Create is a PUT with `If-None-Match: *` (fails when the key exists), update a PU
 `If-Match: <ETag>` (S3 refuses it when the object changed: the optimistic lock, one round trip
 because the target remembers the ETag of the version it last read or wrote), delete one DELETE.
 The version and the timestamps are the object's metadata (`x-amz-meta-*`), the body is the order.
-
-One operation at a time, one thread, one open connection: these are latencies, not throughput.
-For every operation the report gives *count*, *total*, *ops/s*, and the percentiles:
-*p50* (median: half were faster), *p95* (1 in 20 was slower), *p99* (1 in 100 was slower), *max*.
 
 ## Running it
 
@@ -84,7 +108,7 @@ For every operation the report gives *count*, *total*, *ops/s*, and the percenti
 
 ## Cost
 
-**Not free.** Every run of 10 000 orders costs about **$0.35–0.75** in AWS, and the stack costs
+**Not free.** Every run of 10 000 orders costs about **$0.25–0.50** in AWS, and the stack costs
 about **$8 a month** while it exists, run or not. The report of each run works out what that run
 cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
 

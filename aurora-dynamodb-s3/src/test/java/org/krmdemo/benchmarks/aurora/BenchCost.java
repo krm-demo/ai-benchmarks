@@ -13,7 +13,7 @@ import java.util.Optional;
  */
 final class BenchCost {
 
-    static final String PRICES_OF = "us-east-1 on-demand prices of 2026-12-04";
+    static final String PRICES_OF = "us-east-1 on-demand prices of 2026-12-04 and 2026-12-06";
 
     // Aurora Serverless v2, PostgreSQL and MySQL alike (Price List API, 2026-12-06: both $0.12)
     static final double AURORA_ACU_HOUR = 0.12;
@@ -112,7 +112,7 @@ final class BenchCost {
         double cost = wru * DDB_WRITE_PER_MILLION / 1e6 + rru * DDB_READ_PER_MILLION / 1e6;
         row(md, r.name(), String.format(Locale.ROOT,
                 "%,d writes × %d write units (table + 2 indexes) at $%.3f per million; %,.0f read units at $%.3f per million. "
-                        + "Twice as much if a order is over 1 KB",
+                        + "Twice as much if an order is over 1 KB",
                 writes, DDB_WRU_PER_WRITE, DDB_WRITE_PER_MILLION, rru, DDB_READ_PER_MILLION),
                 String.format(Locale.ROOT, "%.3f", cost));
         return cost;
@@ -147,16 +147,27 @@ final class BenchCost {
         md.append("| ").append(target).append(" | ").append(what).append(" | ").append(cost).append(" |\n");
     }
 
+    /** The operations of both phases, and of the race (one create, load and delete, many updates per round). */
     private static long count(BenchReport.Result r, String op) {
-        return r.op(op).map(OpStats::count).orElse(0);
+        long n = r.all().filter(s -> s.op.equals(op)).mapToLong(OpStats::count).sum();
+        BenchReport.Race race = r.race();
+        if (race != null) {
+            n += switch (op) {
+                case "create", "load by id", "delete" -> race.rounds();
+                case "update (version check)" -> (long) race.rounds() * race.threads();
+                default -> 0;
+            };
+        }
+        return n;
     }
 
     /** Every search is one query on an index (lookup is a byUser query, picked in memory). */
     private static long searches(BenchReport.Result r) {
-        return r.stats().stream().filter(s -> s.op.startsWith("search:")).mapToLong(OpStats::count).sum();
+        return r.all().filter(s -> s.op.startsWith("search:")).mapToLong(OpStats::count).sum();
     }
 
+    /** How long the target was busy: the operations of one thread added up, the parallel steps on the clock. */
     private static double seconds(BenchReport.Result r) {
-        return r.stats().stream().mapToDouble(OpStats::totalSeconds).sum();
+        return r.all().mapToDouble(OpStats::wallSeconds).sum();
     }
 }

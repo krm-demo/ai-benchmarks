@@ -6,7 +6,7 @@ import org.krmdemo.benchmarks.aurora.model.OrderType;
 import org.krmdemo.benchmarks.aurora.persistence.UuidV7Generator;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+import com.zaxxer.hikari.HikariDataSource;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
@@ -28,15 +28,16 @@ final class H2Target implements BenchTarget {
     private static final String COLUMNS =
             "id, version, created_at, last_updated_at, CAST(payload AS VARCHAR) AS payload ";
 
-    private final SingleConnectionDataSource ds;
+    private final HikariDataSource ds;
     private final JdbcClient jdbc;
     private final JsonMapper json = JsonMapper.builder().build();
     private final UuidV7Generator ids = new UuidV7Generator();
     final Duration firstConnect;
 
-    H2Target() {
+    /** {@code connections}: the pool of the parallel phase (H2 in memory takes many at once). */
+    H2Target(int connections) {
         long t0 = System.nanoTime();
-        this.ds = new SingleConnectionDataSource("jdbc:h2:mem:orders;DB_CLOSE_DELAY=-1", "sa", "", true);
+        this.ds = Pools.jdbc("h2", "jdbc:h2:mem:orders;DB_CLOSE_DELAY=-1", "sa", "", connections);
         this.jdbc = JdbcClient.create(ds);
         jdbc.sql("""
                 CREATE TABLE orders (
@@ -160,7 +161,7 @@ final class H2Target implements BenchTarget {
     @Override
     public void close() {
         jdbc.sql("SHUTDOWN").update();
-        ds.destroy();
+        ds.close();
     }
 
     // ---------------------------------------------------------------- mapping

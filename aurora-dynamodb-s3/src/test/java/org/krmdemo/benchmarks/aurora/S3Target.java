@@ -63,8 +63,8 @@ final class S3Target implements BenchTarget {
     }
 
     /** The real S3: credentials and region from the environment, the bucket from infra/aurora-benchmark.yaml. */
-    static S3Target aws(String bucket) {
-        return new S3Target(S3Client.create(), bucket, false);
+    static S3Target aws(String bucket, int connections) {
+        return new S3Target(S3Client.builder().httpClient(Pools.http(connections)).build(), bucket, false);
     }
 
     /**
@@ -72,8 +72,8 @@ final class S3Target implements BenchTarget {
      * zone. The same API and the same code; the SDK sees the bucket name, goes to the zonal
      * endpoint and signs with a session ({@code CreateSession}) by itself.
      */
-    static S3Target express(String bucket) {
-        return new S3Target(S3Client.create(), bucket, true);
+    static S3Target express(String bucket, int connections) {
+        return new S3Target(S3Client.builder().httpClient(Pools.http(connections)).build(), bucket, true);
     }
 
     @Override public String name() { return express ? "s3-express" : "s3"; }
@@ -157,7 +157,8 @@ final class S3Target implements BenchTarget {
                             .ifMatch(ifMatch).metadata(meta(next, created, now)),
                     RequestBody.fromString(body(order))).eTag();
         } catch (S3Exception e) {
-            if (e.statusCode() == 412) {
+            // 412: the ETag changed; 409: another conditional write to the key was under way
+            if (e.statusCode() == 412 || e.statusCode() == 409) {
                 etags.remove(id);
                 throw new IllegalStateException("version " + expected + " of " + id + " is not the stored one", e);
             }
