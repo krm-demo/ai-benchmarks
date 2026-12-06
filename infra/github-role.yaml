@@ -44,7 +44,8 @@ Resources:
         # (a DependsOn would fail when the provider already exists and is not created here)
         - Key: oidc-provider
           Value: !If [CreateProvider, !Ref GitHubOidcProvider, existing]
-      MaxSessionDuration: 7200
+      # a full run of every cloud target takes about three and a half hours
+      MaxSessionDuration: 14400
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -81,6 +82,7 @@ Resources:
                 Action: rds:*
                 Resource:
                   - !Sub arn:aws:rds:*:${AWS::AccountId}:cluster:aurora-benchmark
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:cluster:aurora-benchmark-mysql
                   - !Sub arn:aws:rds:*:${AWS::AccountId}:db:aurora-benchmark-*
                   - !Sub arn:aws:rds:*:${AWS::AccountId}:subgrp:aurora-benchmark-*
                   - !Sub arn:aws:rds:*:${AWS::AccountId}:cluster-pg:*
@@ -113,6 +115,16 @@ Resources:
                 Resource:
                   - arn:aws:s3:::aurora-benchmark-*
                   - arn:aws:s3:::aurora-benchmark-*/*
+              # the S3 Express One Zone directory bucket of the stack (aurora-benchmark-<account>--<az>--x-s3):
+              # create and delete it, and the session that every request to it is signed with
+              - Sid: ExpressBucket
+                Effect: Allow
+                Action: s3express:*
+                Resource: !Sub arn:aws:s3express:*:${AWS::AccountId}:bucket/aurora-benchmark-*
+              - Sid: ExpressList
+                Effect: Allow
+                Action: s3express:ListAllMyDirectoryBuckets
+                Resource: '*'
               # the master password that RDS generates and rotates (rds!cluster-…)
               - Sid: Password
                 Effect: Allow

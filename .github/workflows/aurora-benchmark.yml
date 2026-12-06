@@ -3,23 +3,26 @@ run-name: aurora-benchmark ${{ github.ref_name }} (${{ inputs.orders || '10000' 
 
 # Started by hand only (Actions > aurora-benchmark > Run workflow). Runs CrudBenchmarkTest of
 # aurora-dynamodb-s3: the same CRUD scenario on local databases (H2, Zonky's embedded Postgres,
-# DynamoDB Local, Flapdoodle's embedded MongoDB) and on cloud ones (Aurora Serverless v2 PostgreSQL, DynamoDB, S3 by id), and
+# DynamoDB Local, Flapdoodle's embedded MongoDB, MySQL in Docker) and on cloud ones (Aurora Serverless v2
+# PostgreSQL and MySQL, DynamoDB, S3 and S3 Express One Zone by id), and
 # shows the page that the test writes (target/benchmark/summary.md) on the summary page of the run.
 #
-#   1. .github/actions/aurora up: creates Aurora, the DynamoDB table and the S3 bucket if they are
-#      not there (about 10 minutes), starts the cluster if someone stopped it; a paused one wakes
-#      up on the first connection (about 15 s), the test waits for it;
-#   2. .github/actions/aurora open: port 5432 for the IP of this runner only (closed at the end);
+#   1. .github/actions/aurora up: creates both Aurora clusters, the DynamoDB table and the two S3
+#      buckets if they are not there (about 10 minutes), starts a cluster if someone stopped it; a
+#      paused one wakes up on the first connection (about 15 s), the test waits for it;
+#   2. .github/actions/aurora open: ports 5432 and 3306 for the IP of this runner only (closed at the end);
 #   3. runs the benchmark, writes the summary.
 # To create, stop or delete the databases without the benchmark: the workflow "aurora".
 # The databases stay: Aurora pauses itself after 15 idle minutes, DynamoDB and the empty bucket
 # cost nothing idle.
 #
-# NOT FREE. A run of 10 000 orders costs about $0.25-0.45 (us-east-1, 2026-12):
-#   Aurora   ~$0.05-0.25  0.5-2 ACU for the run plus 15 idle minutes before it pauses ($0.12 per ACU-hour)
-#   DynamoDB ~$0.06       30 000 writes x 3 write units (table + 2 indexes), $0.625 per million
-#   S3       ~$0.10       20 000 PUTs at $0.005 per 1 000 (GETs and HEADs cost almost nothing)
-# plus about $4 a month while the stack exists (Aurora's public IPv4 $3.65, its password $0.40).
+# NOT FREE. A run of 10 000 orders costs about $0.35-0.75 (us-east-1, 2026-12):
+#   Aurora PostgreSQL ~$0.05-0.25  0.5-2 ACU for the run plus 15 idle minutes before it pauses ($0.12 per ACU-hour)
+#   Aurora MySQL      ~$0.05-0.25  the same
+#   DynamoDB          ~$0.06       30 000 writes x 3 write units (table + 2 indexes), $0.625 per million
+#   S3                ~$0.10       20 000 PUTs at $0.005 per 1 000 (GETs and HEADs cost almost nothing)
+#   S3 Express        ~$0.02       20 000 PUTs at $0.00113 per 1 000
+# plus about $8 a month while the stack exists (per Aurora cluster: public IPv4 $3.65, password $0.40).
 # The report of the run works out the cost of that run (BenchCost); details: aurora-dynamodb-s3/README.md.
 # The same code on the same AWS gives the same numbers: run it again when something changed.
 #
@@ -29,7 +32,7 @@ on:
   workflow_dispatch:
     inputs:
       orders:
-        description: How many orders to create, load, update and delete (10 000 cost about $0.25-0.45 in AWS)
+        description: How many orders to create, load, update and delete (10 000 cost about $0.35-0.75 in AWS)
         default: '10000'
       aurora:
         description: Aurora Serverless v2 PostgreSQL
@@ -39,8 +42,16 @@ on:
         description: DynamoDB
         type: boolean
         default: true
+      mysql:
+        description: Aurora Serverless v2 MySQL
+        type: boolean
+        default: true
       s3:
         description: S3 (create, load, update, delete by id; S3 cannot search)
+        type: boolean
+        default: true
+      s3express:
+        description: S3 Express One Zone (by id, like S3)
         type: boolean
         default: true
 
@@ -60,7 +71,9 @@ env:
   WITH_AWS: ${{ vars.BENCH_ROLE_ARN != '' }}
   WITH_AURORA: ${{ vars.BENCH_ROLE_ARN != '' && inputs.aurora }}
   WITH_DYNAMODB: ${{ vars.BENCH_ROLE_ARN != '' && inputs.dynamodb }}
+  WITH_MYSQL: ${{ vars.BENCH_ROLE_ARN != '' && inputs.mysql }}
   WITH_S3: ${{ vars.BENCH_ROLE_ARN != '' && inputs.s3 }}
+  WITH_S3X: ${{ vars.BENCH_ROLE_ARN != '' && inputs.s3express }}
 
 defaults:
   run:
@@ -69,8 +82,9 @@ defaults:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
-    # Aurora ~25, DynamoDB ~35 and S3 ~70 minutes for 10 000 orders (one request at a time)
-    timeout-minutes: 150
+    # Aurora PostgreSQL ~25, Aurora MySQL ~25, DynamoDB ~35, S3 ~70 and S3 Express ~30 minutes for
+    # 10 000 orders (one request at a time); the AWS session of the role lasts up to 4 hours
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
@@ -93,7 +107,7 @@ jobs:
           role-to-assume: ${{ vars.BENCH_ROLE_ARN }}
           role-session-name: aurora-benchmark-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
-          role-duration-seconds: 7200
+          role-duration-seconds: 14400
 
       # Not free: Aurora is paid by the minute from here until 15 minutes after the run, DynamoDB
       # and S3 per request. The report at the end gives the estimate for this run.
@@ -103,7 +117,7 @@ jobs:
         with:
           command: up
 
-      - name: Open Postgres for this runner
+      - name: Open Postgres and MySQL for this runner
         if: env.WITH_AWS == 'true'
         uses: ./.github/actions/aurora
         with:
@@ -114,7 +128,9 @@ jobs:
         run: |
           [ "$WITH_AURORA" = "true" ] || echo "BENCH_PG_URL=" >> "$GITHUB_ENV"
           [ "$WITH_DYNAMODB" = "true" ] || echo "BENCH_DDB_TABLE=" >> "$GITHUB_ENV"
+          [ "$WITH_MYSQL" = "true" ] || echo "BENCH_MYSQL_URL=" >> "$GITHUB_ENV"
           [ "$WITH_S3" = "true" ] || echo "BENCH_S3_BUCKET=" >> "$GITHUB_ENV"
+          [ "$WITH_S3X" = "true" ] || echo "BENCH_S3X_BUCKET=" >> "$GITHUB_ENV"
 
       - name: Benchmark
         run: mvn -B test -Dbench.orders=$ORDERS
@@ -135,7 +151,7 @@ jobs:
             aurora-dynamodb-s3/target/surefire-reports/
           retention-days: 90
 
-      - name: Close Postgres again
+      - name: Close the database ports again
         if: always() && env.AURORA_RUNNER_IP != ''
         uses: ./.github/actions/aurora
         with:

@@ -15,7 +15,7 @@ final class BenchCost {
 
     static final String PRICES_OF = "us-east-1 on-demand prices of 2026-12-04";
 
-    // Aurora Serverless v2 PostgreSQL
+    // Aurora Serverless v2, PostgreSQL and MySQL alike (Price List API, 2026-12-06: both $0.12)
     static final double AURORA_ACU_HOUR = 0.12;
     static final double AURORA_IO_PER_MILLION = 0.20;
     static final double AURORA_STORAGE_GB_MONTH = 0.10;
@@ -36,6 +36,16 @@ final class BenchCost {
     static final double S3_PUT_PER_THOUSAND = 0.005;
     static final double S3_GET_PER_THOUSAND = 0.0004;
 
+    // S3 Express One Zone (Price List API, 2026-12-06)
+    static final double S3X_PUT_PER_THOUSAND = 0.00113;
+    static final double S3X_GET_PER_THOUSAND = 0.00003;
+    static final double S3X_UPLOAD_PER_GB = 0.0032;
+    /** About the size of an order as JSON. */
+    static final double ORDER_KB = 0.5;
+
+    /** Aurora clusters of the stack: each has a public IPv4 address and a password in Secrets Manager. */
+    static final int AURORA_CLUSTERS = 2;
+
     private BenchCost() {
     }
 
@@ -53,26 +63,27 @@ final class BenchCost {
         double total = 0;
         for (BenchReport.Result r : cloud) {
             switch (r.name()) {
-                case "aurora-postgres" -> total += aurora(r, md);
+                case "aurora-postgres", "aurora-mysql" -> total += aurora(r, md);
                 case "dynamodb" -> total += dynamoDb(r, md);
                 case "s3" -> total += s3(r, md);
+                case "s3-express" -> total += s3Express(r, md);
                 default -> md.append("| ").append(r.name()).append(" | (no estimate) | — |\n");
             }
         }
         md.append(String.format(Locale.ROOT, "| **total** | | **%.2f** |%n%n", total));
         md.append(String.format(Locale.ROOT, """
                 **Paid every month while the stack `aurora-benchmark` exists, with or without runs:** \
-                about $%.2f — the public IPv4 address of the Aurora instance ($%.3f an hour), \
-                the password in Secrets Manager ($%.2f), Aurora storage ($%.2f per GB-month, a few \
-                cents here). DynamoDB and the S3 bucket cost nothing idle: the benchmark deletes \
-                what it wrote. The workflow **aurora** → `down` deletes everything and stops these \
+                about $%.2f — for each of the two Aurora clusters (PostgreSQL, MySQL) its public \
+                IPv4 address ($%.3f an hour) and its password in Secrets Manager ($%.2f), and \
+                Aurora storage ($%.2f per GB-month, a few cents here). DynamoDB and the two S3 \
+                buckets cost nothing idle: the benchmark deletes what it wrote. The workflow **aurora** → `down` deletes everything and stops these \
                 costs; the next run of **aurora-benchmark** creates it again (about 10 minutes).
 
                 A run of the same code against the same AWS services gives about the same numbers: \
                 run it again when something changes (the code, the region, instance sizes, an AWS \
                 release), not to see the same table twice.
 
-                """, PUBLIC_IPV4_HOUR * 730 + SECRET_MONTH, PUBLIC_IPV4_HOUR, SECRET_MONTH,
+                """, AURORA_CLUSTERS * (PUBLIC_IPV4_HOUR * 730 + SECRET_MONTH), PUBLIC_IPV4_HOUR, SECRET_MONTH,
                 AURORA_STORAGE_GB_MONTH));
         return md.toString();
     }
@@ -115,6 +126,19 @@ final class BenchCost {
                 "%,d PUTs at $%.3f per 1 000; %,d GET/HEADs at $%.4f per 1 000; DELETEs are free. "
                         + "PUTs are most of it: 10 000 orders ≈ $0.10",
                 puts, S3_PUT_PER_THOUSAND, gets, S3_GET_PER_THOUSAND),
+                String.format(Locale.ROOT, "%.3f", cost));
+        return cost;
+    }
+
+    private static double s3Express(BenchReport.Result r, StringBuilder md) {
+        long puts = count(r, "create") + count(r, "update (version check)");
+        long gets = count(r, "load by id") + count(r, "ping (round trip, no data)");
+        double cost = puts * S3X_PUT_PER_THOUSAND / 1000 + gets * S3X_GET_PER_THOUSAND / 1000
+                + puts * ORDER_KB / 1024 / 1024 * S3X_UPLOAD_PER_GB;
+        row(md, r.name(), String.format(Locale.ROOT,
+                "%,d PUTs at $%.5f per 1 000; %,d GET/HEADs at $%.5f per 1 000; $%.4f per GB uploaded; "
+                        + "DELETEs are free. About a quarter of S3 Standard",
+                puts, S3X_PUT_PER_THOUSAND, gets, S3X_GET_PER_THOUSAND, S3X_UPLOAD_PER_GB),
                 String.format(Locale.ROOT, "%.3f", cost));
         return cost;
     }

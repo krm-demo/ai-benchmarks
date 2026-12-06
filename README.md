@@ -5,7 +5,7 @@ workflows of a folder are named after it.
 
 | benchmark | what it compares | runs |
 |---|---|---|
-| [aurora-dynamodb-s3](aurora-dynamodb-s3/) «Что тебе снится, крейсер Аврора?» | the same CRUD scenario on Aurora Serverless v2 PostgreSQL, DynamoDB and S3 (and local twins: embedded Postgres, H2, DynamoDB Local, embedded MongoDB): latency of one request, and what a run costs | **build** on every push (local targets); **aurora-benchmark** by hand (AWS, not free) |
+| [aurora-dynamodb-s3](aurora-dynamodb-s3/) «Что тебе снится, крейсер Аврора?» | the same CRUD scenario on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and MongoDB Atlas (and local twins: embedded Postgres, H2, DynamoDB Local, embedded MongoDB, MySQL in Docker): latency of one request, and what a run costs | **build** on every push (local targets); **aurora-benchmark** by hand (AWS, not free) |
 
 The results of a run are on the summary page of that run (Actions), and in its artifact.
 

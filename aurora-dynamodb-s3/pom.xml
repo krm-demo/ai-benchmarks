@@ -123,6 +123,18 @@
             <version>5.0.0</version>
             <scope>test</scope>
         </dependency>
+        <!-- MySQL: the driver (Aurora MySQL), and a MySQL 8.0 in Docker (Testcontainers) for the local
+             target; without Docker that one target is skipped -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-mysql</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

@@ -48,8 +48,9 @@ gh variable set BENCH_ROLE_ARN -R krm-demo/ai-benchmarks --body "$ARN"
 
 ## 4. The first full run
 
-About two hours (plus ~10 minutes the first time: the stack `aurora-benchmark` is created) and
-about $0.32. Ask the owner, then:
+About three and a half hours with every cloud target (plus ~10 minutes the first time: the stack
+`aurora-benchmark` is created) and about $0.35–0.75. Aurora MySQL and S3 Express are new since
+the run of 2026-12-04, so their lines have nothing to compare with. Ask the owner, then:
 
 ```
 gh workflow run aurora-benchmark.yml -R krm-demo/ai-benchmarks

@@ -2,8 +2,9 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   ai-benchmarks / aurora-dynamodb-s3: the cloud databases of the benchmark
   (.github/workflows/aurora-benchmark.yml).
-  Aurora Serverless v2 PostgreSQL that pauses itself when idle (0 ACU: only storage is paid),
-  a DynamoDB table on demand and an S3 bucket. The workflow deploys this stack itself (a no-op when nothing
+  Aurora Serverless v2 PostgreSQL and Aurora Serverless v2 MySQL that pause themselves when
+  idle (0 ACU: only storage is paid), a DynamoDB table on demand, an S3 bucket and an S3 Express
+  One Zone directory bucket. The workflow deploys this stack itself (a no-op when nothing
   changed), so a deleted stack comes back on the next run.
 
 Parameters:
@@ -17,6 +18,15 @@ Parameters:
     Type: String
     Default: '17.6'   # the same as the embedded Postgres of the tests (Zonky)
     Description: aurora-postgresql version that can scale to 0 ACU
+  MySqlEngineVersion:
+    Type: String
+    Default: 8.0.mysql_aurora.3.10.3   # MySQL 8.0 compatible, as the Docker twin of the tests; 0 ACU needs 3.08.0 or later
+    Description: aurora-mysql version that can scale to 0 ACU
+  ExpressZoneId:
+    Type: String
+    Default: use1-az4
+    AllowedValues: [use1-az4, use1-az5, use1-az6]
+    Description: The availability zone (AZ ID) of the S3 Express One Zone directory bucket
   MaxCapacity:
     Type: Number
     Default: 2
@@ -37,7 +47,7 @@ Resources:
   DbSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: aurora-benchmark - Postgres; port 5432 is opened per run for the runner IP only
+      GroupDescription: aurora-benchmark - Postgres and MySQL; ports 5432 and 3306 are opened per run for the runner IP only
       VpcId: !Ref VpcId
       Tags:
         - { Key: Name, Value: aurora-benchmark-db }
@@ -82,6 +92,40 @@ Resources:
       DBInstanceClass: db.serverless
       Engine: aurora-postgresql
       PubliclyAccessible: true      # reachable from GitHub runners; the security group decides who
+      EnablePerformanceInsights: false
+
+  # The same orders in Aurora MySQL: the same capacity, pause and network as the Postgres cluster.
+  MySqlCluster:
+    Type: AWS::RDS::DBCluster
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBClusterIdentifier: aurora-benchmark-mysql
+      Engine: aurora-mysql
+      EngineVersion: !Ref MySqlEngineVersion
+      DatabaseName: benchdb
+      MasterUsername: bench_admin
+      ManageMasterUserPassword: true
+      ServerlessV2ScalingConfiguration:
+        MinCapacity: 0
+        MaxCapacity: !Ref MaxCapacity
+        SecondsUntilAutoPause: !Ref SecondsUntilAutoPause
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VpcSecurityGroupIds: [!GetAtt DbSecurityGroup.GroupId]
+      StorageEncrypted: true
+      BackupRetentionPeriod: 1
+      DeletionProtection: false
+
+  MySqlInstance:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: aurora-benchmark-mysql-1
+      DBClusterIdentifier: !Ref MySqlCluster
+      DBInstanceClass: db.serverless
+      Engine: aurora-mysql
+      PubliclyAccessible: true
       EnablePerformanceInsights: false
 
   # The same orders in DynamoDB: the key is the UUIDv7 as text (sorts by creation time),
@@ -133,6 +177,22 @@ Resources:
             Status: Enabled
             ExpirationInDays: 1
 
+  # The same orders in S3 Express One Zone: a directory bucket in one availability zone, the same
+  # objects as in OrdersBucket. Leftovers go away after a day here too.
+  ExpressBucket:
+    Type: AWS::S3Express::DirectoryBucket
+    DeletionPolicy: Delete          # the "down" command of .github/actions/aurora empties it first
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketName: !Sub aurora-benchmark-${AWS::AccountId}--${ExpressZoneId}--x-s3
+      LocationName: !Ref ExpressZoneId
+      DataRedundancy: SingleAvailabilityZone
+      LifecycleConfiguration:
+        Rules:
+          - Id: leftovers
+            Status: Enabled
+            ExpirationInDays: 1
+
 Outputs:
   ClusterId:
     Value: !Ref DbCluster
@@ -148,3 +208,13 @@ Outputs:
     Value: !Ref OrdersTable
   BucketName:
     Value: !Ref OrdersBucket
+  MySqlClusterId:
+    Value: !Ref MySqlCluster
+  MySqlEndpoint:
+    Value: !GetAtt MySqlCluster.Endpoint.Address
+  MySqlPort:
+    Value: !GetAtt MySqlCluster.Endpoint.Port
+  MySqlSecretArn:
+    Value: !GetAtt MySqlCluster.MasterUserSecret.SecretArn
+  ExpressBucketName:
+    Value: !Ref ExpressBucket

@@ -48,6 +48,7 @@ final class S3Target implements BenchTarget {
 
     private final S3Client s3;
     private final String bucket;
+    private final boolean express;
     private final JsonMapper json = JsonMapper.builder().build();
     private final UuidV7Generator ids = new UuidV7Generator();
     /** order id → the version and the ETag that this client last wrote or read. */
@@ -55,23 +56,34 @@ final class S3Target implements BenchTarget {
 
     private record Tag(long version, String etag) {}
 
-    private S3Target(S3Client s3, String bucket) {
+    private S3Target(S3Client s3, String bucket, boolean express) {
         this.s3 = s3;
         this.bucket = bucket;
+        this.express = express;
     }
 
     /** The real S3: credentials and region from the environment, the bucket from infra/aurora-benchmark.yaml. */
     static S3Target aws(String bucket) {
-        return new S3Target(S3Client.create(), bucket);
+        return new S3Target(S3Client.create(), bucket, false);
     }
 
-    @Override public String name() { return "s3"; }
+    /**
+     * S3 Express One Zone: a directory bucket ({@code <name>--<az-id>--x-s3}) in one availability
+     * zone. The same API and the same code; the SDK sees the bucket name, goes to the zonal
+     * endpoint and signs with a session ({@code CreateSession}) by itself.
+     */
+    static S3Target express(String bucket) {
+        return new S3Target(S3Client.create(), bucket, true);
+    }
+
+    @Override public String name() { return express ? "s3-express" : "s3"; }
     @Override public Kind kind() { return Kind.CLOUD; }
 
     @Override
     public String about() {
         return "bucket " + bucket + " in " + s3.serviceClientConfiguration().region()
-                + " (S3 Standard), one JSON object per order; no search";
+                + (express ? " (S3 Express One Zone, one availability zone)" : " (S3 Standard)")
+                + ", one JSON object per order; no search";
     }
 
     @Override

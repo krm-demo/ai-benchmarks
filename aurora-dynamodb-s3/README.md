@@ -1,7 +1,7 @@
 # aurora-dynamodb-s3 — «Что тебе снится, крейсер Аврора?»
 
-One CRUD scenario on Aurora Serverless v2 PostgreSQL, DynamoDB and S3, and on local twins of
-them. The test writes a report that explains itself: `target/benchmark/summary.md`, shown on the
+One CRUD scenario on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One
+Zone and MongoDB Atlas, and on local twins of them. The test writes a report that explains itself: `target/benchmark/summary.md`, shown on the
 summary page of every run.
 
 | kind | target | what it is |
@@ -10,9 +10,12 @@ summary page of every run.
 | local | `embedded-postgres` | a real PostgreSQL 17 started by [Zonky](https://github.com/zonkyio/embedded-postgres) in the test; the same code as on Aurora (`OrderJdbcClient`, Flyway) |
 | local | `embedded-dynamodb` | AWS's DynamoDB Local in-process (`software.amazon.dynamodb:DynamoDBLocal`), in memory, no Docker |
 | local | `embedded-mongo` | a real `mongod` (8.0) started by [Flapdoodle](https://github.com/flapdoodle-oss/de.flapdoodle.embed.mongo) in the test, no Docker; the binary is downloaded once into `~/.embedmongo` |
+| local | `docker-mysql` | MySQL 8.0 in Docker ([Testcontainers](https://java.testcontainers.org/modules/databases/mysql/)), the twin of Aurora MySQL; skipped where there is no Docker |
+| cloud | `aurora-mysql` | Aurora Serverless v2 MySQL 3 (MySQL 8.0 compatible; pauses itself at 0 ACU), the same table shape as Postgres: `JSON` payload, virtual generated columns with indexes |
 | cloud | `aurora-postgres` | Aurora Serverless v2 PostgreSQL 17 (pauses itself at 0 ACU) |
 | cloud | `dynamodb` | a DynamoDB table on demand, the order as a native map |
 | cloud | `s3` | an S3 bucket, one JSON object per order (`orders/<id>.json`); by id only, no search |
+| cloud | `s3-express` | an S3 Express One Zone directory bucket in one availability zone (`use1-az4`): the same code and requests as `s3`, single-digit-millisecond storage |
 | cloud | `mongodb-atlas` | a MongoDB Atlas cluster in AWS us-east-1 (`BENCH_MONGO_URL`); the same code as `embedded-mongo`. AWS's own DocumentDB has no public endpoint, so a GitHub runner cannot reach it |
 
 *Local* targets are free and need no network: for unit tests and local games. *Cloud* targets
@@ -41,7 +44,7 @@ of orders built on it.
 1. create N orders (`-Dbench.orders`, 10 000 by default), ten per user, of random types;
 2. load each by id; update each with a version check;
 3. per user (not on S3): lookup(user, type), orders of the user, active orders of the user, orders of the DDA account;
-4. the newest order of every user in one query, ten times: `DISTINCT ON` in Postgres, `ROW_NUMBER()` in H2 (it has no `DISTINCT ON`), `$sort` + `$group` in MongoDB, none in DynamoDB;
+4. the newest order of every user in one query, ten times: `DISTINCT ON` in Postgres, `ROW_NUMBER()` in H2 and MySQL (they have no `DISTINCT ON`), `$sort` + `$group` in MongoDB, none in DynamoDB;
 5. delete each.
 
 **MongoDB** stores an order as one document of the shape of the Postgres row (`_id`, `version`,
@@ -66,7 +69,9 @@ For every operation the report gives *count*, *total*, *ops/s*, and the percenti
   mvn test -Dbench.orders=1000
   ```
   The cloud targets take part when `BENCH_PG_URL`, `BENCH_PG_USER`, `BENCH_PG_PASSWORD` (Aurora)
-  and `BENCH_DDB_TABLE` / `BENCH_S3_BUCKET` with AWS credentials (DynamoDB / S3) are set;
+  Aurora MySQL when `BENCH_MYSQL_URL`, `BENCH_MYSQL_USER`, `BENCH_MYSQL_PASSWORD` are set, and
+  `BENCH_DDB_TABLE` / `BENCH_S3_BUCKET` / `BENCH_S3X_BUCKET` with AWS credentials (DynamoDB / S3 /
+  S3 Express) are set;
   MongoDB Atlas when `BENCH_MONGO_URL` is set. The first local run downloads `mongod` once
   (about 100 MB): the only local target that needs the internet, and only that once.
 - **Every push** (workflow **build**): the local targets with 1 000 orders. Free.
@@ -79,17 +84,18 @@ For every operation the report gives *count*, *total*, *ops/s*, and the percenti
 
 ## Cost
 
-**Not free.** Every run of 10 000 orders costs about **$0.25–0.45** in AWS, and the stack costs
-about **$4 a month** while it exists, run or not. The report of each run works out what that run
-cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04.
+**Not free.** Every run of 10 000 orders costs about **$0.35–0.75** in AWS, and the stack costs
+about **$8 a month** while it exists, run or not. The report of each run works out what that run
+cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
 
 | what | per run of 10 000 orders | while the stack exists |
 |---|--:|--:|
-| Aurora Serverless v2: 0.5–2 ACU × (the run + 15 idle minutes until it pauses) at $0.12 per ACU-hour, I/O $0.20 per million | ~$0.05–0.25 | storage $0.10 per GB-month (cents) |
-| Aurora's public IPv4 address, $0.005 an hour | — | ~$3.65 a month |
-| the Aurora password in Secrets Manager | — | $0.40 a month |
+| Aurora Serverless v2, PostgreSQL and MySQL each: 0.5–2 ACU × (the run + 15 idle minutes until it pauses) at $0.12 per ACU-hour, I/O $0.20 per million | ~$0.05–0.25 each | storage $0.10 per GB-month (cents) |
+| the public IPv4 address of each Aurora cluster, $0.005 an hour | — | ~$3.65 a month each |
+| the password of each Aurora cluster in Secrets Manager | — | $0.40 a month each |
 | DynamoDB on demand: 30 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads cost a fraction of a cent | ~$0.06 | nothing (the benchmark deletes its items) |
 | S3: 20 000 PUTs at $0.005 per 1 000 (≈ $0.10), 11 000 GET/HEADs at $0.0004 per 1 000, DELETEs free | ~$0.10 | nothing (the bucket is emptied; leftovers expire after a day) |
+| S3 Express One Zone: 20 000 PUTs at $0.00113 per 1 000, GETs at $0.00003 per 1 000, $0.0032 per GB uploaded | ~$0.02 | nothing (the same) |
 | data out of AWS to the runner: some tens of MB | ~$0 (first 100 GB a month are free) | — |
 
 The cost grows with the number of orders (`orders` input of the workflow): 1 000 orders cost a

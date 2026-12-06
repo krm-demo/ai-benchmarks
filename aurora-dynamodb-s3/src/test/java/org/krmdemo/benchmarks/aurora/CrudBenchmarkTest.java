@@ -47,11 +47,13 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * One operation at a time over one connection: these are latencies, not throughput under load.
  *
  * <p>Every build runs it with the local targets (H2, the embedded Postgres, the embedded
- * DynamoDB, the embedded MongoDB; {@code -Dbench.orders=1000} keeps that short); the {@code aurora-benchmark} workflow
+ * DynamoDB, the embedded MongoDB, MySQL in Docker where there is Docker; {@code -Dbench.orders=1000} keeps that short); the {@code aurora-benchmark} workflow
  * adds the cloud ones.
- * The local targets (H2, the embedded Postgres, the embedded DynamoDB, the embedded MongoDB) always take part. Aurora takes part when {@code BENCH_PG_URL},
- * {@code BENCH_PG_USER} and {@code BENCH_PG_PASSWORD} are set, DynamoDB when
- * {@code BENCH_DDB_TABLE} is set, S3 when {@code BENCH_S3_BUCKET} is set (both with AWS credentials
+ * The local targets (H2, the embedded Postgres, the embedded DynamoDB, the embedded MongoDB) always take part,
+ * MySQL in Docker when Docker is there. Aurora takes part when {@code BENCH_PG_URL},
+ * {@code BENCH_PG_USER} and {@code BENCH_PG_PASSWORD} are set, Aurora MySQL when {@code BENCH_MYSQL_URL},
+ * {@code BENCH_MYSQL_USER} and {@code BENCH_MYSQL_PASSWORD} are set, DynamoDB when
+ * {@code BENCH_DDB_TABLE} is set, S3 when {@code BENCH_S3_BUCKET} is set, S3 Express when {@code BENCH_S3X_BUCKET} is set (all with AWS credentials
  * and region in the environment), MongoDB Atlas when {@code BENCH_MONGO_URL} is set.
  *
  * <p>The test explains its own numbers: {@link BenchReport} writes
@@ -108,10 +110,20 @@ class CrudBenchmarkTest {
         }
     }
 
+    /** MySQL 8.0 in Docker: the local twin of Aurora MySQL; skipped where there is no Docker. */
+    @Test
+    @org.junit.jupiter.api.Order(5)
+    void dockerMySql() throws IOException {
+        assumeTrue(org.testcontainers.DockerClientFactory.instance().isDockerAvailable(), "no Docker here");
+        try (MySqlTarget mysql = MySqlTarget.docker()) {
+            run(mysql, mysql.firstConnect, mysql::deleteByUserPrefix);
+        }
+    }
+
     // ---------------------------------------------------------------- cloud: AWS
 
     @Test
-    @org.junit.jupiter.api.Order(5)
+    @org.junit.jupiter.api.Order(6)
     void auroraPostgres() throws IOException {
         String url = System.getenv("BENCH_PG_URL");
         assumeTrue(url != null && !url.isBlank(), "BENCH_PG_URL is not set");
@@ -122,7 +134,18 @@ class CrudBenchmarkTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Order(6)
+    @org.junit.jupiter.api.Order(7)
+    void auroraMySql() throws IOException {
+        String url = System.getenv("BENCH_MYSQL_URL");
+        assumeTrue(url != null && !url.isBlank(), "BENCH_MYSQL_URL is not set");
+        try (MySqlTarget mysql = MySqlTarget.remote("aurora-mysql", url,
+                System.getenv("BENCH_MYSQL_USER"), System.getenv("BENCH_MYSQL_PASSWORD"), Duration.ofMinutes(3))) {
+            run(mysql, mysql.firstConnect, mysql::deleteByUserPrefix);
+        }
+    }
+
+    @Test
+    @org.junit.jupiter.api.Order(9)
     void dynamoDb() throws IOException {
         String table = System.getenv("BENCH_DDB_TABLE");
         assumeTrue(table != null && !table.isBlank(), "BENCH_DDB_TABLE is not set");
@@ -132,7 +155,7 @@ class CrudBenchmarkTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Order(7)
+    @org.junit.jupiter.api.Order(10)
     void s3() throws IOException {
         String bucket = System.getenv("BENCH_S3_BUCKET");
         assumeTrue(bucket != null && !bucket.isBlank(), "BENCH_S3_BUCKET is not set");
@@ -141,9 +164,19 @@ class CrudBenchmarkTest {
         }
     }
 
+    @Test
+    @org.junit.jupiter.api.Order(11)
+    void s3Express() throws IOException {
+        String bucket = System.getenv("BENCH_S3X_BUCKET");
+        assumeTrue(bucket != null && !bucket.isBlank(), "BENCH_S3X_BUCKET is not set");
+        try (S3Target s3 = S3Target.express(bucket)) {
+            run(s3, null, prefix -> 0);
+        }
+    }
+
     /** MongoDB Atlas (an M10 in AWS, paused between runs by the workflow). */
     @Test
-    @org.junit.jupiter.api.Order(8)
+    @org.junit.jupiter.api.Order(12)
     void mongoAtlas() throws IOException {
         String url = System.getenv("BENCH_MONGO_URL");
         assumeTrue(url != null && !url.isBlank(), "BENCH_MONGO_URL is not set");

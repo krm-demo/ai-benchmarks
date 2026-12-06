@@ -79,7 +79,7 @@ final class BenchReport {
             md.append("\n");
         }
         md.append("\n— : the target has no such query (DynamoDB has neither `DISTINCT ON` nor window functions; it would be a scan or a separate index; ")
-          .append("S3 has no search at all: it stores and returns objects by key).\n\n");
+          .append("S3 and S3 Express have no search at all: they store and return objects by key).\n\n");
 
         md.append(HOW_TO_READ);
         md.append(BenchCost.markdown(ordered));
@@ -116,7 +116,7 @@ final class BenchReport {
 
             **The scenario**, the same on every target:
             0. *ping*: the cheapest request (`SELECT 1`; in DynamoDB a read of a key that does not
-               exist; in S3 a HEAD of a key that does not exist; in MongoDB the `ping` command), a thousand times: the round trip alone. Every other line minus *ping* is the
+               exist; in S3 and S3 Express a HEAD of a key that does not exist; in MongoDB the `ping` command), a thousand times: the round trip alone. Every other line minus *ping* is the
                database itself;
             1. *create*: N new orders, ten per user, of random types;
             2. *load by id*: each of them;
@@ -124,7 +124,7 @@ final class BenchReport {
             4. per user (not on S3): *lookup(user, type)* (the newest order of a type that is not cancelled),
                *orders of a user*, *active orders of a user*, *orders of a DDA account*;
             5. *newest order per user*: one query over all users, ten times: `DISTINCT ON` in Postgres,
-               `ROW_NUMBER() OVER (PARTITION BY …)` in H2, which has no `DISTINCT ON`, `$sort` +
+               `ROW_NUMBER() OVER (PARTITION BY …)` in H2 and MySQL, which have no `DISTINCT ON`, `$sort` +
                `$group` with `$first` in MongoDB;
             6. *delete*: each of them.
 
@@ -133,6 +133,13 @@ final class BenchReport {
             `If-Match: <ETag>` (S3 itself refuses it when the object changed: the optimistic lock),
             *delete* one DELETE (S3 answers the same whether the key was there or not). Every
             request is HTTPS to the S3 endpoint, and the SDK adds a checksum to every PUT.
+            **S3 Express** is the same code on a directory bucket in one availability zone: the
+            same requests, to a zonal endpoint, signed with a session that the SDK opens itself.
+
+            **MySQL** (Aurora MySQL; MySQL 8.0 in Docker as its local twin) has the shape of the
+            Postgres row: the envelope columns and the order as `JSON`. The searched paths of the
+            JSON are virtual generated columns with the indexes of the Postgres migration. On a
+            Mac, Docker runs in a VM, so the local MySQL pays a network hop that the others do not.
 
             **MongoDB** stores each order as one document of the shape of the Postgres row
             (`_id`, `version`, timestamps, `payload` as a sub-document), with the indexes of the
@@ -155,8 +162,8 @@ final class BenchReport {
             the runner is changes from run to run, and with it *ping*: compare the cloud lines
             with the *ping* of the same run. From a Lambda in the same region they would be lower. The local targets cost nothing and need no
             network, but only the embedded Postgres runs the same code as Aurora (JSONB, the Flyway migrations);
-            H2 and DynamoDB need their own table and queries; MongoDB keeps the shape of the
-            Postgres row, with its own queries.
+            H2 and DynamoDB need their own table and queries; MySQL and MongoDB keep the shape of
+            the Postgres row, with their own queries.
 
             </details>
 
