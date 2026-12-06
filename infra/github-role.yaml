@@ -11,7 +11,7 @@ Parameters:
     Default: krm-demo/ai-benchmarks
   GitHubRepoWithIds:
     Type: String
-    Default: krm-demo@149853618/ai-benchmarks@REPO_ID
+    Default: krm-demo@149853618/ai-benchmarks@1486129776
     Description: >-
       The same repository as owner@ownerId/name@repoId: the form of the OIDC subject when the
       account uses immutable ids (gh api repos/OWNER/REPO --jq '.owner.id, .id')
