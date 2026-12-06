@@ -1,0 +1,35 @@
+name: build
+run-name: build ${{ github.ref_name }}
+
+# Every push and pull request: each benchmark builds and runs against its local targets only,
+# with a small load. Free; no cloud credentials here.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aurora-dynamodb-s3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: aurora-dynamodb-s3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: aurora-dynamodb-s3/pom.xml
+      - name: Build, and the benchmark on the local targets (1 000 orders)
+        run: mvn -B verify -Dbench.orders=1000
+      - name: Summary
+        if: always()
+        run: |
+          f=target/benchmark/summary.md
+          if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi

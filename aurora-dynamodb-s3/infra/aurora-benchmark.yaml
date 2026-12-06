@@ -1,0 +1,150 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  ai-benchmarks / aurora-dynamodb-s3: the cloud databases of the benchmark
+  (.github/workflows/aurora-benchmark.yml).
+  Aurora Serverless v2 PostgreSQL that pauses itself when idle (0 ACU: only storage is paid),
+  a DynamoDB table on demand and an S3 bucket. The workflow deploys this stack itself (a no-op when nothing
+  changed), so a deleted stack comes back on the next run.
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: The default VPC of the region (its subnets are public)
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Two or more subnets of that VPC in different availability zones
+  EngineVersion:
+    Type: String
+    Default: '17.6'   # the same as the embedded Postgres of the tests (Zonky)
+    Description: aurora-postgresql version that can scale to 0 ACU
+  MaxCapacity:
+    Type: Number
+    Default: 2
+    Description: Upper limit of the Aurora capacity units (1 ACU is about 2 GiB of memory)
+  SecondsUntilAutoPause:
+    Type: Number
+    Default: 900
+    MinValue: 300
+    MaxValue: 86400
+    Description: Idle seconds (no connections) before Aurora pauses itself
+  TableName:
+    Type: String
+    Default: aurora-benchmark
+
+Resources:
+  # No inbound rules here. The workflow adds one rule for its own IP (/32) for the length of a
+  # run and removes it afterwards, so nobody else can even reach the port.
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: aurora-benchmark - Postgres; port 5432 is opened per run for the runner IP only
+      VpcId: !Ref VpcId
+      Tags:
+        - { Key: Name, Value: aurora-benchmark-db }
+
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: aurora-benchmark
+      SubnetIds: !Ref SubnetIds
+
+  DbCluster:
+    Type: AWS::RDS::DBCluster
+    DeletionPolicy: Delete          # test data only: no final snapshot
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBClusterIdentifier: aurora-benchmark
+      Engine: aurora-postgresql
+      EngineVersion: !Ref EngineVersion
+      DatabaseName: benchdb
+      MasterUsername: bench_admin
+      # The password is generated and kept by Secrets Manager; the workflow reads it there.
+      ManageMasterUserPassword: true
+      ServerlessV2ScalingConfiguration:
+        MinCapacity: 0
+        MaxCapacity: !Ref MaxCapacity
+        SecondsUntilAutoPause: !Ref SecondsUntilAutoPause
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VpcSecurityGroupIds: [!GetAtt DbSecurityGroup.GroupId]
+      StorageEncrypted: true
+      BackupRetentionPeriod: 1
+      DeletionProtection: false
+      # RDS Data API: SQL over HTTPS with IAM, handy for a quick look without opening the port
+      EnableHttpEndpoint: true
+
+  DbInstance:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: aurora-benchmark-1
+      DBClusterIdentifier: !Ref DbCluster
+      DBInstanceClass: db.serverless
+      Engine: aurora-postgresql
+      PubliclyAccessible: true      # reachable from GitHub runners; the security group decides who
+      EnablePerformanceInsights: false
+
+  # The same orders in DynamoDB: the key is the UUIDv7 as text (sorts by creation time),
+  # the payload is a native map. The indexes serve the searches of the benchmark.
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TableName: !Ref TableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+        - { AttributeName: userId, AttributeType: S }
+        - { AttributeName: ddaAccNum, AttributeType: S }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: byUser
+          KeySchema:
+            - { AttributeName: userId, KeyType: HASH }
+            - { AttributeName: id, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: byDda
+          KeySchema:
+            - { AttributeName: ddaAccNum, KeyType: HASH }
+            - { AttributeName: id, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  # The same orders in S3: one JSON object per order (orders/<id>.json). Private, encrypted;
+  # objects that a broken run leaves behind go away by themselves after a day.
+  OrdersBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete          # the "down" command of .github/actions/aurora empties it first
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketName: !Sub aurora-benchmark-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: leftovers
+            Status: Enabled
+            ExpirationInDays: 1
+
+Outputs:
+  ClusterId:
+    Value: !Ref DbCluster
+  Endpoint:
+    Value: !GetAtt DbCluster.Endpoint.Address
+  Port:
+    Value: !GetAtt DbCluster.Endpoint.Port
+  SecretArn:
+    Value: !GetAtt DbCluster.MasterUserSecret.SecretArn
+  SecurityGroupId:
+    Value: !GetAtt DbSecurityGroup.GroupId
+  TableName:
+    Value: !Ref OrdersTable
+  BucketName:
+    Value: !Ref OrdersBucket

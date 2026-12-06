@@ -1,0 +1,29 @@
+# ai-benchmarks
+
+Benchmarks of krm-demo, one folder each. Every folder builds and runs on its own; the
+workflows of a folder are named after it.
+
+| benchmark | what it compares | runs |
+|---|---|---|
+| [aurora-dynamodb-s3](aurora-dynamodb-s3/) «Что тебе снится, крейсер Аврора?» | the same CRUD scenario on Aurora Serverless v2 PostgreSQL, DynamoDB and S3 (and local twins: embedded Postgres, H2, DynamoDB Local): latency of one request, and what a run costs | **build** on every push (local targets); **aurora-benchmark** by hand (AWS, not free) |
+
+The results of a run are on the summary page of that run (Actions), and in its artifact.
+
+## AWS setup (once)
+
+The AWS workflows sign in through GitHub's OIDC: no keys are stored anywhere.
+
+1. Deploy the role, in the account of the benchmarks (any region; IAM is global):
+   ```
+   aws cloudformation deploy --stack-name ai-benchmarks-github-role \
+     --template-file infra/github-role.yaml --capabilities CAPABILITY_NAMED_IAM
+   aws cloudformation describe-stacks --stack-name ai-benchmarks-github-role \
+     --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text
+   ```
+   In an account without the OIDC provider of GitHub add
+   `--parameter-overrides CreateOidcProvider=true`.
+2. Settings → Secrets and variables → Actions → **Variables**: `BENCH_ROLE_ARN` = the output
+   above; optionally `BENCH_REGION` (default `us-east-1`).
+
+The role may touch only the resources of the benchmarks (`aurora-benchmark*`), see
+[infra/github-role.yaml](infra/github-role.yaml).

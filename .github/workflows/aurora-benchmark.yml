@@ -1,0 +1,136 @@
+name: aurora-benchmark
+run-name: aurora-benchmark ${{ github.ref_name }} (${{ inputs.orders || '10000' }} orders)
+
+# Started by hand only (Actions > aurora-benchmark > Run workflow). Runs CrudBenchmarkTest of
+# aurora-dynamodb-s3: the same CRUD scenario on local databases (H2, Zonky's embedded Postgres,
+# DynamoDB Local) and on cloud ones (Aurora Serverless v2 PostgreSQL, DynamoDB, S3 by id), and
+# shows the page that the test writes (target/benchmark/summary.md) on the summary page of the run.
+#
+#   1. .github/actions/aurora up: creates Aurora, the DynamoDB table and the S3 bucket if they are
+#      not there (about 10 minutes), starts the cluster if someone stopped it; a paused one wakes
+#      up on the first connection (about 15 s), the test waits for it;
+#   2. .github/actions/aurora open: port 5432 for the IP of this runner only (closed at the end);
+#   3. runs the benchmark, writes the summary.
+# To create, stop or delete the databases without the benchmark: the workflow "aurora".
+# The databases stay: Aurora pauses itself after 15 idle minutes, DynamoDB and the empty bucket
+# cost nothing idle.
+#
+# NOT FREE. A run of 10 000 orders costs about $0.25-0.45 (us-east-1, 2026-12):
+#   Aurora   ~$0.05-0.25  0.5-2 ACU for the run plus 15 idle minutes before it pauses ($0.12 per ACU-hour)
+#   DynamoDB ~$0.06       30 000 writes x 3 write units (table + 2 indexes), $0.625 per million
+#   S3       ~$0.10       20 000 PUTs at $0.005 per 1 000 (GETs and HEADs cost almost nothing)
+# plus about $4 a month while the stack exists (Aurora's public IPv4 $3.65, its password $0.40).
+# The report of the run works out the cost of that run (BenchCost); details: aurora-dynamodb-s3/README.md.
+# The same code on the same AWS gives the same numbers: run it again when something changed.
+#
+# One-time setup: deploy infra/github-role.yaml and save its RoleArn as the repository variable
+# BENCH_ROLE_ARN (Settings > Secrets and variables > Actions > Variables).
+on:
+  workflow_dispatch:
+    inputs:
+      orders:
+        description: How many orders to create, load, update and delete (10 000 cost about $0.25-0.45 in AWS)
+        default: '10000'
+      aurora:
+        description: Aurora Serverless v2 PostgreSQL
+        type: boolean
+        default: true
+      dynamodb:
+        description: DynamoDB
+        type: boolean
+        default: true
+      s3:
+        description: S3 (create, load, update, delete by id; S3 cannot search)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write      # sign in to AWS through OIDC, no stored keys
+
+concurrency:
+  group: aurora-benchmark
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.BENCH_REGION || 'us-east-1' }}
+  STACK: aurora-benchmark
+  ORDERS: ${{ inputs.orders || '10000' }}
+  # without the role (not set up yet) only the local databases take part
+  WITH_AWS: ${{ vars.BENCH_ROLE_ARN != '' }}
+  WITH_AURORA: ${{ vars.BENCH_ROLE_ARN != '' && inputs.aurora }}
+  WITH_DYNAMODB: ${{ vars.BENCH_ROLE_ARN != '' && inputs.dynamodb }}
+  WITH_S3: ${{ vars.BENCH_ROLE_ARN != '' && inputs.s3 }}
+
+defaults:
+  run:
+    working-directory: aurora-dynamodb-s3
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    # Aurora ~25, DynamoDB ~35 and S3 ~70 minutes for 10 000 orders (one request at a time)
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: aurora-dynamodb-s3/pom.xml
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: env.WITH_AWS == 'true'
+        with:
+          role-to-assume: ${{ vars.BENCH_ROLE_ARN }}
+          role-session-name: aurora-benchmark-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-duration-seconds: 7200
+
+      # Not free: Aurora is paid by the minute from here until 15 minutes after the run, DynamoDB
+      # and S3 per request. The report at the end gives the estimate for this run.
+      - name: Databases are up (created when missing, started when stopped)
+        if: env.WITH_AWS == 'true'
+        uses: ./.github/actions/aurora
+        with:
+          command: up
+
+      - name: Open Postgres for this runner
+        if: env.WITH_AWS == 'true'
+        uses: ./.github/actions/aurora
+        with:
+          command: open
+
+      - name: Only the chosen targets
+        if: env.WITH_AWS == 'true'
+        run: |
+          [ "$WITH_AURORA" = "true" ] || echo "BENCH_PG_URL=" >> "$GITHUB_ENV"
+          [ "$WITH_DYNAMODB" = "true" ] || echo "BENCH_DDB_TABLE=" >> "$GITHUB_ENV"
+          [ "$WITH_S3" = "true" ] || echo "BENCH_S3_BUCKET=" >> "$GITHUB_ENV"
+
+      - name: Benchmark
+        run: mvn -B test -Dbench.orders=$ORDERS
+
+      # the test writes the page itself (BenchReport): what was measured, how to read it, the numbers
+      - name: Summary
+        if: always()
+        run: |
+          f=target/benchmark/summary.md
+          if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; else echo "no $f: the benchmark did not get that far" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aurora-benchmark
+          path: |
+            aurora-dynamodb-s3/target/benchmark/
+            aurora-dynamodb-s3/target/surefire-reports/
+          retention-days: 90
+
+      - name: Close Postgres again
+        if: always() && env.AURORA_RUNNER_IP != ''
+        uses: ./.github/actions/aurora
+        with:
+          command: close
