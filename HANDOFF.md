@@ -6,6 +6,9 @@ in order; delete each from this file when it is done, and the file when it is em
 
 ## Already done
 
+- The role `ai-benchmarks-github` (stack `ai-benchmarks-github-role`, sessions up to 4 hours) is
+  deployed, and the repository variable `BENCH_ROLE_ARN` is set (2026-12-06).
+
 - The benchmark moved here from an earlier project: `aurora-dynamodb-s3/`, with `Order` as its
   business object. The workflow `build` is green on `main` (local targets, 1 000 orders).
 - Last full run before the move (2026-12-04, 10 000 items, us-east-1, p50 in ms):
@@ -19,32 +22,6 @@ in order; delete each from this file when it is done, and the file when it is em
   | delete | 35 | 43 | 52 |
 
   Estimated cost of that run: $0.32. Use it to check that the first run here looks the same.
-
-## 2. The AWS role of the workflows
-
-An IAM change: show the owner the command and run it when they agree. First
-`aws sts get-caller-identity` must show account 560574854768.
-
-```
-aws cloudformation deploy --region us-east-1 --stack-name ai-benchmarks-github-role \
-  --template-file infra/github-role.yaml --capabilities CAPABILITY_NAMED_IAM
-ARN=$(aws cloudformation describe-stacks --region us-east-1 --stack-name ai-benchmarks-github-role \
-  --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text)
-echo "$ARN"
-```
-
-- The account already has GitHub's OIDC provider (an older stack created it), so the template's
-  default `CreateOidcProvider=false` is right. If the deploy fails because the provider is
-  missing, deploy again with `--parameter-overrides CreateOidcProvider=true`.
-- Do **not** delete the older role stack of the same account (the other role that trusts
-  `token.actions.githubusercontent.com`) while this role exists: it probably owns that OIDC
-  provider. The owner knows which one it is.
-
-## 3. The repository variable
-
-```
-gh variable set BENCH_ROLE_ARN -R krm-demo/ai-benchmarks --body "$ARN"
-```
 
 ## 4. The first full run
 
