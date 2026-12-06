@@ -208,8 +208,11 @@ final class BenchReport {
             connection: a JDBC pool of that size, the driver's pool (MongoDB), the SDK's HTTP pool.
             **Phase 3, the race**: a new order, then all threads at the same moment update it from version 1.
 
-            **S3** stores each order as one JSON object (`orders/<id>.json`; version and timestamps in
-            its metadata). *create* is a PUT with `If-None-Match: *`, *update* a PUT with
+            **S3** stores each order as one JSON object (`orders/<id>.json`): `{"version": n, "order": …}`,
+            the version and the timestamps also in its metadata. The version has to be *in the body*:
+            the ETag of S3 Standard is the MD5 of the body, and an update that writes the same order
+            again (ACTIVE → ACTIVE) would keep the ETag, so a second update from that ETag would win
+            too. The race of this benchmark found it, when the version was only metadata. *create* is a PUT with `If-None-Match: *`, *update* a PUT with
             `If-Match: <ETag>` (S3 itself refuses it when the object changed: the optimistic lock),
             *delete* one DELETE (S3 answers the same whether the key was there or not). Every
             request is HTTPS to the S3 endpoint, and the SDK adds a checksum to every PUT.

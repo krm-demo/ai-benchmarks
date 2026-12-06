@@ -26,8 +26,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * S3 as a key-value store: one object per order, {@code orders/<id>.json}, the bucket of
  * {@code infra/aurora-benchmark.yaml}.
  * <ul>
- *   <li>the body is the order as JSON (without its system fields);</li>
- *   <li>{@code version}, {@code createdAt} and {@code lastUpdatedAt} are user metadata
+ *   <li>the body is {@code {"version": n, "order": {…}}}: the order as JSON (without its system
+ *       fields) <b>and its version</b>. The version must be inside the body: the ETag of S3
+ *       Standard is the MD5 of the body, so an update that writes the same order again (an ABA:
+ *       ACTIVE → ACTIVE) would keep the ETag, and a second update from the old ETag would win
+ *       too. Found by the race of the benchmark, when the version was only metadata;</li>
+ *   <li>{@code version}, {@code createdAt} and {@code lastUpdatedAt} are also user metadata
  *       ({@code x-amz-meta-*}), so a HEAD shows them without the body;</li>
  *   <li>create is a conditional PUT ({@code If-None-Match: *}): it fails when the key exists;</li>
  *   <li>update is a conditional PUT ({@code If-Match: <ETag>}): S3 refuses it (412) when the
@@ -114,7 +118,7 @@ final class S3Target implements BenchTarget {
         UUID id = ids.next(now.toEpochMilli());
         String etag = s3.putObject(b -> b.bucket(bucket).key(key(id)).contentType("application/json")
                         .ifNoneMatch("*").metadata(meta(1, now, now)),
-                RequestBody.fromString(body(order))).eTag();
+                RequestBody.fromString(body(order, 1))).eTag();
         etags.put(id, new Tag(1, etag));
         return withSystemFields(order, id, now, now, 1);
     }
@@ -130,7 +134,7 @@ final class S3Target implements BenchTarget {
         Map<String, String> m = r.response().metadata();
         long version = Long.parseLong(m.get("version"));
         etags.put(orderId, new Tag(version, r.response().eTag()));
-        Order p = json.readValue(r.asUtf8String(), Order.class);
+        Order p = json.readValue(r.asUtf8String(), Body.class).order();
         return Optional.of(withSystemFields(p, orderId,
                 Instant.parse(m.get("created-at")), Instant.parse(m.get("last-updated-at")), version));
     }
@@ -155,7 +159,7 @@ final class S3Target implements BenchTarget {
         try {
             etag = s3.putObject(b -> b.bucket(bucket).key(key(id)).contentType("application/json")
                             .ifMatch(ifMatch).metadata(meta(next, created, now)),
-                    RequestBody.fromString(body(order))).eTag();
+                    RequestBody.fromString(body(order, next))).eTag();
         } catch (S3Exception e) {
             // 412: the ETag changed; 409: another conditional write to the key was under way
             if (e.statusCode() == 412 || e.statusCode() == 409) {
@@ -207,8 +211,11 @@ final class S3Target implements BenchTarget {
                 "last-updated-at", updated.toString());
     }
 
-    private String body(Order p) {
-        return json.writeValueAsString(p.payload());
+    /** What is stored: the version inside the body, so that every update changes the ETag. */
+    private record Body(long version, Order order) {}
+
+    private String body(Order p, long version) {
+        return json.writeValueAsString(new Body(version, p.payload()));
     }
 
     private static Order withSystemFields(Order p, UUID id, Instant created, Instant updated,

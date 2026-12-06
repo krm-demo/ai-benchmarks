@@ -83,7 +83,15 @@ paths inside the payload. Update is one `updateOne` filtered by id *and* the exp
 Create is a PUT with `If-None-Match: *` (fails when the key exists), update a PUT with
 `If-Match: <ETag>` (S3 refuses it when the object changed: the optimistic lock, one round trip
 because the target remembers the ETag of the version it last read or wrote), delete one DELETE.
-The version and the timestamps are the object's metadata (`x-amz-meta-*`), the body is the order.
+The body is `{"version": n, "order": …}`; the version and the timestamps are also the object's
+metadata (`x-amz-meta-*`), for a HEAD.
+
+**Why the version is inside the body.** The ETag of S3 Standard is the MD5 of the body; metadata
+does not change it. When the version was only metadata, an update that wrote the same order
+again (ACTIVE → ACTIVE) kept the ETag, and a second update from the old ETag won too: two winners
+in 5 of 20 rounds of the race on 2026-12-06 (an ABA problem). S3 Express was not affected: its
+ETags are not the MD5 of the body. `If-Match` is an optimistic lock only when every write
+changes the bytes.
 
 ## Running it
 
