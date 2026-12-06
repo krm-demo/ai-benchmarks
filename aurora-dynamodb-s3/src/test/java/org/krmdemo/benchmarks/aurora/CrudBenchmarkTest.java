@@ -41,18 +41,18 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *   <li>create {@code bench.orders} orders (10 000 by default), ten per user;</li>
  *   <li>load each of them, update each of them (optimistic locking);</li>
  *   <li>per user (not on S3, which cannot search): lookup, the user's orders, the user's active orders, the orders of the DDA account;</li>
- *   <li>Postgres only: the newest order of every user, with {@code DISTINCT ON};</li>
+ *   <li>the newest order of every user in one query: {@code DISTINCT ON} in Postgres, an aggregation in MongoDB;</li>
  *   <li>delete each of them.</li>
  * </ol>
  * One operation at a time over one connection: these are latencies, not throughput under load.
  *
  * <p>Every build runs it with the local targets (H2, the embedded Postgres, the embedded
- * DynamoDB; {@code -Dbench.orders=1000} keeps that short); the {@code aurora-benchmark} workflow
+ * DynamoDB, the embedded MongoDB; {@code -Dbench.orders=1000} keeps that short); the {@code aurora-benchmark} workflow
  * adds the cloud ones.
- * The local targets (H2, the embedded Postgres, the embedded DynamoDB) always take part. Aurora takes part when {@code BENCH_PG_URL},
+ * The local targets (H2, the embedded Postgres, the embedded DynamoDB, the embedded MongoDB) always take part. Aurora takes part when {@code BENCH_PG_URL},
  * {@code BENCH_PG_USER} and {@code BENCH_PG_PASSWORD} are set, DynamoDB when
  * {@code BENCH_DDB_TABLE} is set, S3 when {@code BENCH_S3_BUCKET} is set (both with AWS credentials
- * and region in the environment).
+ * and region in the environment), MongoDB Atlas when {@code BENCH_MONGO_URL} is set.
  *
  * <p>The test explains its own numbers: {@link BenchReport} writes
  * {@code target/benchmark/summary.md} (what was measured, how to read p50/p95/p99, the local
@@ -100,10 +100,18 @@ class CrudBenchmarkTest {
         }
     }
 
+    @Test
+    @org.junit.jupiter.api.Order(4)
+    void embeddedMongo() throws IOException {
+        try (MongoTarget mongo = MongoTarget.embedded()) {
+            run(mongo, null, mongo::deleteByUserPrefix);
+        }
+    }
+
     // ---------------------------------------------------------------- cloud: AWS
 
     @Test
-    @org.junit.jupiter.api.Order(4)
+    @org.junit.jupiter.api.Order(5)
     void auroraPostgres() throws IOException {
         String url = System.getenv("BENCH_PG_URL");
         assumeTrue(url != null && !url.isBlank(), "BENCH_PG_URL is not set");
@@ -114,7 +122,7 @@ class CrudBenchmarkTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Order(5)
+    @org.junit.jupiter.api.Order(6)
     void dynamoDb() throws IOException {
         String table = System.getenv("BENCH_DDB_TABLE");
         assumeTrue(table != null && !table.isBlank(), "BENCH_DDB_TABLE is not set");
@@ -124,12 +132,23 @@ class CrudBenchmarkTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Order(6)
+    @org.junit.jupiter.api.Order(7)
     void s3() throws IOException {
         String bucket = System.getenv("BENCH_S3_BUCKET");
         assumeTrue(bucket != null && !bucket.isBlank(), "BENCH_S3_BUCKET is not set");
         try (S3Target s3 = S3Target.aws(bucket)) {
             run(s3, null, prefix -> 0);
+        }
+    }
+
+    /** MongoDB Atlas (an M10 in AWS, paused between runs by the workflow). */
+    @Test
+    @org.junit.jupiter.api.Order(8)
+    void mongoAtlas() throws IOException {
+        String url = System.getenv("BENCH_MONGO_URL");
+        assumeTrue(url != null && !url.isBlank(), "BENCH_MONGO_URL is not set");
+        try (MongoTarget mongo = MongoTarget.remote("mongodb-atlas", url)) {
+            run(mongo, null, mongo::deleteByUserPrefix);
         }
     }
 

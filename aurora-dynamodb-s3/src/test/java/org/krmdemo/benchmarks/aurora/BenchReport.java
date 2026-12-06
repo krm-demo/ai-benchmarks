@@ -116,7 +116,7 @@ final class BenchReport {
 
             **The scenario**, the same on every target:
             0. *ping*: the cheapest request (`SELECT 1`; in DynamoDB a read of a key that does not
-               exist; in S3 a HEAD of a key that does not exist), a thousand times: the round trip alone. Every other line minus *ping* is the
+               exist; in S3 a HEAD of a key that does not exist; in MongoDB the `ping` command), a thousand times: the round trip alone. Every other line minus *ping* is the
                database itself;
             1. *create*: N new orders, ten per user, of random types;
             2. *load by id*: each of them;
@@ -124,7 +124,8 @@ final class BenchReport {
             4. per user (not on S3): *lookup(user, type)* (the newest order of a type that is not cancelled),
                *orders of a user*, *active orders of a user*, *orders of a DDA account*;
             5. *newest order per user*: one query over all users, ten times: `DISTINCT ON` in Postgres,
-               `ROW_NUMBER() OVER (PARTITION BY …)` in H2, which has no `DISTINCT ON`;
+               `ROW_NUMBER() OVER (PARTITION BY …)` in H2, which has no `DISTINCT ON`, `$sort` +
+               `$group` with `$first` in MongoDB;
             6. *delete*: each of them.
 
             **S3** stores each order as one JSON object (`orders/<id>.json`; version and timestamps in
@@ -133,7 +134,12 @@ final class BenchReport {
             *delete* one DELETE (S3 answers the same whether the key was there or not). Every
             request is HTTPS to the S3 endpoint, and the SDK adds a checksum to every PUT.
 
-            **One operation at a time**, by one thread, over one open connection (JDBC) or the SDK's
+            **MongoDB** stores each order as one document of the shape of the Postgres row
+            (`_id`, `version`, timestamps, `payload` as a sub-document), with the indexes of the
+            Postgres migration on the paths inside the payload. *update* is one `updateOne`
+            whose filter has both the id and the expected version (the optimistic lock).
+
+            **One operation at a time**, by one thread, over one open connection (JDBC), the driver's pool (MongoDB) or the SDK's
             pool of kept-alive HTTPS connections (DynamoDB, S3). These are latencies of single requests,
             not throughput under load: with many clients in parallel all of these databases do much more
             per second.
@@ -149,7 +155,8 @@ final class BenchReport {
             the runner is changes from run to run, and with it *ping*: compare the cloud lines
             with the *ping* of the same run. From a Lambda in the same region they would be lower. The local targets cost nothing and need no
             network, but only the embedded Postgres runs the same code as Aurora (JSONB, the Flyway migrations);
-            H2 and DynamoDB need their own table and queries.
+            H2 and DynamoDB need their own table and queries; MongoDB keeps the shape of the
+            Postgres row, with its own queries.
 
             </details>
 

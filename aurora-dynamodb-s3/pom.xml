@@ -110,6 +110,19 @@
             <version>3.3.0</version>
             <scope>test</scope>
         </dependency>
+        <!-- MongoDB: the driver, and a real mongod started by the test (Flapdoodle; downloads the
+             binary once into ~/.embedmongo, no Docker) for the local target -->
+        <dependency>
+            <groupId>org.mongodb</groupId>
+            <artifactId>mongodb-driver-sync</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>de.flapdoodle.embed</groupId>
+            <artifactId>de.flapdoodle.embed.mongo</artifactId>
+            <version>5.0.0</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

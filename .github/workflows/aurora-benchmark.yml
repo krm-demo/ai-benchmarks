@@ -3,7 +3,7 @@ run-name: aurora-benchmark ${{ github.ref_name }} (${{ inputs.orders || '10000' 
 
 # Started by hand only (Actions > aurora-benchmark > Run workflow). Runs CrudBenchmarkTest of
 # aurora-dynamodb-s3: the same CRUD scenario on local databases (H2, Zonky's embedded Postgres,
-# DynamoDB Local) and on cloud ones (Aurora Serverless v2 PostgreSQL, DynamoDB, S3 by id), and
+# DynamoDB Local, Flapdoodle's embedded MongoDB) and on cloud ones (Aurora Serverless v2 PostgreSQL, DynamoDB, S3 by id), and
 # shows the page that the test writes (target/benchmark/summary.md) on the summary page of the run.
 #
 #   1. .github/actions/aurora up: creates Aurora, the DynamoDB table and the S3 bucket if they are
@@ -80,6 +80,12 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: aurora-dynamodb-s3/pom.xml
+
+      # the mongod of the embedded MongoDB (Flapdoodle downloads it once, ~100 MB)
+      - uses: actions/cache@v4
+        with:
+          path: ~/.embedmongo
+          key: embedmongo-${{ runner.os }}-${{ hashFiles('aurora-dynamodb-s3/src/test/java/**/MongoTarget.java') }}
 
       - uses: aws-actions/configure-aws-credentials@v4
         if: env.WITH_AWS == 'true'

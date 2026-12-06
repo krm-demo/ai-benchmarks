@@ -26,6 +26,11 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: aurora-dynamodb-s3/pom.xml
+      # the mongod of the embedded MongoDB (Flapdoodle downloads it once, ~100 MB)
+      - uses: actions/cache@v4
+        with:
+          path: ~/.embedmongo
+          key: embedmongo-${{ runner.os }}-${{ hashFiles('aurora-dynamodb-s3/src/test/java/**/MongoTarget.java') }}
       - name: Build, and the benchmark on the local targets (1 000 orders)
         run: mvn -B verify -Dbench.orders=1000
       - name: Summary

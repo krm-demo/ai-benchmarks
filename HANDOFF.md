@@ -20,17 +20,6 @@ in order; delete each from this file when it is done, and the file when it is em
 
   Estimated cost of that run: $0.32. Use it to check that the first run here looks the same.
 
-## 1. Repository description and topics
-
-Free, no AWS. Run it:
-
-```
-gh repo edit krm-demo/ai-benchmarks \
-  --description "Benchmarks of krm-demo. First: «Что тебе снится, крейсер Аврора?» — the same CRUD on Aurora Serverless v2 PostgreSQL, DynamoDB and S3, with latency and cost per run" \
-  --homepage https://krm-demo.org \
-  --add-topic benchmark --add-topic aws --add-topic aurora --add-topic dynamodb --add-topic s3 --add-topic postgresql
-```
-
 ## 2. The AWS role of the workflows
 
 An IAM change: show the owner the command and run it when they agree. First

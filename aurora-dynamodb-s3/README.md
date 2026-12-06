@@ -9,9 +9,11 @@ summary page of every run.
 | local | `h2` | H2 in memory, in the JVM. Its own table (columns + JSON): H2 cannot run the Postgres schema (JSONB, `->>`) |
 | local | `embedded-postgres` | a real PostgreSQL 17 started by [Zonky](https://github.com/zonkyio/embedded-postgres) in the test; the same code as on Aurora (`OrderJdbcClient`, Flyway) |
 | local | `embedded-dynamodb` | AWS's DynamoDB Local in-process (`software.amazon.dynamodb:DynamoDBLocal`), in memory, no Docker |
+| local | `embedded-mongo` | a real `mongod` (8.0) started by [Flapdoodle](https://github.com/flapdoodle-oss/de.flapdoodle.embed.mongo) in the test, no Docker; the binary is downloaded once into `~/.embedmongo` |
 | cloud | `aurora-postgres` | Aurora Serverless v2 PostgreSQL 17 (pauses itself at 0 ACU) |
 | cloud | `dynamodb` | a DynamoDB table on demand, the order as a native map |
 | cloud | `s3` | an S3 bucket, one JSON object per order (`orders/<id>.json`); by id only, no search |
+| cloud | `mongodb-atlas` | a MongoDB Atlas cluster in AWS us-east-1 (`BENCH_MONGO_URL`); the same code as `embedded-mongo`. AWS's own DocumentDB has no public endpoint, so a GitHub runner cannot reach it |
 
 *Local* targets are free and need no network: for unit tests and local games. *Cloud* targets
 are the managed services, reached from the GitHub runner over the internet.
@@ -39,8 +41,12 @@ of orders built on it.
 1. create N orders (`-Dbench.orders`, 10 000 by default), ten per user, of random types;
 2. load each by id; update each with a version check;
 3. per user (not on S3): lookup(user, type), orders of the user, active orders of the user, orders of the DDA account;
-4. the newest order of every user in one query, ten times: `DISTINCT ON` in Postgres, `ROW_NUMBER()` in H2 (it has no `DISTINCT ON`), none in DynamoDB;
+4. the newest order of every user in one query, ten times: `DISTINCT ON` in Postgres, `ROW_NUMBER()` in H2 (it has no `DISTINCT ON`), `$sort` + `$group` in MongoDB, none in DynamoDB;
 5. delete each.
+
+**MongoDB** stores an order as one document of the shape of the Postgres row (`_id`, `version`,
+timestamps, `payload` as a sub-document), with the indexes of the Postgres migration on the
+paths inside the payload. Update is one `updateOne` filtered by id *and* the expected version.
 
 **S3** is a key-value store without indexes, so it takes part in the operations by id only.
 Create is a PUT with `If-None-Match: *` (fails when the key exists), update a PUT with
@@ -60,7 +66,9 @@ For every operation the report gives *count*, *total*, *ops/s*, and the percenti
   mvn test -Dbench.orders=1000
   ```
   The cloud targets take part when `BENCH_PG_URL`, `BENCH_PG_USER`, `BENCH_PG_PASSWORD` (Aurora)
-  and `BENCH_DDB_TABLE` / `BENCH_S3_BUCKET` with AWS credentials (DynamoDB / S3) are set.
+  and `BENCH_DDB_TABLE` / `BENCH_S3_BUCKET` with AWS credentials (DynamoDB / S3) are set;
+  MongoDB Atlas when `BENCH_MONGO_URL` is set. The first local run downloads `mongod` once
+  (about 100 MB): the only local target that needs the internet, and only that once.
 - **Every push** (workflow **build**): the local targets with 1 000 orders. Free.
 - **The full benchmark**: Actions → **aurora-benchmark** → *Run workflow*, by hand only. It
   creates the AWS databases when they are missing (`infra/aurora-benchmark.yaml`), starts a
