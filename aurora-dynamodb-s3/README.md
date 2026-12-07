@@ -7,7 +7,7 @@ summary page of every run.
 | kind | target | what it is |
 |---|---|---|
 | local | `h2` | H2 in memory, in the JVM. Its own table (columns + JSON): H2 cannot run the Postgres schema (JSONB, `->>`) |
-| local | `embedded-postgres` | a real PostgreSQL 17 started by [Zonky](https://github.com/zonkyio/embedded-postgres) in the test; the same code as on Aurora (`OrderJdbcClient`, Flyway) |
+| local | `embedded-postgres` | a real PostgreSQL 17 started by [Zonky](https://github.com/zonkyio/embedded-postgres) in the test; the same code as on Aurora (`OrderJdbcClient`, `schema.sql`) |
 | local | `embedded-dynamodb` | AWS's DynamoDB Local in-process (`software.amazon.dynamodb:DynamoDBLocal`), in memory, no Docker |
 | local | `embedded-mongo` | a real `mongod` (8.0) started by [Flapdoodle](https://github.com/flapdoodle-oss/de.flapdoodle.embed.mongo) in the test, no Docker; the binary is downloaded once into `~/.embedmongo` |
 | local | `docker-mysql` | MySQL 8.0 in Docker ([Testcontainers](https://java.testcontainers.org/modules/databases/mysql/)), the twin of Aurora MySQL; skipped where there is no Docker |

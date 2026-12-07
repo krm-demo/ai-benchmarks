@@ -2,13 +2,14 @@ package org.krmdemo.benchmarks.aurora;
 
 import com.zaxxer.hikari.HikariDataSource;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
-import org.flywaydb.core.Flyway;
 import org.krmdemo.benchmarks.aurora.model.Order;
 import org.krmdemo.benchmarks.aurora.model.OrderSearchCriteria;
 import org.krmdemo.benchmarks.aurora.model.OrderStatus;
 import org.krmdemo.benchmarks.aurora.model.OrderType;
 import org.krmdemo.benchmarks.aurora.persistence.jdbc.OrderJdbcClient;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
@@ -42,7 +43,7 @@ final class PostgresTarget implements BenchTarget {
         this.embedded = embedded;
         this.pool = pool;
         this.firstConnect = firstConnect;
-        Flyway.configure().dataSource(pool).locations("classpath:db/migration").load().migrate();
+        new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(pool);
         this.jdbc = JdbcClient.create(pool);
         this.orders = new OrderJdbcClient(jdbc, JsonMapper.builder().build(), Clock.systemUTC());
         this.about = about + ", " + jdbc.sql("SELECT version()").query(String.class).single();

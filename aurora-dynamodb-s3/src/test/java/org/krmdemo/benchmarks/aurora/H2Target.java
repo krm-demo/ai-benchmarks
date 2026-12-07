@@ -18,8 +18,8 @@ import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
- * H2 in memory, in this JVM. It cannot run the Postgres code (JSONB, {@code ->>}, the Flyway
- * migrations), so it has its own table, built like the DynamoDB item: the fields that the
+ * H2 in memory, in this JVM. It cannot run the Postgres code (JSONB, {@code ->>}, its schema.sql)
+ * so it has its own table, built like the DynamoDB item: the fields that the
  * searches need are columns with indexes, the order is next to them as JSON. That H2 needs its
  * own schema and queries is the reason the tests of the real code use Zonky, a real Postgres.
  */

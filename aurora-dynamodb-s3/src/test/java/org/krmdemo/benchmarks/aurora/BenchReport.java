@@ -337,7 +337,7 @@ final class BenchReport {
             The cloud numbers include the round trip from the GitHub runner (Azure) to AWS. Where
             the runner is changes from run to run, and with it *ping*: compare the cloud lines
             with the *ping* of the same run. The local targets cost nothing and need no network, but
-            only the embedded Postgres runs the same code as Aurora (JSONB, the Flyway migrations);
+            only the embedded Postgres runs the same code as Aurora (JSONB, the same schema.sql);
             H2 and DynamoDB need their own table and queries; MySQL and MongoDB keep the shape of
             the Postgres row, with their own queries.
 

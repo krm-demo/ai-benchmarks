@@ -17,7 +17,7 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- versions of Spring JDBC, Jackson 3, Flyway, H2, the Postgres driver and JUnit -->
+        <!-- versions of Spring JDBC, Jackson 3, H2, the Postgres driver and JUnit -->
         <spring-boot.version>4.1.0</spring-boot.version>
         <aws-sdk.version>2.31.0</aws-sdk.version>
         <!-- Postgres of the embedded target (Zonky binaries); Aurora runs the same major version -->
@@ -61,14 +61,6 @@
         <dependency>
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
