@@ -79,8 +79,18 @@ class CrudBenchmarkTest {
 
     /** The largest table; the sizes of {@code bench.sizes} above it are left out. */
     static final int MAX_TABLE = Integer.getInteger("bench.orders", 10_000);
-    static final List<Integer> SIZES = sizes(System.getProperty("bench.sizes", "1000," + MAX_TABLE));
-    static final List<Integer> LADDER = ints(System.getProperty("bench.threads", "1,2,4,8,16,32,64,128,256"));
+    /**
+     * The table sizes. One by default: the first full matrix (2026-12-07) gave the same numbers on
+     * 1 000 and 10 000 orders for everything but the query over the whole table.
+     */
+    static final List<Integer> SIZES = sizes(System.getProperty("bench.sizes", String.valueOf(MAX_TABLE)));
+    /**
+     * The ladder of threads; each target adds its own most (32 locally, 64 for Aurora MySQL, 100
+     * for Atlas, 128 for Aurora PostgreSQL). The full ladder 1, 2, 4 … 256 of the first matrix
+     * showed the cloud targets in proportion all the way (ops/s ≈ K ÷ ping): every fourth step
+     * says the same.
+     */
+    static final List<Integer> LADDER = ints(System.getProperty("bench.threads", "1,4,16,64,256"));
     static final int MAX_THREADS = Integer.getInteger("bench.threads.max", 256);
     /** Operations of one kind in one cell: at least this many … */
     static final int MIN_OPS = Integer.getInteger("bench.ops.min", 100);
@@ -107,11 +117,11 @@ class CrudBenchmarkTest {
         return (m + threads - 1) / threads * threads;
     }
 
-    /** The numbers of threads that suit a target: the ladder up to {@code suits} and {@code bench.threads.max}. */
+    /** The numbers of threads that suit a target: the ladder up to {@code suits} and {@code bench.threads.max}, and that most. */
     private static List<Integer> ladder(int suits) {
         int cap = Math.min(suits, MAX_THREADS);
-        List<Integer> l = LADDER.stream().filter(k -> k >= 1 && k <= cap).toList();
-        return l.isEmpty() ? List.of(1) : l;
+        return java.util.stream.Stream.concat(LADDER.stream().filter(k -> k >= 1 && k <= cap), java.util.stream.Stream.of(cap))
+                .distinct().sorted().toList();
     }
 
     /** Connections for a target: one per thread of its biggest cell or of the race. */

@@ -42,12 +42,12 @@ of orders built on it.
 
 On every target a matrix of **table size × threads**, then the race:
 
-1. **The table** is filled to 1 000 orders, then to N (`-Dbench.orders`: 10 000 by default; the
-   build has only 1 000; `-Dbench.sizes` lists the sizes), ten orders per user, with all threads
-   of the target. Then `ANALYZE` (Postgres, MySQL, H2): the statistics of the query planner,
+1. **The table** is filled to N orders (`-Dbench.orders`: 10 000 by default, 1 000 in the build;
+   `-Dbench.sizes=1000,10000` for more than one size), ten orders per user, with all threads of
+   the target. Then `ANALYZE` (Postgres, MySQL, H2): the statistics of the query planner,
    which autovacuum would bring up to date a little later by itself.
-2. **A cell** for every number of threads K of `-Dbench.threads` (1, 2, 4, 8 … 256) that suits
-   the target, on each table size; a warm-up cell of 8 threads before the first one is not
+2. **A cell** for every number of threads K of `-Dbench.threads` (1, 4, 16, 64, 256) that suits
+   the target, and for the most that suits it, on each table size; a warm-up cell of 8 threads before the first one is not
    counted. In a cell every operation is one step: all K threads start together and share
    max(100, 20 × K) operations evenly:
    - ping: `SELECT 1` (DynamoDB: a read of a missing key; S3: a HEAD of a missing key; MongoDB:
@@ -63,11 +63,11 @@ On every target a matrix of **table size × threads**, then the race:
 
    | target | threads K | connections |
    |---|---|---|
-   | h2, embedded-postgres, embedded-dynamodb, embedded-mongo, docker-mysql | 1 … 32 | a JDBC pool / in-process / the driver's pool |
-   | aurora-postgres | 1 … 128 | a JDBC pool (Aurora PostgreSQL allows a few hundred at 2 ACU) |
-   | aurora-mysql | 1 … 64 | a JDBC pool (Aurora MySQL allows about a hundred at 2 ACU) |
-   | mongodb-atlas | 1 … 100 | the driver's pool |
-   | dynamodb, s3, s3-express | 1 … 256 | the SDK's HTTP pool |
+   | h2, embedded-postgres, embedded-dynamodb, embedded-mongo, docker-mysql | 1, 4, 16, 32 | a JDBC pool / in-process / the driver's pool |
+   | aurora-postgres | 1, 4, 16, 64, 128 | a JDBC pool (Aurora PostgreSQL allows a few hundred at 2 ACU) |
+   | aurora-mysql | 1, 4, 16, 64 | a JDBC pool (Aurora MySQL allows about a hundred at 2 ACU) |
+   | mongodb-atlas | 1, 4, 16, 64, 100 | the driver's pool |
+   | dynamodb, s3, s3-express | 1, 4, 16, 64, 256 | the SDK's HTTP pool |
 
    K = 1 is the **latency** of one request. Every cell gives the **throughput** (ops/s on the
    clock) and the p50/p99 under that load; ops/s(K) ÷ ops/s(1) is the **speedup**, speedup ÷ K
@@ -78,8 +78,12 @@ On every target a matrix of **table size × threads**, then the race:
    same moment. Exactly one may win and the version must grow by one; otherwise the test fails.
    A check of the optimistic lock on every target, not a measurement.
 
-The first full matrix is meant to show which rows and columns say the same; the ladder of
-threads and the sizes can then be cut down (`-Dbench.threads=1,16,128`, `-Dbench.sizes=10000`).
+**Why this matrix.** The first full one (2026-12-07: tables of 1 000 and 10 000, threads 1, 2,
+4 … 256) showed which rows and columns say the same. In the cloud the throughput grew in
+proportion to the threads all the way (ops/s ≈ K ÷ ping: no managed service met its limit, only
+the query over the whole table did), so every fourth step of the ladder is enough; and the size
+of the table changed nothing but that query. `-Dbench.threads=1,2,4,8,16,32,64,128,256` and
+`-Dbench.sizes=1000,10000` bring the full matrix back.
 
 For every operation the report gives *count*, *time*, *ops/s*, and the percentiles:
 *p50* (median: half were faster), *p95* (1 in 20 was slower), *p99* (1 in 100 was slower), *max*.
@@ -125,22 +129,23 @@ changes the bytes.
 
 ## Cost
 
-**Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.60–0.80** in AWS, and the stack costs
+**Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.35–0.45** in AWS, and the stack costs
 about **$8 a month** while it exists, run or not. The report of each run works out what that run
 cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
 
-| what | per run (tables of 1 000 and 10 000, threads up to 256) | while the stack exists |
+| what | per run (a table of 10 000, threads up to 256) | while the stack exists |
 |---|--:|--:|
-| Aurora Serverless v2, PostgreSQL and MySQL each: 0.5–2 ACU × (the run + 15 idle minutes until it pauses) at $0.12 per ACU-hour, I/O $0.20 per million | ~$0.05–0.15 each | storage $0.10 per GB-month (cents) |
+| Aurora Serverless v2, PostgreSQL and MySQL each: 0.5–2 ACU × (the run + 15 idle minutes until it pauses) at $0.12 per ACU-hour, I/O $0.20 per million | ~$0.03–0.10 each | storage $0.10 per GB-month (cents) |
 | the public IPv4 address of each Aurora cluster, $0.005 an hour | — | ~$3.65 a month each |
 | the password of each Aurora cluster in Secrets Manager | — | $0.40 a month each |
-| DynamoDB on demand: ~80 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads ~$0.02 | ~$0.17 | nothing (the benchmark deletes its items) |
-| S3: ~52 000 PUTs at $0.005 per 1 000, ~42 000 GET/HEADs at $0.0004 per 1 000, DELETEs free | ~$0.28 | nothing (the bucket is emptied; leftovers expire after a day) |
-| S3 Express One Zone: ~52 000 PUTs at $0.00113 per 1 000, GETs at $0.00003 per 1 000, $0.0032 per GB uploaded | ~$0.06 | nothing (the same) |
+| DynamoDB on demand: ~40 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads ~$0.01 | ~$0.09 | nothing (the benchmark deletes its items) |
+| S3: ~24 000 PUTs at $0.005 per 1 000, ~14 000 GET/HEADs at $0.0004 per 1 000, DELETEs free | ~$0.12 | nothing (the bucket is emptied; leftovers expire after a day) |
+| S3 Express One Zone: ~24 000 PUTs at $0.00113 per 1 000, GETs at $0.00003 per 1 000, $0.0032 per GB uploaded | ~$0.03 | nothing (the same) |
 | data out of AWS to the runner: some tens of MB | ~$0 (first 100 GB a month are free) | — |
 
 Most of it is the cells of many threads (each operation 20 × K times) and the PUTs of S3:
-a shorter ladder (`-Dbench.threads`) or the `orders` input 1 000 (only the small table) costs less. The workflow **aurora** → `down` deletes the stack and with it the monthly part.
+a shorter ladder (`-Dbench.threads`) or the `orders` input 1 000 costs less; the full matrix
+(the ladder 1, 2, 4 … 256 on two sizes) about $0.65. The workflow **aurora** → `down` deletes the stack and with it the monthly part.
 
 **When to run it.** The same code against the same AWS services gives about the same numbers
 (only the runner's distance to AWS moves *ping*, and every cloud line with it). Run it again
