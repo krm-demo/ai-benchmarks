@@ -2,7 +2,7 @@
 
 A small command-line tool that turns a JSON array of objects into a table, written to see how fast
 a Java program (Jackson 3 + Picocli) starts on an ordinary JVM, as a GraalVM native executable,
-and next to the same program in jq, Go, Node.js and Python.
+and next to the same program in jq, Go, Node.js, Python and a [th-tool](https://github.com/krm-demo/core-utils/tree/main/th-tool) template.
 
 ![json-table --date-only sample.json](docs/example.svg)
 
@@ -122,6 +122,7 @@ Each one prints byte-for-byte the same table as the Java program run without opt
 | Go | [`alt/go/main.go`](alt/go/main.go) | standard library only; reads tokens to keep the property order |
 | Node.js | [`alt/json-table.mjs`](alt/json-table.mjs) | built-ins only |
 | Python | [`alt/json_table.py`](alt/json_table.py) | standard library only |
+| th-tool | [`alt/json-table.txt.th`](alt/json-table.txt.th) | a Thymeleaf template of [th-tool](https://github.com/krm-demo/core-utils/tree/main/th-tool): `th-tool --var-file rows=data.json process alt/json-table.txt.th`; measured as its [native binary](https://github.com/krm-demo/th-tool-native) and on the JVM through JBang |
 
 They print `createdAt` as it is written in the input, while Java parses it into an `Instant`; for inputs like the ones here the result is the same.
 
@@ -129,7 +130,7 @@ They print `createdAt` as it is written in the input, while Java parses it into 
 
 The [`json-table-bench`](../../.github/workflows/json-table-bench.yml) workflow times all nine candidates:
 the same jar on Corretto 25, Oracle JDK 25, Zulu 25 and GraalVM 25, the GraalVM native executable,
-the jq script, Go, Node.js 24 and Python 3.14.
+the jq script, Go, Node.js 24, Python 3.14 and th-tool (its native binary and JBang).
 
 ### Where the results are
 
@@ -156,7 +157,7 @@ A run takes about 10 minutes.
 ```text
 json-table-bench
 ├── bench  (matrix: 3 platforms x 3 input sizes = 9 jobs in parallel, each on its own machine)
-│   ├── install 4 JDKs, GraalVM, Go, Node.js, Python, hyperfine
+│   ├── install 4 JDKs, GraalVM, Go, Node.js, Python, th-tool, JBang, hyperfine
 │   ├── build the jar, the native executable and the Go executable
 │   ├── generate data.json (10, 1,000 or 100,000 objects)
 │   ├── check that all candidates print byte-for-byte the same table

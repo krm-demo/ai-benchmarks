@@ -1,0 +1,26 @@
+<!--/* The same table as the Java json-table, as a th-tool template (Thymeleaf, in its HTML mode: <th:block> renders only what is inside).
+  th-tool --color=never --var-file rows=data.json process alt/json-table.txt.th     (rows=- reads the standard input)
+  th-tool: https://github.com/krm-demo/core-utils/tree/main/th-tool ; the native binary: https://github.com/krm-demo/th-tool-native
+  No StringUtils and no static JDK calls but cu.String.join, cu.Math.max and cu.Json: the native binary of th-tool
+  registers for reflection only what cu offers (StringUtils.repeat failed there with MissingReflectionRegistrationError).
+  Lists are made mutable as {...}.subList(0, 0): new is forbidden in Thymeleaf expressions. Every literal newline is output. */--><th:block th:with="NL=${'\r?\n'}, known=${ {'id', 'name', 'createdAt'} }, extra=${ {''}.subList(0, 0) }, headers=${ {''}.subList(0, 0) }, widths=${ {0}.subList(0, 0) }, table=${ {''}.subList(0, 0) }"><th:block
+  th:each="r : ${rows}"><th:block th:each="k : ${r.keySet()}"><th:block th:if="${!known.contains(k) && !extra.contains(k)}" th:with="x=${extra.add(k)}"></th:block></th:block></th:block><th:block
+  th:each="k : ${known}" th:with="x=${headers.add(k)}"></th:block><th:block
+  th:each="k : ${extra}" th:with="x=${headers.add('' + cu.json(k))}"></th:block><th:block
+  th:each="h : ${headers}" th:with="x=${widths.add(h.length())}"></th:block><th:block
+  th:each="r : ${rows}" th:with="cells=${ {''}.subList(0, 0) }"><th:block
+    th:each="k : ${known}" th:with="v=${r.get(k)}"><th:block th:with="t=${v == null ? '' : '' + v}"><th:block th:with="x=${cells.add(t.split(NL, -1))}"></th:block></th:block></th:block><th:block
+    th:each="k : ${extra}" th:with="v=${r.get(k)}, j=${r.get(k) == null ? '' : '' + cu.json(r.get(k))}"><th:block th:with="t=${v == null ? '' : (j.length() > 0 && (j.charAt(0) == 123 || j.charAt(0) == 91) ? cu.Json.jsonTreeFromString(j).toPrettyString() : '' + v)}"><th:block th:with="x=${cells.add(t.split(NL, -1))}"></th:block></th:block></th:block><th:block
+    th:each="c, cs : ${cells}"><th:block th:each="s : ${c}" th:with="x=${widths.set(cs.index, cu.Math.max(widths.get(cs.index), s.length()))}"></th:block></th:block><th:block
+    th:with="x=${table.add(cells)}"></th:block></th:block><th:block
+  th:with="rule=${ {''}.subList(0, 0) }, hl=${ {''}.subList(0, 0) }"><th:block
+    th:each="w : ${widths}" th:with="x=${rule.add(('─' + '').repeat(w))}"></th:block><th:block
+    th:each="h, hs : ${headers}" th:with="x=${hl.add(h + (' ' + '').repeat(widths.get(hs.index) - h.length()))}"></th:block><th:block
+    th:with="ruleLine=${cu.String.join('─┼─', rule)}">[(${cu.String.join(' │ ', hl)})]
+[(${ruleLine})]
+<th:block th:each="cells : ${table}" th:with="n=${ {0} }"><th:block
+  th:each="c : ${cells}" th:with="x=${n.set(0, cu.Math.max(n.get(0), c.length))}"></th:block><th:block
+  th:each="i : ${#numbers.sequence(0, n.get(0) - 1)}" th:with="ln=${ {''}.subList(0, 0) }"><th:block
+    th:each="c, cs : ${cells}" th:with="x=${ln.add((i < c.length ? c[i] : '') + (' ' + '').repeat(widths.get(cs.index) - (i < c.length ? c[i] : '').length()))}"></th:block>[(${cu.String.join(' │ ', ln)})]
+</th:block>[(${ruleLine})]
+</th:block></th:block></th:block></th:block>

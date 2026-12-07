@@ -47,6 +47,8 @@ jobs:
         rows: [10, 1000, 100000]
     env:
       ROWS: ${{ matrix.rows }}
+      # th-tool (krm-demo/core-utils): the same version as a native binary and on the JVM through JBang
+      TH_TOOL_VERSION: '21.39.1'
       SRC_URL: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.event.pull_request.head.sha || github.sha }}/json-benchmark/json-table
     steps:
       - uses: actions/checkout@v5
@@ -95,6 +97,15 @@ jobs:
           mvn -B -ntp -Pnative package
           go build -C alt/go -o ../../target/json-table-go .
 
+      - name: Install th-tool (native binary) and JBang (th-tool on the JVM)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/krm-demo/th-tool-native/main/install.sh | sh -s -- "$TH_TOOL_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          curl -fsSL https://sh.jbang.dev | bash -s - app setup
+          echo "$HOME/.jbang/bin" >> "$GITHUB_PATH"
+          # download th-tool and its dependencies now, not in the first timed run
+          "$HOME/.jbang/bin/jbang" --quiet "io.github.krm-demo:th-tool:$TH_TOOL_VERSION" --version
+
       - name: Install hyperfine
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
@@ -127,6 +138,8 @@ jobs:
             go version
             echo "node $(node --version)"
             python3 --version
+            th-tool --version | head -1
+            echo "jbang $(jbang --version 2>/dev/null)"
             hyperfine --version
           } | tee versions.txt
 
@@ -147,6 +160,8 @@ jobs:
           same 'Go'            target/json-table-go data.json
           same 'Node.js'       node alt/json-table.mjs data.json
           same 'Python'        python3 alt/json_table.py data.json
+          same 'th-tool (native)' th-tool --color=never --var-file rows=data.json process alt/json-table.txt.th
+          same 'th-tool (JBang)'  jbang --quiet "io.github.krm-demo:th-tool:$TH_TOOL_VERSION" --color=never --var-file rows=data.json process alt/json-table.txt.th
 
       - name: Benchmark
         run: |
@@ -161,7 +176,9 @@ jobs:
             -n 'jq + bash'           "./json-table-jq.sh data.json" \
             -n 'Go'                  "target/json-table-go data.json" \
             -n 'Node.js 24'          "node alt/json-table.mjs data.json" \
-            -n 'Python 3.14'         "python3 alt/json_table.py data.json"
+            -n 'Python 3.14'         "python3 alt/json_table.py data.json" \
+            -n 'th-tool (native)'    "th-tool --color=never --var-file rows=data.json process alt/json-table.txt.th" \
+            -n 'th-tool (JBang)'     "jbang --quiet io.github.krm-demo:th-tool:$TH_TOOL_VERSION --color=never --var-file rows=data.json process alt/json-table.txt.th"
 
       - name: Report
         if: always()

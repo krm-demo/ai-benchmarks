@@ -154,7 +154,7 @@ def main():
         f"{jobs_done} of {len(PLATFORMS) * len(SIZES)} jobs finished.")
     add("")
     add("The same small program, *print a JSON array of objects as a text table*, written in Java (Jackson 3 + Picocli) "
-        "and run on four JVMs and as a GraalVM native executable, next to the same program in jq, Go, Node.js and Python. "
+        "and run on four JVMs and as a GraalVM native executable, next to the same program in jq, Go, Node.js, Python and a th-tool template. "
         f"What the program does and how to run it: [json-benchmark/json-table/README.md]({repo_url}/blob/main/json-benchmark/json-table/README.md).")
     add("")
     add("## How it was measured")
@@ -204,6 +204,9 @@ def main():
     add(f"| Go | [alt/go/main.go]({src}/alt/go/main.go) | compiled executable, standard library only |")
     add(f"| Node.js 24 | [alt/json-table.mjs]({src}/alt/json-table.mjs) | `node json-table.mjs data.json`, built-ins only |")
     add(f"| Python 3.14 | [alt/json_table.py]({src}/alt/json_table.py) | `python3 json_table.py data.json`, standard library only |")
+    add(f"| th-tool (native) | [alt/json-table.txt.th]({src}/alt/json-table.txt.th) | a [th-tool](https://github.com/krm-demo/core-utils/tree/main/th-tool) template "
+        f"(Thymeleaf), rendered by its [native binary](https://github.com/krm-demo/th-tool-native) |")
+    add(f"| th-tool (JBang) | the same template | `jbang io.github.krm-demo:th-tool:…`: th-tool on the JVM, as JBang starts it |")
     add("")
     add("## What goes in and what comes out")
     add("")
@@ -231,6 +234,7 @@ def main():
     add("- Shared CI machines are noisy; macOS runners vary the most. Read small differences as equal.")
     add("- The Java program has not been profiled or tuned.")
     add("- jq is slow on large inputs because the table layout is written in the jq language; this says little about its parser.")
+    add("- th-tool is slow on large inputs for the same reason: the layout is a Thymeleaf template, each cell a few reflective calls.")
     add("")
     add(f"Raw hyperfine results of every job are attached to this release as `bench-results.zip`. "
         f"To repeat the measurement: Actions, `json-table-bench`, *Run workflow* ({repo_url}/actions/workflows/json-table-bench.yml).")

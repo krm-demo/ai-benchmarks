@@ -59,6 +59,7 @@ cat <<MD
 | Go | [alt/go/main.go]($src/alt/go/main.go) | compiled executable, standard library only |
 | Node.js | [alt/json-table.mjs]($src/alt/json-table.mjs) | \`node json-table.mjs data.json\`, built-ins only |
 | Python | [alt/json_table.py]($src/alt/json_table.py) | \`python3 json_table.py data.json\`, standard library only |
+| th-tool (native), th-tool (JBang) | [alt/json-table.txt.th]($src/alt/json-table.txt.th) | a th-tool template (Thymeleaf): its native binary, and th-tool on the JVM through JBang |
 
 ---
 

@@ -4,7 +4,7 @@ Moved here on 2026-12-07 from the repository `ai-misc-graalvm`, which is gone: t
 the releases `json-table-bench-8` and `-9` with their reports.
 
 Experiments with Jackson and GraalVM native images, and a small start-up benchmark of the JVM,
-a GraalVM native executable, jq, Go, Node.js and Python.
+a GraalVM native executable, jq, Go, Node.js, Python and th-tool.
 
 | Part | Question | Where |
 | :--- | :--- | :--- |
@@ -40,7 +40,7 @@ cd spring-boot-binding && mvn -PnativeTest test
 
 [`json-table`](json-table/README.md) reads a JSON array of objects and prints it as a table
 (Java 21+, Jackson 3, Picocli; also built as a GraalVM native executable). The same program exists
-in jq + bash, Go, Node.js and Python, and all of them print byte-for-byte the same table.
+in jq + bash, Go, Node.js, Python and as a th-tool template, and all of them print byte-for-byte the same table.
 
 The [`json-table-bench`](../.github/workflows/json-table-bench.yml) workflow times them on three platforms
 and three input sizes and publishes the combined report as a **[GitHub Release](https://github.com/krm-demo/ai-benchmarks/releases/latest)**.
