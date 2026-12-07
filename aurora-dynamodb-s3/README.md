@@ -154,8 +154,10 @@ when something changes: the code, the region, the capacity settings, an AWS rele
 
 ## Not measured (yet)
 
-Oracle Database, Microsoft SQL Server, Apache Cassandra (and Amazon Keyspaces, its serverless twin in AWS) and
-Apache Ignite are **not** in this benchmark. Not because they cannot store these records (they all can), but because
+Oracle Database, Microsoft SQL Server, SQLite, Apache Cassandra (and Amazon Keyspaces, its serverless twin in AWS)
+and Apache Ignite are **not** in this benchmark. Oracle and SQL Server charge for licences more than everything
+else here together, while the open PostgreSQL and MySQL do the same in the cloud; from Java the embedded database
+here is H2, written in Java itself, while SQLite goes to its native library through a JDBC driver. Not because they cannot store these records (they all can), but because
 we do not expect them to add much to what the eleven storages above already show, and every cloud target costs money
 on every run.
 
