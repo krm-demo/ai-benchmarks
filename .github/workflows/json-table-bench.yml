@@ -1,0 +1,245 @@
+name: json-table-bench
+run-name: json-table-bench №${{ github.run_number }} (${{ github.event_name }})
+
+# Whole-process time (start-up + work) of json-table on several JVMs, as a GraalVM native
+# executable, and of the same program written with jq, Go, Node.js and Python.
+# All candidates of one job run on the same machine, so only numbers inside one job
+# are comparable. The matrix varies the platform and the size of the input.
+# Each job writes its own report to the run summary (json-table/bench-summary.sh).
+# The final "report" job combines all jobs into one report (json-table/bench-report.py),
+# writes it to the run summary and publishes it as a GitHub Release, keeping the 5 newest.
+# Releases are kept forever; workflow runs, their summaries and artifacts expire after 90 days.
+# Moved here from the repository ai-misc-graalvm (2026-12-07) with its releases json-table-bench-8 and -9:
+# the number of a release is the run number + 9, so that new releases follow them, and
+# json-table-bench-9 is never deleted (the article jackson-vs-jq on krm-demo.org links to it).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'json-benchmark/json-table/**'
+      - '!json-benchmark/json-table/**/*.md'
+      - '!json-benchmark/json-table/docs/**'
+      - '.github/workflows/json-table-bench.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: json-table-bench
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: json-benchmark/json-table
+
+jobs:
+  bench:
+    name: ${{ matrix.os }}, ${{ matrix.rows }} rows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        rows: [10, 1000, 100000]
+    env:
+      ROWS: ${{ matrix.rows }}
+      SRC_URL: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.event.pull_request.head.sha || github.sha }}/json-benchmark/json-table
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: '25'
+      - run: echo "JAVA_CORRETTO=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: oracle
+          java-version: '25'
+      - run: echo "JAVA_ORACLE=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '25'
+      - run: echo "JAVA_ZULU=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      # Last of the JDKs, so that Maven and native-image use GraalVM.
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          distribution: graalvm
+          java-version: '25'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: maven
+      - run: echo "JAVA_GRAALVM=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build the jar, the native executable and the Go executable
+        timeout-minutes: 20
+        run: |
+          mvn -B -ntp -Pnative package
+          go build -C alt/go -o ../../target/json-table-go .
+
+      - name: Install hyperfine
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq hyperfine
+          else
+            brew install hyperfine
+          fi
+
+      - name: Generate the input
+        run: |
+          jq -n --argjson n "$ROWS" '[range($n) | {
+            id: "p-\(.)", name: "Plan number \(.)", createdAt: "2026-11-01T09:30:00Z",
+            owner: "team-\(. % 7)", limits: {min: ., max: (. * 2)}, tags: ["weekly", "auto"]
+          }]' > data.json
+          wc -c < data.json | tr -d ' ' > data-size.txt
+          ls -l data.json
+
+      - name: Machine and versions
+        run: |
+          {
+            echo "${{ matrix.os }} ($(uname -sm))"
+            if [ "$RUNNER_OS" = Linux ]; then lscpu | grep -E '^(Model name|CPU\(s\)|Architecture)'; else sysctl -n machdep.cpu.brand_string hw.ncpu; fi
+          } | tee machine.txt
+          {
+            for home in "$JAVA_CORRETTO" "$JAVA_ORACLE" "$JAVA_ZULU" "$JAVA_GRAALVM"; do
+              "$home/bin/java" -version 2>&1 | sed -n 2p
+            done
+            echo "native-image: $("$JAVA_GRAALVM/bin/native-image" --version | head -1)"
+            jq --version
+            go version
+            echo "node $(node --version)"
+            python3 --version
+            hyperfine --version
+          } | tee versions.txt
+
+      - name: All candidates print the same table
+        run: |
+          target/json-table data.json 2>/dev/null > expected.txt
+          wc -l expected.txt
+          same() {
+            local name=$1; shift
+            if "$@" 2>/dev/null | cmp -s - expected.txt; then echo "same:      $name"; else echo "DIFFERENT: $name"; return 1; fi
+          }
+          jar=target/json-table-1.0.jar
+          same 'Corretto'      "$JAVA_CORRETTO/bin/java" -jar $jar data.json
+          same 'Oracle JDK'    "$JAVA_ORACLE/bin/java" -jar $jar data.json
+          same 'Zulu'          "$JAVA_ZULU/bin/java" -jar $jar data.json
+          same 'GraalVM (JIT)' "$JAVA_GRAALVM/bin/java" -jar $jar data.json
+          same 'jq + bash'     ./json-table-jq.sh data.json
+          same 'Go'            target/json-table-go data.json
+          same 'Node.js'       node alt/json-table.mjs data.json
+          same 'Python'        python3 alt/json_table.py data.json
+
+      - name: Benchmark
+        run: |
+          jar=target/json-table-1.0.jar
+          runs=15; if [ "$ROWS" -ge 100000 ]; then runs=7; fi
+          hyperfine -N --warmup 2 --runs $runs --export-markdown bench.md --export-json bench.json \
+            -n 'Corretto 25'         "$JAVA_CORRETTO/bin/java -jar $jar data.json" \
+            -n 'Oracle JDK 25'       "$JAVA_ORACLE/bin/java -jar $jar data.json" \
+            -n 'Zulu 25'             "$JAVA_ZULU/bin/java -jar $jar data.json" \
+            -n 'GraalVM 25 (JIT)'    "$JAVA_GRAALVM/bin/java -jar $jar data.json" \
+            -n 'GraalVM 25 (native)' "target/json-table data.json" \
+            -n 'jq + bash'           "./json-table-jq.sh data.json" \
+            -n 'Go'                  "target/json-table-go data.json" \
+            -n 'Node.js 24'          "node alt/json-table.mjs data.json" \
+            -n 'Python 3.14'         "python3 alt/json_table.py data.json"
+
+      - name: Report
+        if: always()
+        run: |
+          cat bench.md || true
+          ./bench-summary.sh >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-${{ matrix.os }}-${{ matrix.rows }}
+          path: |
+            json-benchmark/json-table/bench.md
+            json-benchmark/json-table/bench.json
+            json-benchmark/json-table/versions.txt
+            json-benchmark/json-table/machine.txt
+            json-benchmark/json-table/data-size.txt
+            json-benchmark/json-table/sample-output.txt
+          if-no-files-found: ignore
+
+  report:
+    name: Combined report and release
+    needs: bench
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEEP: 5
+      # the release the article jackson-vs-jq links to
+      PINNED: json-table-bench-9
+    steps:
+      - uses: actions/checkout@v5
+
+      # run numbers start again in this repository: continue after the 9 runs of ai-misc-graalvm
+      - name: The number of this benchmark
+        run: |
+          echo "BENCH_NUMBER=$((GITHUB_RUN_NUMBER + 9))" >> "$GITHUB_ENV"
+          echo "TAG=json-table-bench-$((GITHUB_RUN_NUMBER + 9))" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bench-*
+          path: results
+
+      - name: Build the report
+        env:
+          RUN_NUMBER: ${{ env.BENCH_NUMBER }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          export RUN_DATE=$(date -u +%Y-%m-%d)
+          python3 json-benchmark/json-table/bench-report.py results > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          (cd results && zip -qr ../bench-results.zip .)
+
+      - name: Publish the release
+        run: |
+          # A re-run of the same workflow run replaces its release.
+          gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$TAG" report.md bench-results.zip \
+            --target "$GITHUB_SHA" \
+            --title "json-table benchmark №${BENCH_NUMBER} ($(date -u +%Y-%m-%d))" \
+            --notes-file report.md \
+            --latest
+          echo "Published ${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the ${{ env.KEEP }} newest benchmark releases
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.tag_name | startswith("json-table-bench-")) | select(.tag_name != env.PINNED) | "\(.created_at) \(.tag_name)"' \
+            | sort -r | tail -n +$((KEEP + 1)) | while read -r _ tag; do
+              echo "deleting $tag"
+              gh release delete "$tag" --cleanup-tag --yes
+            done

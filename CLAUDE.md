@@ -1,7 +1,10 @@
 # ai-benchmarks — notes for Claude
 
-Benchmarks of krm-demo, one folder each; see README.md. The first and so far only one is
-`aurora-dynamodb-s3/` («Что тебе снится, крейсер Аврора?»).
+Benchmarks of krm-demo, one folder each; see README.md:
+- `aurora-dynamodb-s3/` («Что тебе снится, крейсер Аврора?»), the article `crud-benchmark` of krm-demo.org;
+- `json-benchmark/` (Jackson in a native image, json-table), the article `jackson-vs-jq`; moved from
+  `ai-misc-graalvm` on 2026-12-07. Its release `json-table-bench-9` is linked from the article: never
+  delete it (the workflow `json-table-bench` skips it when it prunes old releases).
 
 If `HANDOFF.md` exists in the root, read it first: it lists the open one-time steps and what is
 already done. Remove a step from it when it is done; delete the file when nothing is left.
@@ -44,6 +47,8 @@ against the stack (opens the ports for this IP and closes them again).
 | `build` | every push | the local targets, 1 000 orders; free |
 | `aurora-benchmark` | by hand | the full run against AWS (input `orders`, default 10 000) |
 | `aurora` | by hand | `status` / `up` / `start` / `stop` / `down` of the stack `aurora-benchmark` |
+| `json-table`, `native-tests` | pushes to `json-benchmark/` | json-table on the JVM and native; Jackson and Spring Boot in a native image; free |
+| `json-table-bench` | pushes to `json-benchmark/json-table/`, by hand | the start-up benchmark; publishes the release `json-table-bench-N` (N = run number + 9); free |
 | `atlas` | by hand | `status` / `down` of the Atlas project `ATLAS_PROJECT_ID` (service account in the secrets `ATLAS_CLIENT_ID`, `ATLAS_CLIENT_SECRET`) |
 
 `gh workflow run aurora-benchmark.yml` starts it; `gh run watch` follows it.

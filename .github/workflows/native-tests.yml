@@ -1,0 +1,87 @@
+name: native-tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'json-benchmark/pom.xml'
+      - 'json-benchmark/src/**'
+      - 'json-benchmark/spring-boot-binding/**'
+      - '.github/workflows/native-tests.yml'
+  pull_request:
+    paths:
+      - 'json-benchmark/pom.xml'
+      - 'json-benchmark/src/**'
+      - 'json-benchmark/spring-boot-binding/**'
+      - '.github/workflows/native-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jackson:
+    name: Jackson on JVM and native image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: json-benchmark
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'maven'
+
+      - name: Tests on the JVM
+        run: mvn -B -ntp -U test
+
+      - name: Tests as a native binary
+        run: mvn -B -ntp -Pnative test
+
+      - name: Case results
+        if: always()
+        run: |
+          {
+            echo '### Jackson cases'
+            echo '```'
+            cat target/jackson-cases-*.txt 2>/dev/null || echo 'no results were written'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  spring:
+    name: Spring Boot AOT on JVM and native image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: json-benchmark/spring-boot-binding
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'maven'
+
+      - name: Tests on the JVM
+        run: mvn -B -ntp -U test
+
+      - name: Tests as a native binary
+        run: mvn -B -ntp -U -PnativeTest test
+
+      - name: Case results
+        if: always()
+        run: |
+          {
+            echo '### Spring Boot cases'
+            echo '```'
+            cat target/spring-cases-*.txt 2>/dev/null || echo 'no results were written'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
