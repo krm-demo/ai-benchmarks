@@ -48,7 +48,7 @@ jobs:
     env:
       ROWS: ${{ matrix.rows }}
       # th-tool (krm-demo/core-utils): the same version as a native binary and on the JVM through JBang
-      TH_TOOL_VERSION: '21.39.1'
+      TH_TOOL_VERSION: '21.41.1'
       SRC_URL: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.event.pull_request.head.sha || github.sha }}/json-benchmark/json-table
     steps:
       - uses: actions/checkout@v5
