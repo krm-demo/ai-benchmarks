@@ -1,7 +1,44 @@
 {
   "format": 1,
-  "latest": "runs/2026-12-07-47731741070-10000/results.json",
+  "latest": "runs/2026-12-07-47753846452-10000/results.json",
   "runs": [
+    {
+      "folder": "2026-12-07-47753846452-10000",
+      "writtenAt": "2026-12-07T06:40:31Z",
+      "benchmark": "aurora-dynamodb-s3",
+      "format": 2,
+      "loadOrders": 10000,
+      "tableSizes": [
+        10000
+      ],
+      "threads": [
+        1,
+        4,
+        16,
+        64,
+        256
+      ],
+      "region": "us-east-1",
+      "targets": [
+        "h2",
+        "embedded-postgres",
+        "embedded-dynamodb",
+        "embedded-mongo",
+        "docker-mysql",
+        "aurora-postgres",
+        "aurora-mysql",
+        "dynamodb",
+        "s3",
+        "s3-express",
+        "mongodb-atlas"
+      ],
+      "raceOk": true,
+      "estimatedCostUsd": 0.4385,
+      "run": "https://github.com/krm-demo/ai-benchmarks/actions/runs/47753846452",
+      "sha": "3b43fd061025273edd5b4d98c5b4fdfcd2c3f7db",
+      "summary": "runs/2026-12-07-47753846452-10000/summary.md",
+      "results": "runs/2026-12-07-47753846452-10000/results.json"
+    },
     {
       "folder": "2026-12-07-47731741070-10000",
       "writtenAt": "2026-12-07T02:44:55Z",
