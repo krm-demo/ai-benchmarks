@@ -119,6 +119,11 @@ final class MySqlTarget implements BenchTarget {
     }
 
     @Override
+    public void analyze() {
+        jdbc.sql("ANALYZE TABLE orders").query().listOfRows();
+    }
+
+    @Override
     public Order create(Order p) {
         if (p.orderId() != null || p.version() != null) {
             throw new IllegalArgumentException("orderId and version must be null when creating a order");

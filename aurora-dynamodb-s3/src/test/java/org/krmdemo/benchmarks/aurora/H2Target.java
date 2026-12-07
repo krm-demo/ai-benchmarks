@@ -71,6 +71,11 @@ final class H2Target implements BenchTarget {
     }
 
     @Override
+    public void analyze() {
+        jdbc.sql("ANALYZE").update();
+    }
+
+    @Override
     public Order create(Order p) {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         UUID id = ids.next(now.toInstant(ZoneOffset.UTC).toEpochMilli());

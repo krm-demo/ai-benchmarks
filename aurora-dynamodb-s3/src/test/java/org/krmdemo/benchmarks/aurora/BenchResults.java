@@ -16,21 +16,27 @@ import java.util.Optional;
  */
 final class BenchResults {
 
-    /** Bump when a field changes its meaning or goes away; adding fields keeps the version. */
-    static final int FORMAT = 1;
+    /** Bump when a field changes its meaning or goes away; adding fields keeps the version. 2: the matrix. */
+    static final int FORMAT = 2;
 
     record Run(int format, String benchmark, String title, String writtenAt, String region,
-               Optional<GitHubRun> github, int latencyOrders, int loadOrders, int ordersPerUser,
-               int raceRounds, int raceThreads, String pricesOf, double estimatedCostUsd,
-               List<Target> targets) {}
+               Optional<GitHubRun> github, List<Integer> tableSizes, List<Integer> threads, int opsMin,
+               int opsPerThread, int ordersPerUser, int raceRounds, int raceThreads, String pricesOf,
+               double estimatedCostUsd, List<Target> targets) {}
 
     /** Where the run happened, when it ran in GitHub Actions. */
     record GitHubRun(String repository, String runId, String url, String sha, String ref) {}
 
     record Target(String name, String kind, String about, Double firstConnectSeconds, int removedLeftovers,
-                  int threads, List<Op> sequential, List<Op> parallel, Race race, Double estimatedCostUsd) {}
+                  List<Integer> threads, List<Fill> fills, List<Cell> cells, Race race, Double estimatedCostUsd) {}
 
-    record Op(String op, int count, double timeSeconds, double opsPerSecond,
+    /** Filling the table up to {@code tableSize} orders, with all threads of the target. */
+    record Fill(int tableSize, int threads, Op create) {}
+
+    record Cell(int tableSize, int threads, List<Op> ops) {}
+
+    /** {@code speedup}: ops/s ÷ ops/s of the same operation and table at K = 1 (null where there is none). */
+    record Op(String op, int count, double timeSeconds, double opsPerSecond, Double speedup,
               double p50, double p95, double p99, double max) {}
 
     record Race(int rounds, int threads, List<Integer> winners, Map<String, Integer> refusals,
@@ -39,14 +45,14 @@ final class BenchResults {
     private BenchResults() {
     }
 
-    static String json(List<BenchReport.Result> results, int latencyOrders, int loadOrders, int ordersPerUser) {
+    static String json(List<BenchReport.Result> results) {
         List<Target> targets = results.stream().map(BenchResults::target).toList();
         double cost = targets.stream().map(Target::estimatedCostUsd).filter(c -> c != null)
                 .mapToDouble(Double::doubleValue).sum();
         Run run = new Run(FORMAT, "aurora-dynamodb-s3", "Что тебе снится, крейсер Аврора?",
                 Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(),
-                Optional.ofNullable(System.getenv("AWS_REGION")).orElse(null),
-                github(), latencyOrders, loadOrders, ordersPerUser,
+                System.getenv("AWS_REGION"), github(), CrudBenchmarkTest.SIZES, CrudBenchmarkTest.LADDER,
+                CrudBenchmarkTest.MIN_OPS, CrudBenchmarkTest.OPS_PER_THREAD, CrudBenchmarkTest.ORDERS_PER_USER,
                 CrudBenchmarkTest.RACE_ROUNDS, CrudBenchmarkTest.RACE_THREADS, BenchCost.PRICES_OF,
                 round(cost, 4), targets);
         return JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build().writeValueAsString(run);
@@ -65,19 +71,27 @@ final class BenchResults {
 
     private static Target target(BenchReport.Result r) {
         BenchReport.Race race = r.race();
+        List<Integer> sizes = r.sizes();
+        int most = r.threads().get(r.threads().size() - 1);
+        List<Fill> fills = new java.util.ArrayList<>();
+        for (int i = 0; i < r.fills().size() && i < sizes.size(); i++) {
+            fills.add(new Fill(sizes.get(i), most, op(r.fills().get(i), null)));
+        }
+        List<Cell> cells = r.cells().stream().map(c -> new Cell(c.tableSize(), c.threads(), c.ops().stream()
+                .map(s -> op(s, r.cell(c.tableSize(), 1).flatMap(one -> one.op(s.op)).orElse(null)))
+                .toList())).toList();
         return new Target(r.name(), r.kind().name().toLowerCase(), r.about(),
                 r.firstConnect() == null ? null : round(r.firstConnect().toMillis() / 1000.0, 1),
-                r.removedLeftovers(), r.threads(),
-                r.sequential().stream().map(BenchResults::op).toList(),
-                r.parallel().stream().map(BenchResults::op).toList(),
+                r.removedLeftovers(), r.threads(), fills, cells,
                 race == null ? null : new Race(race.rounds(), race.threads(), race.winners(), race.refusals(),
                         race.versionsOk(), race.ok()),
                 r.kind() == BenchTarget.Kind.CLOUD && BenchCost.estimate(r).isPresent()
                         ? round(BenchCost.estimate(r).getAsDouble(), 4) : null);
     }
 
-    private static Op op(OpStats s) {
-        return new Op(s.op, s.count(), round(s.wallSeconds(), 3), round(s.opsPerSecond(), 1),
+    private static Op op(OpStats s, OpStats one) {
+        Double speedup = one == null || one.opsPerSecond() == 0 ? null : round(s.opsPerSecond() / one.opsPerSecond(), 2);
+        return new Op(s.op, s.count(), round(s.wallSeconds(), 3), round(s.opsPerSecond(), 1), speedup,
                 round(s.p(50), 3), round(s.p(95), 3), round(s.p(99), 3), round(s.p(100), 3));
     }
 

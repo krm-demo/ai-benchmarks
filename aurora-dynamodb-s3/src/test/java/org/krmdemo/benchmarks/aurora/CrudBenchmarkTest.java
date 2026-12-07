@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Currency;
 import java.util.List;
@@ -41,17 +42,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * The CRUD benchmark: the same scenario on every database that this run can reach, in three
- * phases on each of them.
+ * The CRUD benchmark: the same scenario on every database that this run can reach, as a matrix
+ * of <b>table size × threads</b> on each of them, then the race of the optimistic lock.
  *
  * <ol>
- *   <li><b>One thread</b>, {@code bench.latency.orders} orders (500 by default): the latency of
- *       one request. Ping; create, load, update (with the version check); the searches per user
- *       (not on S3); the newest order of every user in one query (where there is one); delete.</li>
- *   <li><b>In parallel</b>, {@code bench.orders} orders (10 000 by default) on as many threads as
- *       suit the target (from 8 for H2 to 100 for DynamoDB and S3, at most
- *       {@code bench.threads.max}): the same steps, one after another, each step by all threads at
- *       once; every thread has its own users and its own connection. Operations per second.</li>
+ *   <li><b>The table</b> is filled to each size of {@code bench.sizes} in turn (1 000 and
+ *       {@code bench.orders}, 10 000 by default; ten orders per user), then {@code analyze()}
+ *       brings the statistics of the query planner up to date (SQL targets).</li>
+ *   <li><b>A cell</b> for every number of threads K of {@code bench.threads} (1, 2, 4 … 256) that
+ *       suits the target: ping, create, load by id, update (with the version check), the four
+ *       searches of a user (not on S3), the newest order of every user (where there is one query
+ *       for it), delete. Each operation as one step: all K threads start together, each does
+ *       {@code ops(K) / K} of them; the cell keeps the latencies (p50, p99) and the operations per
+ *       second on the clock. K = 1 is the latency of one request; ops/s(K) ÷ ops/s(1) is the
+ *       <i>speedup</i>, speedup ÷ K the <i>parallel efficiency</i>. A cell creates its own orders
+ *       and deletes them at its end, so the table keeps its size; loads and searches go to random
+ *       orders and users of the table.</li>
  *   <li><b>The race</b>: 20 rounds of 16 threads that update the same order from the same version
  *       at the same moment. Exactly one of them may win, the version grows by one. A check of the
  *       optimistic lock, not a measurement: the test fails when a target lets two of them win.</li>
@@ -66,14 +72,20 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * MongoDB Atlas when {@code BENCH_MONGO_URL} is set.
  *
  * <p>The test explains its own numbers: {@link BenchReport} writes
- * {@code target/benchmark/summary.md}; the workflow only shows that file on the summary page of the run.
+ * {@code target/benchmark/summary.md} and {@code results.json}.
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class CrudBenchmarkTest {
 
-    static final int LATENCY_ORDERS = Integer.getInteger("bench.latency.orders", 500);
-    static final int LOAD_ORDERS = Integer.getInteger("bench.orders", 10_000);
-    static final int MAX_THREADS = Integer.getInteger("bench.threads.max", 100);
+    /** The largest table; the sizes of {@code bench.sizes} above it are left out. */
+    static final int MAX_TABLE = Integer.getInteger("bench.orders", 10_000);
+    static final List<Integer> SIZES = sizes(System.getProperty("bench.sizes", "1000," + MAX_TABLE));
+    static final List<Integer> LADDER = ints(System.getProperty("bench.threads", "1,2,4,8,16,32,64,128,256"));
+    static final int MAX_THREADS = Integer.getInteger("bench.threads.max", 256);
+    /** Operations of one kind in one cell: at least this many … */
+    static final int MIN_OPS = Integer.getInteger("bench.ops.min", 100);
+    /** … and at least this many for every thread. */
+    static final int OPS_PER_THREAD = Integer.getInteger("bench.ops.perThread", 20);
     static final int ORDERS_PER_USER = 10;
     static final int RACE_ROUNDS = 20;
     static final int RACE_THREADS = 16;
@@ -81,7 +93,7 @@ class CrudBenchmarkTest {
     private static final Path REPORTS = Path.of("target", "benchmark");
     private static final OrderType[] TYPES = OrderType.values();
     private static final OrderStatus[] UPDATED_STATUSES = {OrderStatus.PAUSED, OrderStatus.ACTIVE, OrderStatus.CANCELLED};
-    private static final BenchReport REPORT = new BenchReport(LATENCY_ORDERS, LOAD_ORDERS, ORDERS_PER_USER);
+    private static final BenchReport REPORT = new BenchReport();
 
     @AfterAll
     static void writeReport() throws IOException {
@@ -89,23 +101,42 @@ class CrudBenchmarkTest {
         System.out.println(REPORT.markdown());
     }
 
-    /** The threads of the parallel phase: what suits the target, at most {@code bench.threads.max}. */
-    private static int threads(int suits) {
-        return Math.max(1, Math.min(suits, MAX_THREADS));
+    /** The operations of one kind in a cell of K threads: a multiple of K, every thread the same share. */
+    static int ops(int threads) {
+        int m = Math.max(MIN_OPS, OPS_PER_THREAD * threads);
+        return (m + threads - 1) / threads * threads;
     }
 
-    /** Connections for a target: one per thread of the parallel phase or of the race. */
-    private static int connections(int threads) {
-        return Math.max(threads, RACE_THREADS);
+    /** The numbers of threads that suit a target: the ladder up to {@code suits} and {@code bench.threads.max}. */
+    private static List<Integer> ladder(int suits) {
+        int cap = Math.min(suits, MAX_THREADS);
+        List<Integer> l = LADDER.stream().filter(k -> k >= 1 && k <= cap).toList();
+        return l.isEmpty() ? List.of(1) : l;
+    }
+
+    /** Connections for a target: one per thread of its biggest cell or of the race. */
+    private static int connections(int suits) {
+        List<Integer> l = ladder(suits);
+        return Math.max(l.get(l.size() - 1), RACE_THREADS);
+    }
+
+    private static List<Integer> ints(String csv) {
+        return Arrays.stream(csv.split(",")).map(String::trim).filter(x -> !x.isEmpty())
+                .map(Integer::parseInt).distinct().sorted().toList();
+    }
+
+    private static List<Integer> sizes(String csv) {
+        List<Integer> l = ints(csv).stream().filter(n -> n >= ORDERS_PER_USER && n <= MAX_TABLE).toList();
+        return l.isEmpty() ? List.of(MAX_TABLE) : l;
     }
 
     // ---------------------------------------------------------------- local: on this machine
-    // As many threads as the runner has use for: the database runs on the same 4 vCPUs.
+    // Up to 32 threads: the database runs on the runner's 4 vCPUs too, the matrix shows where it stops.
 
     @Test
     @org.junit.jupiter.api.Order(1)
     void h2() throws Exception {
-        int t = threads(8);
+        int t = 32;
         try (H2Target h2 = new H2Target(connections(t))) {
             run(h2, h2.firstConnect, prefix -> 0, t);
         }
@@ -114,7 +145,7 @@ class CrudBenchmarkTest {
     @Test
     @org.junit.jupiter.api.Order(2)
     void embeddedPostgres() throws Exception {
-        int t = threads(16);
+        int t = 32;
         try (PostgresTarget pg = PostgresTarget.embedded(connections(t))) {
             run(pg, pg.firstConnect, pg::deleteByUserPrefix, t);
         }
@@ -124,7 +155,7 @@ class CrudBenchmarkTest {
     @org.junit.jupiter.api.Order(3)
     void embeddedDynamoDb() throws Exception {
         try (DynamoDbTarget ddb = DynamoDbTarget.embedded()) {
-            run(ddb, null, prefix -> 0, threads(8));
+            run(ddb, null, prefix -> 0, 32);
         }
     }
 
@@ -132,7 +163,7 @@ class CrudBenchmarkTest {
     @org.junit.jupiter.api.Order(4)
     void embeddedMongo() throws Exception {
         try (MongoTarget mongo = MongoTarget.embedded()) {
-            run(mongo, null, mongo::deleteByUserPrefix, threads(16));
+            run(mongo, null, mongo::deleteByUserPrefix, 32);
         }
     }
 
@@ -141,22 +172,22 @@ class CrudBenchmarkTest {
     @org.junit.jupiter.api.Order(5)
     void dockerMySql() throws Exception {
         assumeTrue(org.testcontainers.DockerClientFactory.instance().isDockerAvailable(), "no Docker here");
-        int t = threads(16);
+        int t = 32;
         try (MySqlTarget mysql = MySqlTarget.docker(connections(t))) {
             run(mysql, mysql.firstConnect, mysql::deleteByUserPrefix, t);
         }
     }
 
     // ---------------------------------------------------------------- cloud: AWS
-    // The threads mostly wait for the network: many of them, as far as the database allows.
+    // The threads mostly wait for the network: as many as the database allows connections.
 
-    /** Aurora PostgreSQL at 2 ACU at most allows a few hundred connections: 64 are far from it. */
+    /** Aurora PostgreSQL at 2 ACU at most allows a few hundred connections: up to 128 threads. */
     @Test
     @org.junit.jupiter.api.Order(6)
     void auroraPostgres() throws Exception {
         String url = System.getenv("BENCH_PG_URL");
         assumeTrue(url != null && !url.isBlank(), "BENCH_PG_URL is not set");
-        int t = threads(64);
+        int t = 128;
         try (PostgresTarget pg = PostgresTarget.remote("aurora-postgres", url,
                 System.getenv("BENCH_PG_USER"), System.getenv("BENCH_PG_PASSWORD"), Duration.ofMinutes(3),
                 connections(t))) {
@@ -164,13 +195,13 @@ class CrudBenchmarkTest {
         }
     }
 
-    /** Aurora MySQL at 2 ACU at most allows about a hundred connections: 50. */
+    /** Aurora MySQL at 2 ACU at most allows about a hundred connections: up to 64 threads. */
     @Test
     @org.junit.jupiter.api.Order(7)
     void auroraMySql() throws Exception {
         String url = System.getenv("BENCH_MYSQL_URL");
         assumeTrue(url != null && !url.isBlank(), "BENCH_MYSQL_URL is not set");
-        int t = threads(50);
+        int t = 64;
         try (MySqlTarget mysql = MySqlTarget.remote("aurora-mysql", url,
                 System.getenv("BENCH_MYSQL_USER"), System.getenv("BENCH_MYSQL_PASSWORD"), Duration.ofMinutes(3),
                 connections(t))) {
@@ -183,7 +214,7 @@ class CrudBenchmarkTest {
     void dynamoDb() throws Exception {
         String table = System.getenv("BENCH_DDB_TABLE");
         assumeTrue(table != null && !table.isBlank(), "BENCH_DDB_TABLE is not set");
-        int t = threads(100);
+        int t = 256;
         try (DynamoDbTarget ddb = DynamoDbTarget.aws(table, connections(t))) {
             run(ddb, null, prefix -> 0, t);
         }
@@ -194,7 +225,7 @@ class CrudBenchmarkTest {
     void s3() throws Exception {
         String bucket = System.getenv("BENCH_S3_BUCKET");
         assumeTrue(bucket != null && !bucket.isBlank(), "BENCH_S3_BUCKET is not set");
-        int t = threads(100);
+        int t = 256;
         try (S3Target s3 = S3Target.aws(bucket, connections(t))) {
             run(s3, null, prefix -> 0, t);
         }
@@ -205,235 +236,217 @@ class CrudBenchmarkTest {
     void s3Express() throws Exception {
         String bucket = System.getenv("BENCH_S3X_BUCKET");
         assumeTrue(bucket != null && !bucket.isBlank(), "BENCH_S3X_BUCKET is not set");
-        int t = threads(100);
+        int t = 256;
         try (S3Target s3 = S3Target.express(bucket, connections(t))) {
             run(s3, null, prefix -> 0, t);
         }
     }
 
-    /** MongoDB Atlas (an M10 in AWS); the driver keeps a pool of up to 100 connections. */
+    /** MongoDB Atlas (an M10 in AWS); the driver keeps a pool of up to 100 connections, enough with waiting. */
     @Test
     @org.junit.jupiter.api.Order(11)
     void mongoAtlas() throws Exception {
         String url = System.getenv("BENCH_MONGO_URL");
         assumeTrue(url != null && !url.isBlank(), "BENCH_MONGO_URL is not set");
         try (MongoTarget mongo = MongoTarget.remote("mongodb-atlas", url)) {
-            run(mongo, null, mongo::deleteByUserPrefix, threads(64));
+            run(mongo, null, mongo::deleteByUserPrefix, 100);
         }
     }
 
-    // ---------------------------------------------------------------- the three phases
+    // ---------------------------------------------------------------- the matrix
 
     private interface Cleaner {
         int deleteByUserPrefix(String prefix);
     }
 
-    private void run(BenchTarget db, Duration firstConnect, Cleaner leftovers, int threads) throws Exception {
+    private void run(BenchTarget db, Duration firstConnect, Cleaner leftovers, int suits) throws Exception {
+        List<Integer> ladder = ladder(suits);
+        int most = ladder.get(ladder.size() - 1);
         String prefix = "bench-" + db.name() + "-";
         int removed = leftovers.deleteByUserPrefix(prefix);
         String runPrefix = prefix + Long.toString(System.currentTimeMillis(), 36) + "-";
+        String base = runPrefix + "b";
         Set<UUID> alive = ConcurrentHashMap.newKeySet();
-        List<OpStats> sequential = new ArrayList<>();
-        List<OpStats> parallel = new ArrayList<>();
+        List<UUID> table = Collections.synchronizedList(new ArrayList<>());
+        List<OpStats> fills = new ArrayList<>();
+        List<BenchReport.Cell> cells = new ArrayList<>();
         BenchReport.Race race = null;
+        ExecutorService pool = Executors.newFixedThreadPool(Math.max(most, RACE_THREADS));
         try {
-            sequential(db, runPrefix + "s", alive, sequential);
-            parallel(db, runPrefix + "p", threads, alive, parallel);
+            boolean newest = false;
+            for (int size : SIZES) {
+                fills.add(fill(db, pool, most, base, table.size() / ORDERS_PER_USER, size / ORDERS_PER_USER, table, alive));
+                db.analyze();
+                if (cells.isEmpty()) {
+                    newest = db.searches() && db.latestOrderPerUser(base).isPresent();
+                    // warm-up, not counted: JIT, connection pools, caches, a database just woken up;
+                    // otherwise the first cell (K = 1) is slower than it is, and every speedup too big
+                    cell(db, pool, Math.min(WARM_UP_THREADS, most), size, base, newest, List.copyOf(table),
+                            runPrefix + "w-", alive);
+                }
+                for (int k : ladder) {
+                    cells.add(cell(db, pool, k, size, base, newest, List.copyOf(table),
+                            runPrefix + "c" + size + "-" + k + "-", alive));
+                    // after every cell: a run that hits the job timeout still shows what it measured
+                    REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, null));
+                    REPORT.write(REPORTS);
+                }
+            }
             race = race(db, runPrefix + "r", alive);
         } finally {
+            pool.shutdownNow();
             for (UUID id : alive) {
                 db.delete(id);
             }
-            REPORT.add(new BenchReport.Result(db.kind(), db.name(), db.about(), firstConnect, removed,
-                    threads, List.copyOf(sequential), List.copyOf(parallel), race));
-            // after every target, not only at the end: a run that hits the job timeout still shows what it measured
+            REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, race));
             REPORT.write(REPORTS);
         }
         assertTrue(race.ok(), db.name() + ": the optimistic lock let more or fewer than one update win: " + race);
     }
 
-    // ---------------------------------------------------------------- 1. one thread
-
-    private void sequential(BenchTarget db, String userPrefix, Set<UUID> alive, List<OpStats> stats) {
-        int n = LATENCY_ORDERS;
-        int users = Math.max(1, n / ORDERS_PER_USER);
-        Random random = new Random(42);
-
-        OpStats ping = add(stats, "ping (round trip, no data)");
-        for (int i = 0; i < n; i++) {
-            long t0 = System.nanoTime();
-            db.ping();
-            ping.since(t0);
-        }
-
-        OpStats create = add(stats, "create");
-        List<Order> orders = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) {
-            Order draft = newOrder(userPrefix + (i % users), TYPES[random.nextInt(TYPES.length)]);
-            long t0 = System.nanoTime();
-            Order saved = db.create(draft);
-            create.since(t0);
-            alive.add(saved.orderId());
-            orders.add(saved);
-        }
-
-        OpStats load = add(stats, "load by id");
-        for (Order o : orders) {
-            long t0 = System.nanoTime();
-            Order loaded = db.load(o.orderId()).orElseThrow();
-            load.since(t0);
-            assertEquals(1L, loaded.version());
-        }
-
-        OpStats update = add(stats, "update (version check)");
-        for (int i = 0; i < orders.size(); i++) {
-            Order changed = orders.get(i).withStatus(UPDATED_STATUSES[i % 3]);
-            long t0 = System.nanoTime();
-            Order saved = db.update(changed);
-            update.since(t0);
-            assertEquals(2L, saved.version());
-        }
-
-        if (db.searches()) {
-            OpStats[] s = {add(stats, SEARCHES[0]), add(stats, SEARCHES[1]), add(stats, SEARCHES[2]), add(stats, SEARCHES[3])};
-            int found = 0;
-            for (int u = 0; u < users; u++) {
-                found += searchUser(db, userPrefix + u, Math.min(ORDERS_PER_USER, n), s);
-            }
-            assertTrue(found > 0, "lookup found nothing");
-        }
-
-        if (db.searches() && db.latestOrderPerUser(userPrefix).isPresent()) {
-            OpStats newest = add(stats, "search: newest order per user");
-            for (int i = 0; i < 10; i++) {
-                long t0 = System.nanoTime();
-                OptionalInt count = db.latestOrderPerUser(userPrefix);
-                newest.since(t0);
-                assertEquals(users, count.orElseThrow());
-            }
-        }
-
-        OpStats delete = add(stats, "delete");
-        for (Order o : orders) {
-            long t0 = System.nanoTime();
-            boolean deleted = db.delete(o.orderId());
-            delete.since(t0);
-            assertTrue(deleted);
-            alive.remove(o.orderId());
-        }
+    private static BenchReport.Result result(BenchTarget db, Duration firstConnect, int removed, List<Integer> ladder,
+                                             List<OpStats> fills, List<BenchReport.Cell> cells, BenchReport.Race race) {
+        return new BenchReport.Result(db.kind(), db.name(), db.about(), firstConnect, removed, ladder,
+                List.copyOf(fills), List.copyOf(cells), race);
     }
 
-    private static final String[] SEARCHES = {
+    /** Users {@code from} … {@code to - 1} of the table, ten orders each, by {@code threads} threads at once. */
+    private static OpStats fill(BenchTarget db, ExecutorService pool, int threads, String base, int from, int to,
+                                List<UUID> table, Set<UUID> alive) throws Exception {
+        OpStats s = step(pool, threads, "create", (k, mine) -> {
+            Random random = new Random(from * 31L + k);
+            for (int u = from + k; u < to; u += threads) {
+                for (int j = 0; j < ORDERS_PER_USER; j++) {
+                    Order draft = newOrder(base + u, TYPES[random.nextInt(TYPES.length)]);
+                    long t0 = System.nanoTime();
+                    Order saved = db.create(draft);
+                    mine.since(t0);
+                    alive.add(saved.orderId());
+                    table.add(saved.orderId());
+                }
+            }
+        });
+        return s;
+    }
+
+    /** One cell of the matrix: every operation as one step of {@code threads} threads. */
+    private BenchReport.Cell cell(BenchTarget db, ExecutorService pool, int threads, int size, String base,
+                                  boolean newest, List<UUID> table, String cellPrefix, Set<UUID> alive)
+            throws Exception {
+        int share = ops(threads) / threads;
+        int users = table.size() / ORDERS_PER_USER;
+        List<List<Order>> created = new ArrayList<>();
+        for (int k = 0; k < threads; k++) {
+            created.add(new ArrayList<>());
+        }
+        List<OpStats> ops = new ArrayList<>();
+        ops.add(step(pool, threads, PING, (k, mine) -> {
+            for (int i = 0; i < share; i++) {
+                long t0 = System.nanoTime();
+                db.ping();
+                mine.since(t0);
+            }
+        }));
+        ops.add(step(pool, threads, "create", (k, mine) -> {
+            Random random = new Random(k);
+            for (int i = 0; i < share; i++) {
+                Order draft = newOrder(cellPrefix + k + "-" + i / ORDERS_PER_USER, TYPES[random.nextInt(TYPES.length)]);
+                long t0 = System.nanoTime();
+                Order saved = db.create(draft);
+                mine.since(t0);
+                alive.add(saved.orderId());
+                created.get(k).add(saved);
+            }
+        }));
+        ops.add(step(pool, threads, "load by id", (k, mine) -> {
+            Random random = new Random(size * 31L + k);
+            for (int i = 0; i < share; i++) {
+                UUID id = table.get(random.nextInt(table.size()));
+                long t0 = System.nanoTime();
+                Order loaded = db.load(id).orElseThrow();
+                mine.since(t0);
+                assertEquals(1L, loaded.version());
+            }
+        }));
+        ops.add(step(pool, threads, "update (version check)", (k, mine) -> {
+            List<Order> own = created.get(k);
+            for (int i = 0; i < own.size(); i++) {
+                Order changed = own.get(i).withStatus(UPDATED_STATUSES[i % 3]);
+                long t0 = System.nanoTime();
+                Order saved = db.update(changed);
+                mine.since(t0);
+                assertEquals(2L, saved.version());
+            }
+        }));
+        if (db.searches()) {
+            for (int q = 0; q < SEARCHES.length; q++) {
+                int query = q;
+                ops.add(step(pool, threads, SEARCHES[q], (k, mine) -> {
+                    Random random = new Random(size * 131L + query * 17L + k);
+                    for (int i = 0; i < share; i++) {
+                        searchOne(db, base + random.nextInt(users), query, mine);
+                    }
+                }));
+            }
+        }
+        if (newest) {
+            // one query over the whole table: a few of them, not ops(K)
+            int each = Math.max(1, (NEWEST_QUERIES + threads - 1) / threads);
+            ops.add(step(pool, threads, NEWEST, (k, mine) -> {
+                for (int i = 0; i < each; i++) {
+                    long t0 = System.nanoTime();
+                    OptionalInt count = db.latestOrderPerUser(base);
+                    mine.since(t0);
+                    assertEquals(users, count.orElseThrow());
+                }
+            }));
+        }
+        ops.add(step(pool, threads, "delete", (k, mine) -> {
+            for (Order o : created.get(k)) {
+                long t0 = System.nanoTime();
+                boolean deleted = db.delete(o.orderId());
+                mine.since(t0);
+                assertTrue(deleted);
+                alive.remove(o.orderId());
+            }
+        }));
+        return new BenchReport.Cell(size, threads, List.copyOf(ops));
+    }
+
+    static final String PING = "ping (round trip, no data)";
+    private static final int WARM_UP_THREADS = 8;
+    static final String NEWEST = "search: newest order per user";
+    private static final int NEWEST_QUERIES = 10;
+
+    static final String[] SEARCHES = {
             "search: lookup(user, type)", "search: orders of a user",
             "search: active orders of a user", "search: orders of a DDA account"};
 
-    /** The four searches of one user, timed into {@code s[0..3]}; 1 when lookup found an order. */
-    private static int searchUser(BenchTarget db, String userId, int expected, OpStats[] s) {
+    /** One of the four searches of a user, timed into {@code s}. */
+    private static void searchOne(BenchTarget db, String userId, int query, OpStats s) {
         long t0 = System.nanoTime();
-        int found = db.lookup(userId, OrderType.LIMIT).isPresent() ? 1 : 0;
-        s[0].since(t0);
-
-        t0 = System.nanoTime();
-        int all = db.byUser(userId, null).size();
-        s[1].since(t0);
-        assertEquals(expected, all, "orders of " + userId);
-
-        t0 = System.nanoTime();
-        db.byUser(userId, OrderStatus.ACTIVE).forEach(o -> assertEquals(OrderStatus.ACTIVE, o.orderStatus()));
-        s[2].since(t0);
-
-        t0 = System.nanoTime();
-        int dda = db.byDdaAccount("DDA-" + userId).size();
-        s[3].since(t0);
-        assertEquals(all, dda, "orders of DDA-" + userId);
-        return found;
+        switch (query) {
+            case 0 -> db.lookup(userId, OrderType.LIMIT);
+            case 1 -> {
+                int n = db.byUser(userId, null).size();
+                s.since(t0);
+                assertEquals(ORDERS_PER_USER, n, "orders of " + userId);
+                return;
+            }
+            case 2 -> db.byUser(userId, OrderStatus.ACTIVE).forEach(o -> assertEquals(OrderStatus.ACTIVE, o.orderStatus()));
+            default -> {
+                int n = db.byDdaAccount("DDA-" + userId).size();
+                s.since(t0);
+                assertEquals(ORDERS_PER_USER, n, "orders of DDA-" + userId);
+                return;
+            }
+        }
+        s.since(t0);
     }
-
-    // ---------------------------------------------------------------- 2. in parallel
 
     /** What one thread does in one step: its share, timed into its own stats. */
     private interface Share {
         void run(int thread, OpStats mine) throws Exception;
-    }
-
-    private void parallel(BenchTarget db, String userPrefix, int threads, Set<UUID> alive, List<OpStats> stats)
-            throws Exception {
-        int users = Math.max(1, LOAD_ORDERS / ORDERS_PER_USER);
-        // thread k owns the users k, k + threads, k + 2 × threads, …: no two threads touch the same order
-        List<List<Order>> owned = new ArrayList<>();
-        for (int k = 0; k < threads; k++) {
-            owned.add(new ArrayList<>());
-        }
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        try {
-            stats.add(step(pool, threads, "create", (k, mine) -> {
-                Random random = new Random(k);
-                for (int u = k; u < users; u += threads) {
-                    for (int j = 0; j < ORDERS_PER_USER; j++) {
-                        Order draft = newOrder(userPrefix + u, TYPES[random.nextInt(TYPES.length)]);
-                        long t0 = System.nanoTime();
-                        Order saved = db.create(draft);
-                        mine.since(t0);
-                        alive.add(saved.orderId());
-                        owned.get(k).add(saved);
-                    }
-                }
-            }));
-            stats.add(step(pool, threads, "load by id", (k, mine) -> {
-                for (Order o : owned.get(k)) {
-                    long t0 = System.nanoTime();
-                    Order loaded = db.load(o.orderId()).orElseThrow();
-                    mine.since(t0);
-                    assertEquals(1L, loaded.version());
-                }
-            }));
-            stats.add(step(pool, threads, "update (version check)", (k, mine) -> {
-                List<Order> mineOrders = owned.get(k);
-                for (int i = 0; i < mineOrders.size(); i++) {
-                    Order changed = mineOrders.get(i).withStatus(UPDATED_STATUSES[i % 3]);
-                    long t0 = System.nanoTime();
-                    Order saved = db.update(changed);
-                    mine.since(t0);
-                    assertEquals(2L, saved.version());
-                }
-            }));
-            if (db.searches()) {
-                for (int q = 0; q < SEARCHES.length; q++) {
-                    int query = q;
-                    stats.add(step(pool, threads, SEARCHES[q], (k, mine) -> {
-                        OpStats ignored = new OpStats("");
-                        for (int u = k; u < users; u += threads) {
-                            OpStats[] s = {ignored, ignored, ignored, ignored};
-                            s[query] = mine;
-                            searchOne(db, userPrefix + u, query, s);
-                        }
-                    }));
-                }
-            }
-            stats.add(step(pool, threads, "delete", (k, mine) -> {
-                for (Order o : owned.get(k)) {
-                    long t0 = System.nanoTime();
-                    boolean deleted = db.delete(o.orderId());
-                    mine.since(t0);
-                    assertTrue(deleted);
-                    alive.remove(o.orderId());
-                }
-            }));
-        } finally {
-            pool.shutdownNow();
-        }
-    }
-
-    /** One of the four searches of a user (the parallel phase times each kind as its own step). */
-    private static void searchOne(BenchTarget db, String userId, int query, OpStats[] s) {
-        long t0 = System.nanoTime();
-        switch (query) {
-            case 0 -> db.lookup(userId, OrderType.LIMIT);
-            case 1 -> assertEquals(ORDERS_PER_USER, db.byUser(userId, null).size(), "orders of " + userId);
-            case 2 -> db.byUser(userId, OrderStatus.ACTIVE).forEach(o -> assertEquals(OrderStatus.ACTIVE, o.orderStatus()));
-            default -> assertEquals(ORDERS_PER_USER, db.byDdaAccount("DDA-" + userId).size(), "orders of DDA-" + userId);
-        }
-        s[query].since(t0);
     }
 
     /** All threads start the step together; the step ends when the last one is done. */
@@ -465,7 +478,7 @@ class CrudBenchmarkTest {
         return OpStats.merge(op, parts, System.nanoTime() - t0);
     }
 
-    // ---------------------------------------------------------------- 3. the race
+    // ---------------------------------------------------------------- the race
 
     private BenchReport.Race race(BenchTarget db, String userPrefix, Set<UUID> alive) throws Exception {
         List<Integer> winners = new ArrayList<>();
@@ -513,12 +526,6 @@ class CrudBenchmarkTest {
     }
 
     // ---------------------------------------------------------------- helpers
-
-    private static OpStats add(List<OpStats> stats, String op) {
-        OpStats s = new OpStats(op);
-        stats.add(s);
-        return s;
-    }
 
     private static Order newOrder(String userId, OrderType type) {
         return new Order(null, type, OrderStatus.ACTIVE, userId,

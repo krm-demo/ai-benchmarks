@@ -40,37 +40,46 @@ of orders built on it.
 
 ## The scenario
 
-Three phases on every target, one after another:
+On every target a matrix of **table size × threads**, then the race:
 
-1. **One thread**, 500 orders (`-Dbench.latency.orders`): the latency of a single request.
+1. **The table** is filled to 1 000 orders, then to N (`-Dbench.orders`: 10 000 by default; the
+   build has only 1 000; `-Dbench.sizes` lists the sizes), ten orders per user, with all threads
+   of the target. Then `ANALYZE` (Postgres, MySQL, H2): the statistics of the query planner,
+   which autovacuum would bring up to date a little later by itself.
+2. **A cell** for every number of threads K of `-Dbench.threads` (1, 2, 4, 8 … 256) that suits
+   the target, on each table size; a warm-up cell of 8 threads before the first one is not
+   counted. In a cell every operation is one step: all K threads start together and share
+   max(100, 20 × K) operations evenly:
    - ping: `SELECT 1` (DynamoDB: a read of a missing key; S3: a HEAD of a missing key; MongoDB:
-     `ping`), 500 times — the round trip alone;
-   - create the orders, ten per user, of random types; load each by id; update each with a version check;
-   - per user (not on S3): lookup(user, type), orders of the user, active orders of the user,
-     orders of the DDA account;
-   - the newest order of every user in one query, ten times: `DISTINCT ON` in Postgres,
-     `ROW_NUMBER()` in H2 and MySQL (they have no `DISTINCT ON`), `$sort` + `$group` in MongoDB,
-     none in DynamoDB;
-   - delete each.
-2. **In parallel**, N orders (`-Dbench.orders`: 10 000 by default, 1 000 in the build): the same
-   steps, each by all threads of the target at once; every thread has its own users and its own
-   connection. Operations per second, and p50/p99 under that load.
+     `ping`) — the round trip alone;
+   - create (the cell's own users, ten orders each); load random orders of the table by id;
+     update the cell's own orders with a version check;
+   - random users of the table (not on S3): lookup(user, type), orders of the user, active
+     orders of the user, orders of the DDA account;
+   - the newest order of every user of the table in one query, ten per cell: `DISTINCT ON` in
+     Postgres, `ROW_NUMBER()` in H2 and MySQL (they have no `DISTINCT ON`), `$sort` + `$group` in
+     MongoDB, none in DynamoDB;
+   - delete the cell's own orders: the table keeps its size.
 
-   | target | threads | connections |
-   |---|--:|---|
-   | h2, embedded-dynamodb | 8 | a JDBC pool / in-process |
-   | embedded-postgres, embedded-mongo, docker-mysql | 16 | a JDBC pool / the driver's pool |
-   | aurora-postgres, mongodb-atlas | 64 | a JDBC pool / the driver's pool (Aurora PostgreSQL allows a few hundred at 2 ACU) |
-   | aurora-mysql | 50 | a JDBC pool (Aurora MySQL allows about a hundred at 2 ACU) |
-   | dynamodb, s3, s3-express | 100 | the SDK's HTTP pool |
+   | target | threads K | connections |
+   |---|---|---|
+   | h2, embedded-postgres, embedded-dynamodb, embedded-mongo, docker-mysql | 1 … 32 | a JDBC pool / in-process / the driver's pool |
+   | aurora-postgres | 1 … 128 | a JDBC pool (Aurora PostgreSQL allows a few hundred at 2 ACU) |
+   | aurora-mysql | 1 … 64 | a JDBC pool (Aurora MySQL allows about a hundred at 2 ACU) |
+   | mongodb-atlas | 1 … 100 | the driver's pool |
+   | dynamodb, s3, s3-express | 1 … 256 | the SDK's HTTP pool |
 
-   The local databases share the runner's 4 vCPUs with the test, so more threads would not help
-   them; the cloud ones mostly wait for the network. `-Dbench.threads.max` caps all of them.
-   One runner makes the load: for the cloud targets the result is the ceiling of *runner +
-   network + database*, not of the database.
+   K = 1 is the **latency** of one request. Every cell gives the **throughput** (ops/s on the
+   clock) and the p50/p99 under that load; ops/s(K) ÷ ops/s(1) is the **speedup**, speedup ÷ K
+   the parallel efficiency. While the database keeps up, K threads that each wait a round trip T
+   give K ÷ T ops/s (Little's law) and the latency stays; where the speedup stops growing and
+   p99 goes up, the database, its connections or the runner (4 vCPUs) has met its limit.
 3. **The race**: 20 rounds of 16 threads that update the same new order from version 1 at the
    same moment. Exactly one may win and the version must grow by one; otherwise the test fails.
    A check of the optimistic lock on every target, not a measurement.
+
+The first full matrix is meant to show which rows and columns say the same; the ladder of
+threads and the sizes can then be cut down (`-Dbench.threads=1,16,128`, `-Dbench.sizes=10000`).
 
 For every operation the report gives *count*, *time*, *ops/s*, and the percentiles:
 *p50* (median: half were faster), *p95* (1 in 20 was slower), *p99* (1 in 100 was slower), *max*.
@@ -116,22 +125,22 @@ changes the bytes.
 
 ## Cost
 
-**Not free.** Every run of 10 000 orders costs about **$0.25–0.50** in AWS, and the stack costs
+**Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.60–0.80** in AWS, and the stack costs
 about **$8 a month** while it exists, run or not. The report of each run works out what that run
 cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
 
-| what | per run of 10 000 orders | while the stack exists |
+| what | per run (tables of 1 000 and 10 000, threads up to 256) | while the stack exists |
 |---|--:|--:|
-| Aurora Serverless v2, PostgreSQL and MySQL each: 0.5–2 ACU × (the run + 15 idle minutes until it pauses) at $0.12 per ACU-hour, I/O $0.20 per million | ~$0.05–0.25 each | storage $0.10 per GB-month (cents) |
+| Aurora Serverless v2, PostgreSQL and MySQL each: 0.5–2 ACU × (the run + 15 idle minutes until it pauses) at $0.12 per ACU-hour, I/O $0.20 per million | ~$0.05–0.15 each | storage $0.10 per GB-month (cents) |
 | the public IPv4 address of each Aurora cluster, $0.005 an hour | — | ~$3.65 a month each |
 | the password of each Aurora cluster in Secrets Manager | — | $0.40 a month each |
-| DynamoDB on demand: 30 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads cost a fraction of a cent | ~$0.06 | nothing (the benchmark deletes its items) |
-| S3: 20 000 PUTs at $0.005 per 1 000 (≈ $0.10), 11 000 GET/HEADs at $0.0004 per 1 000, DELETEs free | ~$0.10 | nothing (the bucket is emptied; leftovers expire after a day) |
-| S3 Express One Zone: 20 000 PUTs at $0.00113 per 1 000, GETs at $0.00003 per 1 000, $0.0032 per GB uploaded | ~$0.02 | nothing (the same) |
+| DynamoDB on demand: ~80 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads ~$0.02 | ~$0.17 | nothing (the benchmark deletes its items) |
+| S3: ~52 000 PUTs at $0.005 per 1 000, ~42 000 GET/HEADs at $0.0004 per 1 000, DELETEs free | ~$0.28 | nothing (the bucket is emptied; leftovers expire after a day) |
+| S3 Express One Zone: ~52 000 PUTs at $0.00113 per 1 000, GETs at $0.00003 per 1 000, $0.0032 per GB uploaded | ~$0.06 | nothing (the same) |
 | data out of AWS to the runner: some tens of MB | ~$0 (first 100 GB a month are free) | — |
 
-The cost grows with the number of orders (`orders` input of the workflow): 1 000 orders cost a
-tenth. The workflow **aurora** → `down` deletes the stack and with it the monthly part.
+Most of it is the cells of many threads (each operation 20 × K times) and the PUTs of S3:
+a shorter ladder (`-Dbench.threads`) or the `orders` input 1 000 (only the small table) costs less. The workflow **aurora** → `down` deletes the stack and with it the monthly part.
 
 **When to run it.** The same code against the same AWS services gives about the same numbers
 (only the runner's distance to AWS moves *ping*, and every cloud line with it). Run it again

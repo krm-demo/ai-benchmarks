@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -36,44 +37,55 @@ final class BenchReport {
         }
     }
 
-    /** What one target measured in the three phases. */
+    /** One cell of the matrix: every operation on a table of {@code tableSize} orders by {@code threads} threads. */
+    record Cell(int tableSize, int threads, List<OpStats> ops) {
+
+        Optional<OpStats> op(String name) {
+            return ops.stream().filter(s -> s.op.equals(name) && s.count() > 0).findFirst();
+        }
+    }
+
+    /** What one target measured: the fills of the table, the cells, the race. */
     record Result(BenchTarget.Kind kind, String name, String about, Duration firstConnect,
-                  int removedLeftovers, int threads, List<OpStats> sequential, List<OpStats> parallel,
+                  int removedLeftovers, List<Integer> threads, List<OpStats> fills, List<Cell> cells,
                   Race race) {
 
-        Optional<OpStats> sequential(String op) {
-            return sequential.stream().filter(s -> s.op.equals(op)).findFirst();
+        Optional<Cell> cell(int tableSize, int k) {
+            return cells.stream().filter(c -> c.tableSize == tableSize && c.threads == k).findFirst();
         }
 
-        Optional<OpStats> parallel(String op) {
-            return parallel.stream().filter(s -> s.op.equals(op)).findFirst();
+        List<Integer> sizes() {
+            return cells.stream().map(Cell::tableSize).distinct().sorted().toList();
         }
 
-        /** Both phases: what the run did to the database (for the cost). */
+        int largest() {
+            List<Integer> s = sizes();
+            return s.isEmpty() ? 0 : s.get(s.size() - 1);
+        }
+
+        /** The operations of one kind in all cells of a size, in the order of the threads. */
+        List<OpStats> row(int tableSize, String op) {
+            return cells.stream().filter(c -> c.tableSize == tableSize).map(c -> c.op(op)).flatMap(Optional::stream).toList();
+        }
+
+        /** Everything the run did to the database (for the cost). */
         Stream<OpStats> all() {
-            return Stream.concat(sequential.stream(), parallel.stream());
+            return Stream.concat(fills.stream(), cells.stream().flatMap(c -> c.ops.stream()));
         }
     }
 
     private final List<Result> results = new ArrayList<>();
-    private final int latencyOrders;
-    private final int loadOrders;
-    private final int ordersPerUser;
 
-    BenchReport(int latencyOrders, int loadOrders, int ordersPerUser) {
-        this.latencyOrders = latencyOrders;
-        this.loadOrders = loadOrders;
-        this.ordersPerUser = ordersPerUser;
-    }
-
-    synchronized void add(Result r) {
+    /** Adds the result of a target, or replaces the earlier one of the same target (written after every cell). */
+    synchronized void put(Result r) {
+        results.removeIf(x -> x.name.equals(r.name));
         results.add(r);
     }
 
     synchronized void write(Path dir) throws IOException {
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("summary.md"), markdown());
-        Files.writeString(dir.resolve("results.json"), BenchResults.json(ordered(), latencyOrders, loadOrders, ordersPerUser));
+        Files.writeString(dir.resolve("results.json"), BenchResults.json(ordered()));
     }
 
     /** The local targets first, then the cloud ones, each in the order they ran. */
@@ -84,40 +96,75 @@ final class BenchReport {
         return ordered;
     }
 
+    /** All operations that some target measured, in the order of the scenario. */
+    private static List<String> ops(List<Result> rs) {
+        Set<String> ops = new LinkedHashSet<>();
+        rs.forEach(r -> r.cells.forEach(c -> c.ops.forEach(s -> ops.add(s.op))));
+        return List.copyOf(ops);
+    }
+
     synchronized String markdown() {
         List<Result> ordered = ordered();
         String region = Optional.ofNullable(System.getenv("AWS_REGION")).orElse("-");
+        List<String> ops = ops(ordered);
 
         StringBuilder md = new StringBuilder();
         md.append("## Что тебе снится, крейсер Аврора?\n\n");
         md.append(String.format(Locale.ROOT,
-                "CRUD on `Order`, %d orders per user: **one thread** on %,d orders, **in parallel** on %,d orders, "
+                "CRUD on `Order` (%d orders per user) as a matrix of **table size × threads**: tables of %s orders, "
+                        + "threads %s (as many as suit the target), each operation %d–%,d times per cell; then "
                         + "**the race** of %d × %d updates. Cloud region: %s. Written by `CrudBenchmarkTest` at %s.%n%n",
-                ordersPerUser, latencyOrders, loadOrders, CrudBenchmarkTest.RACE_ROUNDS,
-                CrudBenchmarkTest.RACE_THREADS, region, Instant.now().truncatedTo(ChronoUnit.SECONDS)));
+                CrudBenchmarkTest.ORDERS_PER_USER,
+                CrudBenchmarkTest.SIZES.stream().map(n -> String.format(Locale.ROOT, "%,d", n)).collect(Collectors.joining(" and ")),
+                CrudBenchmarkTest.LADDER.stream().map(String::valueOf).collect(Collectors.joining(", ")),
+                CrudBenchmarkTest.ops(1), CrudBenchmarkTest.ops(CrudBenchmarkTest.LADDER.get(CrudBenchmarkTest.LADDER.size() - 1)),
+                CrudBenchmarkTest.RACE_ROUNDS, CrudBenchmarkTest.RACE_THREADS, region,
+                Instant.now().truncatedTo(ChronoUnit.SECONDS)));
 
-        md.append("### 1. One thread: median (p50) of one operation, ms\n\n");
-        md.append("Lower is better. *local*: on the runner, for tests and games only. ")
+        md.append("### 1. Latency: one thread, median (p50) of one operation, ms\n\n");
+        md.append("Lower is better. The largest table of each target, K = 1. *local*: on the runner, for tests and games only. ")
           .append("*cloud*: the managed service, over the network from the GitHub runner.\n\n");
-        table(md, ordered, Result::sequential, s -> String.format(Locale.ROOT, "%.3f", s.p(50)), false);
+        table(md, ordered, ops, r -> r.cell(r.largest(), 1).map(Cell::ops).orElse(List.of()),
+                (r, s) -> String.format(Locale.ROOT, "%.3f", s.p(50)));
         md.append("\n— : the target has no such query (DynamoDB has neither `DISTINCT ON` nor window functions; ")
           .append("S3 and S3 Express have no search at all: they store and return objects by key).\n\n");
 
-        md.append("### 2. In parallel: operations per second\n\n");
-        md.append("Higher is better. Every step (all creates, then all loads, …) by all threads of the target at once, ")
-          .append("each thread with its own users and its own connection. One GitHub runner (4 vCPUs) makes the load: ")
-          .append("for the cloud targets this is the ceiling of *runner + network + database*, not of the database.\n\n");
-        table(md, ordered, Result::parallel, s -> String.format(Locale.ROOT, "%,.0f", s.opsPerSecond()), true);
-        md.append("\n#### Latency under that load: p50 / p99, ms\n\n");
-        table(md, ordered, Result::parallel, s -> String.format(Locale.ROOT, "%.1f / %.1f", s.p(50), s.p(99)), true);
+        md.append("#### The same above the ping: what the database itself adds, ms\n\n");
+        md.append("p50 of the operation minus p50 of *ping* of the same cell: the round trip taken out. ")
+          .append("Different runs see different networks; this line compares across them.\n\n");
+        table(md, ordered, ops.stream().filter(o -> !o.equals(CrudBenchmarkTest.PING)).toList(),
+                r -> r.cell(r.largest(), 1).map(Cell::ops).orElse(List.of()),
+                (r, s) -> r.cell(r.largest(), 1).flatMap(c -> c.op(CrudBenchmarkTest.PING))
+                        .map(p -> String.format(Locale.ROOT, "%+.1f", s.p(50) - p.p(50))).orElse("?"));
 
-        md.append("\n### 3. The race: ").append(CrudBenchmarkTest.RACE_THREADS)
+        md.append("\n### 2. Throughput: the most operations per second, at how many threads, and the speedup\n\n");
+        md.append("Higher is better. The largest table of each target; *ops/s @K (S×)*: the best cell of the row, its ")
+          .append("threads K, and its speedup S = ops/s(K) ÷ ops/s(1). S close to K: the target served the threads ")
+          .append("in parallel as if each were alone. The *ping* row is the ceiling that the network alone allows.\n\n");
+        table(md, ordered, ops, r -> best(r, r.largest()), (r, s) -> {
+            double one = r.row(r.largest(), s.op).stream().findFirst().map(OpStats::opsPerSecond).orElse(0.0);
+            int k = threadsOf(r, r.largest(), s);
+            return String.format(Locale.ROOT, "%,.0f @%d (%.0f×)", s.opsPerSecond(), k, one == 0 ? 0 : s.opsPerSecond() / one);
+        });
+
+        md.append("\n### 3. Each target: operations per second by threads (speedup)\n\n");
+        md.append("The largest table. A row that stops growing has met its limit: the database, the connections, ")
+          .append("or the runner (4 vCPUs) that makes the load.\n\n");
+        for (Result r : ordered) {
+            md.append("#### ").append(r.name).append(String.format(Locale.ROOT, " — %,d orders%n%n", r.largest()));
+            matrix(md, r, r.largest(), (one, s) -> one == null || s == one
+                    ? String.format(Locale.ROOT, "%,.0f", s.opsPerSecond())
+                    : String.format(Locale.ROOT, "%,.0f (%.1f×)", s.opsPerSecond(), s.opsPerSecond() / one.opsPerSecond()));
+        }
+
+        md.append("### 4. The race: ").append(CrudBenchmarkTest.RACE_THREADS)
           .append(" threads update the same order from the same version\n\n");
         md.append("Exactly one update may win a round, and the stored version must grow by exactly one. ")
           .append("A check of the optimistic lock, not a measurement: the test fails when it does not hold.\n\n");
         md.append("| target | rounds with one winner | the others were refused with | |\n|---|--:|---|---|\n");
         for (Result r : ordered) {
             if (r.race == null) {
+                md.append("| ").append(r.name).append(" | — | (did not get that far) | |\n");
                 continue;
             }
             md.append("| ").append(r.name).append(" | ")
@@ -138,30 +185,55 @@ final class BenchReport {
         return md.toString();
     }
 
+    /** The best cell of every operation on a table size: the most ops/s. */
+    private static List<OpStats> best(Result r, int size) {
+        List<OpStats> best = new ArrayList<>();
+        for (String op : ops(List.of(r))) {
+            r.row(size, op).stream().max(java.util.Comparator.comparingDouble(OpStats::opsPerSecond)).ifPresent(best::add);
+        }
+        return best;
+    }
+
+    private static int threadsOf(Result r, int size, OpStats s) {
+        return r.cells.stream().filter(c -> c.tableSize == size && c.ops.contains(s)).mapToInt(Cell::threads).findFirst().orElse(0);
+    }
+
     /** Rows: the operations; columns: the targets; a cell: {@code cell} of that operation's stats. */
-    private static void table(StringBuilder md, List<Result> ordered, Function<Result, List<OpStats>> phase,
-                              Function<OpStats, String> cell, boolean withThreads) {
+    private static void table(StringBuilder md, List<Result> ordered, List<String> ops,
+                              Function<Result, List<OpStats>> stats, BiFunction<Result, OpStats, String> cell) {
         md.append("| operation |");
         ordered.forEach(r -> md.append(" ").append(r.kind == BenchTarget.Kind.LOCAL ? "local" : "cloud")
                 .append(": ").append(r.name).append(" |"));
         md.append("\n|---|");
         ordered.forEach(r -> md.append("--:|"));
         md.append("\n");
-        if (withThreads) {
-            md.append("| *threads* |");
-            ordered.forEach(r -> md.append(" *").append(r.threads).append("* |"));
-            md.append("\n");
-        }
-        Set<String> ops = new LinkedHashSet<>();
-        ordered.forEach(r -> phase.apply(r).forEach(s -> ops.add(s.op)));
         for (String op : ops) {
             md.append("| ").append(op).append(" |");
             for (Result r : ordered) {
-                md.append(" ").append(phase.apply(r).stream().filter(s -> s.op.equals(op) && s.count() > 0)
-                        .findFirst().map(cell).orElse("—")).append(" |");
+                md.append(" ").append(stats.apply(r).stream().filter(s -> s.op.equals(op) && s.count() > 0)
+                        .findFirst().map(s -> cell.apply(r, s)).orElse("—")).append(" |");
             }
             md.append("\n");
         }
+    }
+
+    /** Rows: the operations; columns: the threads; a cell: {@code cell(the K = 1 stats, these stats)}. */
+    private static void matrix(StringBuilder md, Result r, int size, BiFunction<OpStats, OpStats, String> cell) {
+        List<Cell> cells = r.cells.stream().filter(c -> c.tableSize == size).toList();
+        md.append("| operation |");
+        cells.forEach(c -> md.append(" K=").append(c.threads).append(" |"));
+        md.append("\n|---|");
+        cells.forEach(c -> md.append("--:|"));
+        md.append("\n");
+        for (String op : ops(List.of(r))) {
+            OpStats one = cells.isEmpty() || cells.get(0).threads != 1 ? null : cells.get(0).op(op).orElse(null);
+            md.append("| ").append(op).append(" |");
+            for (Cell c : cells) {
+                md.append(" ").append(c.op(op).map(s -> cell.apply(one, s)).orElse("—")).append(" |");
+            }
+            md.append("\n");
+        }
+        md.append("\n");
     }
 
     private void section(StringBuilder md, String title, BenchTarget.Kind kind) {
@@ -179,41 +251,62 @@ final class BenchReport {
             if (r.removedLeftovers > 0) {
                 md.append("- removed ").append(r.removedLeftovers).append(" orders left by an earlier run\n");
             }
-            md.append("\nOne thread:\n\n").append(OpStats.MARKDOWN_HEADER).append("\n");
-            r.sequential.forEach(s -> md.append(s.markdownRow()).append("\n"));
-            if (!r.parallel.isEmpty()) {
-                md.append("\nIn parallel, ").append(r.threads).append(" threads:\n\n").append(OpStats.MARKDOWN_HEADER).append("\n");
-                r.parallel.forEach(s -> md.append(s.markdownRow()).append("\n"));
+            List<Integer> sizes = r.sizes();
+            for (int i = 0; i < r.fills.size() && i < sizes.size(); i++) {
+                OpStats f = r.fills.get(i);
+                md.append(String.format(Locale.ROOT, "- filled to %,d orders: %,d creates in %.1f s, %,.0f ops/s with %d threads%n",
+                        sizes.get(i), f.count(), f.wallSeconds(), f.opsPerSecond(), r.threads.get(r.threads.size() - 1)));
             }
             md.append("\n");
+            for (int size : sizes) {
+                md.append(String.format(Locale.ROOT, "%,d orders, operations per second (speedup):%n%n", size));
+                matrix(md, r, size, (one, s) -> one == null || s == one
+                        ? String.format(Locale.ROOT, "%,.0f", s.opsPerSecond())
+                        : String.format(Locale.ROOT, "%,.0f (%.1f×)", s.opsPerSecond(), s.opsPerSecond() / one.opsPerSecond()));
+                md.append(String.format(Locale.ROOT, "%,d orders, latency p50 / p99, ms:%n%n", size));
+                matrix(md, r, size, (one, s) -> String.format(Locale.ROOT, "%.1f / %.1f", s.p(50), s.p(99)));
+            }
         }
     }
 
     private static final String HOW_TO_READ = """
             <details><summary>What was measured and how to read it</summary>
 
-            **The scenario**, the same on every target, in phases 1 and 2:
-            0. *ping* (phase 1 only): the cheapest request (`SELECT 1`; in DynamoDB a read of a key that does not
-               exist; in S3 and S3 Express a HEAD of a key that does not exist; in MongoDB the `ping` command):
+            **The scenario**, the same on every target. The table is filled to each size in turn (ten
+            orders per user), then `ANALYZE` brings the statistics of the query planner up to date (the
+            SQL targets; autovacuum would do it a little later by itself). Then a **cell** for every number
+            of threads K, each operation as one step of K threads that start together:
+            0. *ping*: the cheapest request (`SELECT 1`; in DynamoDB a read of a key that does not exist;
+               in S3 and S3 Express a HEAD of a key that does not exist; in MongoDB the `ping` command):
                the round trip alone. Every other line minus *ping* is the database itself;
-            1. *create*: N new orders, ten per user, of random types;
-            2. *load by id*: each of them;
-            3. *update (version check)*: each of them, with optimistic locking (the stored version must match);
-            4. per user (not on S3): *lookup(user, type)* (the newest order of a type that is not cancelled),
-               *orders of a user*, *active orders of a user*, *orders of a DDA account*;
-            5. *newest order per user* (phase 1 only): one query over all users, ten times: `DISTINCT ON` in
-               Postgres, `ROW_NUMBER() OVER (PARTITION BY …)` in H2 and MySQL, which have no `DISTINCT ON`,
+            1. *create*: new orders, ten per user, of random types (the cell's own users);
+            2. *load by id*: random orders of the table;
+            3. *update (version check)*: the orders that this cell created, with optimistic locking
+               (the stored version must match);
+            4. random users of the table (not on S3): *lookup(user, type)* (the newest order of a type
+               that is not cancelled), *orders of a user*, *active orders of a user*, *orders of a DDA account*;
+            5. *newest order per user*: one query over all users of the table, ten times per cell:
+               `DISTINCT ON` in Postgres, `ROW_NUMBER() OVER (PARTITION BY …)` in H2 and MySQL,
                `$sort` + `$group` with `$first` in MongoDB;
-            6. *delete*: each of them.
+            6. *delete*: the orders that this cell created, so the table keeps its size.
 
-            **Phase 1, one thread**: one operation at a time, the latency of a single request.
-            **Phase 2, in parallel**: each step by all threads of the target at once; *ops/s* is the count
-            divided by the time on the clock from the first to the last operation of the step. The threads
-            suit the target: 8–16 for the local ones (they share the runner's 4 vCPUs with the test), 64 for
-            Aurora PostgreSQL and MongoDB Atlas, 50 for Aurora MySQL (it allows about a hundred connections at
-            2 ACU), 100 for DynamoDB, S3 and S3 Express (only the network limits them). Each thread has its own
-            connection: a JDBC pool of that size, the driver's pool (MongoDB), the SDK's HTTP pool.
-            **Phase 3, the race**: a new order, then all threads at the same moment update it from version 1.
+            **Warm-up**: before the first cell, one cell of 8 threads that is not counted (JIT, connection
+            pools, caches, a database that has just woken up).
+            **How many**: each operation max(100, 20 × K) times per cell, shared out evenly among the K
+            threads (*newest order per user*: ten). **Threads**: up to 32 for the local targets (they share
+            the runner's 4 vCPUs with the test), 128 for Aurora PostgreSQL, 64 for Aurora MySQL (about a
+            hundred connections at 2 ACU), 100 for MongoDB Atlas, 256 for DynamoDB, S3 and S3 Express (only
+            the network limits them). Each thread has its own connection: a JDBC pool of that size, the
+            driver's pool (MongoDB), the SDK's HTTP pool.
+
+            **Latency and throughput.** K = 1 gives the latency of one request; *ops/s* is the count of a
+            step divided by its time on the clock, from the first operation to the last. *Speedup*
+            S(K) = ops/s(K) ÷ ops/s(1); *parallel efficiency* S(K) ÷ K. While the database keeps up,
+            K threads that each wait a round trip T give K ÷ T operations per second (Little's law), the
+            latency stays as it was and S ≈ K. Where S stops growing and p99 goes up, the target, its
+            connections, or the runner that makes the load has reached its limit.
+
+            **The race**: a new order, then 16 threads at the same moment update it from version 1.
 
             **S3** stores each order as one JSON object (`orders/<id>.json`): `{"version": n, "order": …}`,
             the version and the timestamps also in its metadata. The version has to be *in the body*:
@@ -236,12 +329,10 @@ final class BenchReport {
             Postgres migration on the paths inside the payload. *update* is one `updateOne`
             whose filter has both the id and the expected version (the optimistic lock).
 
-            **The columns**
-            - *count*: how many operations; *time, s*: on the clock (one thread: the operations added up);
-            - *ops/s*: count / time;
+            **The numbers**
             - *p50* (median): half of the operations were faster than this;
-            - *p95*: 95 of 100 were faster, 1 in 20 was slower; *p99*: 1 in 100 was slower;
-            - *max*: the slowest one, usually among the first (JIT warm-up, caches, a database waking up).
+            - *p99*: 1 in 100 was slower; the first cells also carry the warm-up (JIT, caches, a database waking up);
+            - *ops/s*: the operations of a step / its time on the clock.
 
             The cloud numbers include the round trip from the GitHub runner (Azure) to AWS. Where
             the runner is changes from run to run, and with it *ping*: compare the cloud lines

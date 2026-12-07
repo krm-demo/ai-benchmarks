@@ -19,8 +19,11 @@ for f in sorted(pathlib.Path("runs").glob("*/results.json")):
         "folder": f.parent.name,
         "writtenAt": d.get("writtenAt"),
         "benchmark": d.get("benchmark"),
-        "loadOrders": d.get("loadOrders"),
-        "latencyOrders": d.get("latencyOrders"),
+        "format": d.get("format", 1),
+        # format 1: loadOrders (one size); format 2: the matrix of tableSizes × threads
+        "loadOrders": max(d["tableSizes"]) if d.get("tableSizes") else d.get("loadOrders"),
+        "tableSizes": d.get("tableSizes") or [d.get("loadOrders")],
+        "threads": d.get("threads"),
         "region": d.get("region"),
         "targets": [t["name"] for t in targets],
         "raceOk": all(r.get("ok") for r in races) if races else None,

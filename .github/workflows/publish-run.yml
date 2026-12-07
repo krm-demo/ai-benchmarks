@@ -65,7 +65,7 @@ jobs:
             git -C pages remote add origin "$URL"
             touch pages/.nojekyll          # serve the files as they are (summary.md as text)
           fi
-          ORDERS=$(jq -r .loadOrders "$f")
+          ORDERS=$(jq -r '(.tableSizes // [] | max) // .loadOrders' "$f")   # format 2 // format 1
           DAY=$(jq -r .writtenAt "$f" | cut -c1-10)
           SHA=$(jq -r '.github.sha // ""' "$f")
           DIR="runs/${DAY}-${RUN_ID}-${ORDERS}"

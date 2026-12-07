@@ -83,6 +83,11 @@ final class PostgresTarget implements BenchTarget {
     }
 
     @Override
+    public void analyze() {
+        jdbc.sql("ANALYZE orders").update();
+    }
+
+    @Override
     public Order create(Order order) {
         return orders.save(order, "benchmark: create");
     }
