@@ -43,6 +43,11 @@ final class BenchCost {
     /** About the size of an order as JSON. */
     static final double ORDER_KB = 0.5;
 
+    // MongoDB Atlas M10 on AWS, us-east-1 (the Atlas price list, 2026-12-07): created for the run, deleted after it
+    static final double ATLAS_M10_HOUR = 0.08;
+    /** From the request to a ready cluster: paid too. */
+    static final double ATLAS_START_S = 600;
+
     /** Aurora clusters of the stack: each has a public IPv4 address and a password in Secrets Manager. */
     static final int AURORA_CLUSTERS = 2;
 
@@ -67,6 +72,7 @@ final class BenchCost {
                 case "dynamodb" -> total += dynamoDb(r, md);
                 case "s3" -> total += s3(r, md);
                 case "s3-express" -> total += s3Express(r, md);
+                case "mongodb-atlas" -> total += atlas(r, md);
                 default -> md.append("| ").append(r.name()).append(" | (no estimate) | — |\n");
             }
         }
@@ -96,6 +102,7 @@ final class BenchCost {
             case "dynamodb" -> java.util.OptionalDouble.of(dynamoDb(r, ignored));
             case "s3" -> java.util.OptionalDouble.of(s3(r, ignored));
             case "s3-express" -> java.util.OptionalDouble.of(s3Express(r, ignored));
+            case "mongodb-atlas" -> java.util.OptionalDouble.of(atlas(r, ignored));
             default -> java.util.OptionalDouble.empty();
         };
     }
@@ -153,6 +160,18 @@ final class BenchCost {
                 puts, S3X_PUT_PER_THOUSAND, gets, S3X_GET_PER_THOUSAND, S3X_UPLOAD_PER_GB),
                 String.format(Locale.ROOT, "%.3f", cost));
         return cost;
+    }
+
+    /** The cluster lives from the start of the job to its end: about the start, the other targets and this one. */
+    private static double atlas(BenchReport.Result r, StringBuilder md) {
+        double hours = (ATLAS_START_S + seconds(r)) / 3600;
+        double low = hours * ATLAS_M10_HOUR;
+        double high = Math.max(1, Math.ceil(hours + 0.5)) * ATLAS_M10_HOUR;
+        row(md, r.name(), String.format(Locale.ROOT,
+                "an M10 (3 nodes, 2 vCPU, 2 GB) at $%.2f an hour, from about 10 minutes before the run until the "
+                        + "end of the job, when it is deleted; nothing between runs",
+                ATLAS_M10_HOUR), String.format(Locale.ROOT, "%.2f–%.2f", low, high));
+        return high;
     }
 
     private static void row(StringBuilder md, String target, String what, String cost) {

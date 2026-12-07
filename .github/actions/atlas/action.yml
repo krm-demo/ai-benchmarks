@@ -1,0 +1,134 @@
+name: atlas
+description: >-
+  MongoDB Atlas for the aurora-dynamodb-s3 benchmark: one M10 cluster in AWS per run, created at the
+  start and deleted at the end, in the Atlas project ATLAS_PROJECT_ID (it holds nothing else).
+  Signs in with the service account ATLAS_CLIENT_ID / ATLAS_CLIENT_SECRET (Project Owner of that
+  project only) through the Atlas Administration API v2.
+
+  Commands:
+    status  lists the clusters of the project
+    up      deletes clusters left by earlier runs (bench-*), then asks for a new M10 cluster
+            bench-<run id> (no backups) and returns at once: it takes about 10 minutes
+    open    waits until the cluster is ready, creates a database user with a random password
+            and an access list entry for this runner's IP (both expire by themselves after a
+            day) and puts BENCH_MONGO_URL (masked) into the job's environment
+    down    deletes the cluster, the user and the access list entry (run it with if: always())
+
+  Not free: an M10 costs about $0.08 an hour while it exists (us-east-1, 2026-12).
+
+inputs:
+  command:
+    description: status | up | open | down
+    required: true
+  project-id:
+    required: true
+  client-id:
+    required: true
+  client-secret:
+    required: true
+  instance-size:
+    default: M10
+  region:
+    description: Atlas name of the AWS region
+    default: US_EAST_1
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        GROUP: ${{ inputs.project-id }}
+        CLIENT_ID: ${{ inputs.client-id }}
+        CLIENT_SECRET: ${{ inputs.client-secret }}
+        SIZE: ${{ inputs.instance-size }}
+        REGION: ${{ inputs.region }}
+        NAME: bench-${{ github.run_id }}
+        USER_NAME: bench-${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        BASE=https://cloud.mongodb.com/api/atlas/v2/groups/$GROUP
+        CLUSTERS_V=application/vnd.atlas.2024-08-05+json
+        V1=application/vnd.atlas.2023-01-01+json
+
+        # a token of the service account, valid for an hour: one per step is enough
+        TOKEN=$(curl -fsS -u "$CLIENT_ID:$CLIENT_SECRET" -H 'Content-Type: application/x-www-form-urlencoded' \
+                  -d grant_type=client_credentials https://cloud.mongodb.com/api/oauth/token | jq -r .access_token)
+        echo "::add-mask::$TOKEN"
+
+        # api METHOD PATH ACCEPT [BODY]: prints the response; fails with Atlas's own message
+        api() {
+          local out code
+          out=$(mktemp)
+          code=$(curl -sS -o "$out" -w '%{http_code}' -X "$1" "$BASE$2" \
+                   -H "Authorization: Bearer $TOKEN" -H "Accept: $3" -H "Content-Type: application/json" \
+                   ${4:+--data "$4"})
+          if [ "$code" -ge 400 ]; then
+            echo "Atlas: $1 $2 -> $code: $(cat "$out")" >&2
+            rm -f "$out"; return 1
+          fi
+          cat "$out"; rm -f "$out"
+        }
+        clusters() { api GET /clusters "$CLUSTERS_V" | jq -r '.results[] | "\(.name) \(.stateName)"'; }
+        expires() { date -u -d "+$1" +%Y-%m-%dT%H:%M:%SZ; }
+
+        case "$COMMAND" in
+          status)
+            echo "clusters of the project:"; clusters | sed 's/^/  /'
+            ;;
+
+          up)
+            for c in $(clusters | awk '$1 ~ /^bench-/ && $2 != "DELETING" {print $1}'); do
+              echo "deleting $c, left by an earlier run"
+              api DELETE "/clusters/$c" "$CLUSTERS_V" > /dev/null || true
+            done
+            body=$(jq -n --arg name "$NAME" --arg size "$SIZE" --arg region "$REGION" '{
+              name: $name, clusterType: "REPLICASET", backupEnabled: false,
+              replicationSpecs: [{ regionConfigs: [{
+                providerName: "AWS", regionName: $region, priority: 7,
+                electableSpecs: { instanceSize: $size, nodeCount: 3 } }] }] }')
+            api POST /clusters "$CLUSTERS_V" "$body" | jq -r '"asked for \(.name): \(.stateName)"'
+            ;;
+
+          open)
+            echo "waiting for $NAME (about 10 minutes from up)…"
+            for i in $(seq 1 90); do
+              state=$(api GET "/clusters/$NAME" "$CLUSTERS_V" | jq -r .stateName)
+              [ "$state" = IDLE ] && break
+              sleep 20
+            done
+            [ "$state" = IDLE ] || { echo "$NAME is still $state" >&2; exit 1; }
+            srv=$(api GET "/clusters/$NAME" "$CLUSTERS_V" | jq -r .connectionStrings.standardSrv)
+
+            ip=$(curl -fsS https://checkip.amazonaws.com | tr -d '[:space:]')
+            api POST /accessList "$V1" "$(jq -n --arg ip "$ip" --arg until "$(expires '6 hours')" \
+                '[{ ipAddress: $ip, comment: "aurora-benchmark runner", deleteAfterDate: $until }]')" > /dev/null
+            echo "ATLAS_RUNNER_IP=$ip" >> "$GITHUB_ENV"
+
+            password=$(openssl rand -hex 24)
+            echo "::add-mask::$password"
+            api POST /databaseUsers "$V1" "$(jq -n --arg u "$USER_NAME" --arg p "$password" --arg c "$NAME" \
+                --arg until "$(expires '1 day')" '{
+                  databaseName: "admin", username: $u, password: $p, deleteAfterDate: $until,
+                  roles: [{ databaseName: "admin", roleName: "readWriteAnyDatabase" }],
+                  scopes: [{ name: $c, type: "CLUSTER" }] }')" > /dev/null
+
+            url="mongodb+srv://$USER_NAME:$password@${srv#mongodb+srv://}/?retryWrites=true&w=majority"
+            echo "::add-mask::$url"
+            echo "BENCH_MONGO_URL=$url" >> "$GITHUB_ENV"
+            # a new user and access list entry need a few seconds to reach the cluster
+            sleep 30
+            echo "$NAME is ready for $ip"
+            ;;
+
+          down)
+            api DELETE "/clusters/$NAME" "$CLUSTERS_V" > /dev/null && echo "deleting $NAME" || echo "no $NAME to delete"
+            api DELETE "/databaseUsers/admin/$USER_NAME" "$V1" > /dev/null || true
+            [ -z "${ATLAS_RUNNER_IP:-}" ] || api DELETE "/accessList/$ATLAS_RUNNER_IP" "$V1" > /dev/null || true
+            echo "clusters left in the project:"; clusters | sed 's/^/  /'
+            ;;
+
+          *)
+            echo "unknown command: $COMMAND" >&2; exit 1
+            ;;
+        esac

@@ -1,0 +1,54 @@
+# MongoDB Atlas of the benchmark by hand: "status" lists the clusters of the project (free: also a
+# check that the service account works), "down" deletes what a run left behind. A run of
+# aurora-benchmark creates its own M10 and deletes it at the end; this is for when something went wrong.
+name: atlas
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: status | down (deletes every bench-* cluster of the project)
+        type: choice
+        options: [status, down]
+        default: status
+
+permissions:
+  contents: read
+
+jobs:
+  atlas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+
+      - name: Status
+        uses: ./.github/actions/atlas
+        with:
+          command: status
+          project-id: ${{ vars.ATLAS_PROJECT_ID }}
+          client-id: ${{ secrets.ATLAS_CLIENT_ID }}
+          client-secret: ${{ secrets.ATLAS_CLIENT_SECRET }}
+
+      # "up" deletes leftovers first; without asking for a new cluster that is "down" of every bench-*
+      - name: Delete every bench-* cluster
+        if: inputs.command == 'down'
+        env:
+          GROUP: ${{ vars.ATLAS_PROJECT_ID }}
+          CLIENT_ID: ${{ secrets.ATLAS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.ATLAS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -fsS -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials \
+                    https://cloud.mongodb.com/api/oauth/token | jq -r .access_token)
+          echo "::add-mask::$TOKEN"
+          A=application/vnd.atlas.2024-08-05+json
+          for c in $(curl -fsS -H "Authorization: Bearer $TOKEN" -H "Accept: $A" \
+                       "https://cloud.mongodb.com/api/atlas/v2/groups/$GROUP/clusters" \
+                     | jq -r '.results[] | select(.name | startswith("bench-")) | .name'); do
+            curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" -H "Accept: $A" \
+              "https://cloud.mongodb.com/api/atlas/v2/groups/$GROUP/clusters/$c" > /dev/null
+            echo "deleting $c"
+          done
