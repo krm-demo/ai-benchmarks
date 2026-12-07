@@ -1,0 +1,85 @@
+# The archive of runs: adds summary.md and results.json of one run of aurora-benchmark to the
+# branch gh-pages (runs/<date>-<run id>-<orders>/) and rewrites index.json / index.html there
+# (.github/scripts/pages-index.py). GitHub Pages serves it at https://krm-demo.github.io/ai-benchmarks/;
+# the site krm-demo.org reads index.json. The artifact of a run lives 90 days, the archive stays.
+#
+# aurora-benchmark calls it after every run. By hand, for an earlier run (free, no AWS):
+#   gh workflow run publish-run.yml -f run-id=<id of the run of aurora-benchmark>
+# A run already in the archive is replaced, not added twice.
+name: publish-run
+
+on:
+  workflow_call:
+    inputs:
+      run-id:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: "the id of a run of aurora-benchmark (its artifact must still exist)"
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          path: main
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: aurora-benchmark
+          path: artifact
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Add the run to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run-id }}
+        run: |
+          set -euo pipefail
+          f=artifact/benchmark/results.json
+          if [ ! -f "$f" ]; then
+            echo "::notice::no results.json in the artifact of run $RUN_ID: nothing to archive"
+            exit 0
+          fi
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$URL" gh-pages > /dev/null; then
+            git clone --quiet --depth 1 --branch gh-pages "$URL" pages
+          else
+            git init --quiet -b gh-pages pages
+            git -C pages remote add origin "$URL"
+            touch pages/.nojekyll          # serve the files as they are (summary.md as text)
+          fi
+          ORDERS=$(jq -r .loadOrders "$f")
+          DAY=$(jq -r .writtenAt "$f" | cut -c1-10)
+          SHA=$(jq -r '.github.sha // ""' "$f")
+          DIR="runs/${DAY}-${RUN_ID}-${ORDERS}"
+          rm -rf pages/runs/*-"${RUN_ID}"-*          # publishing a run again replaces it
+          mkdir -p "pages/$DIR"
+          cp artifact/benchmark/summary.md artifact/benchmark/results.json "pages/$DIR/"
+          (cd pages && python3 ../main/.github/scripts/pages-index.py)
+          cd pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "run $RUN_ID is already in the archive as it is"; exit 0
+          fi
+          git commit --quiet -m "run ${RUN_ID}: ${ORDERS} orders (${SHA::7})"
+          git push --quiet origin gh-pages
+          echo "### Archived: https://krm-demo.github.io/ai-benchmarks/$DIR/summary.md" >> "$GITHUB_STEP_SUMMARY"
