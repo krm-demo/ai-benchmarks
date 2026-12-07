@@ -7,7 +7,9 @@ workflows of a folder are named after it.
 |---|---|---|
 | [aurora-dynamodb-s3](aurora-dynamodb-s3/) «Что тебе снится, крейсер Аврора?» | the same CRUD scenario on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and MongoDB Atlas (and local twins: embedded Postgres, H2, DynamoDB Local, embedded MongoDB, MySQL in Docker): latency of one request, and what a run costs | **build** on every push (local targets); **aurora-benchmark** by hand (AWS, not free) |
 
-The results of a run are on the summary page of that run (Actions), and in its artifact.
+The results of a run are on the summary page of that run (Actions) and in its artifact
+(`summary.md` for people, `results.json` for machines, 90 days), and stay in the archive of all
+runs: https://krm-demo.github.io/ai-benchmarks/ (the branch `gh-pages`; `index.json` lists them).
 
 ## AWS setup (once)
 

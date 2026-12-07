@@ -88,6 +88,18 @@ final class BenchCost {
         return md.toString();
     }
 
+    /** The estimate for one target (the upper end of a range), or empty for a target without prices (local, Atlas). */
+    static java.util.OptionalDouble estimate(BenchReport.Result r) {
+        StringBuilder ignored = new StringBuilder();
+        return switch (r.name()) {
+            case "aurora-postgres", "aurora-mysql" -> java.util.OptionalDouble.of(aurora(r, ignored));
+            case "dynamodb" -> java.util.OptionalDouble.of(dynamoDb(r, ignored));
+            case "s3" -> java.util.OptionalDouble.of(s3(r, ignored));
+            case "s3-express" -> java.util.OptionalDouble.of(s3Express(r, ignored));
+            default -> java.util.OptionalDouble.empty();
+        };
+    }
+
     /** Capacity while the run lasts plus the idle minutes before it pauses; a range of 0.5 to 2 ACU. */
     private static double aurora(BenchReport.Result r, StringBuilder md) {
         double seconds = seconds(r) + AURORA_IDLE_AFTER_RUN_S

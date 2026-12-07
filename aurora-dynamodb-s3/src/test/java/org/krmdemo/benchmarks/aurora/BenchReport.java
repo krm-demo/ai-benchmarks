@@ -73,12 +73,19 @@ final class BenchReport {
     synchronized void write(Path dir) throws IOException {
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("summary.md"), markdown());
+        Files.writeString(dir.resolve("results.json"), BenchResults.json(ordered(), latencyOrders, loadOrders, ordersPerUser));
     }
 
-    synchronized String markdown() {
+    /** The local targets first, then the cloud ones, each in the order they ran. */
+    private List<Result> ordered() {
         List<Result> ordered = new ArrayList<>();
         results.stream().filter(r -> r.kind == BenchTarget.Kind.LOCAL).forEach(ordered::add);
         results.stream().filter(r -> r.kind == BenchTarget.Kind.CLOUD).forEach(ordered::add);
+        return ordered;
+    }
+
+    synchronized String markdown() {
+        List<Result> ordered = ordered();
         String region = Optional.ofNullable(System.getenv("AWS_REGION")).orElse("-");
 
         StringBuilder md = new StringBuilder();

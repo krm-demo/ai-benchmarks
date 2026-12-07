@@ -20,9 +20,11 @@ already done. Remove a step from it when it is done; delete the file when nothin
   owner asks.
 - No names of the earlier project (its business objects, its repository) in code, docs or
   commit messages: this repository is public, that one is closing.
-- Results are not copied into the repository: they live on the summary page and in the artifact
-  of each workflow run. A run is worth repeating only when something changed (code, region,
-  capacity, an AWS release).
+- Results are not committed to `main`. Every run of `aurora-benchmark` shows `summary.md` on its
+  summary page and keeps `summary.md` + `results.json` in its artifact (90 days); the job
+  `publish` adds both to the archive on the branch `gh-pages` (https://krm-demo.github.io/ai-benchmarks/,
+  `index.json` lists the runs). The site krm-demo.org takes the results from there. A run is
+  worth repeating only when something changed (code, region, capacity, an AWS release).
 
 ## Build
 
@@ -31,7 +33,9 @@ cd aurora-dynamodb-s3
 mvn -B verify -Dbench.orders=1000     # the local targets only; the same as the workflow "build"
 ```
 
-Java 21. The report of a run: `aurora-dynamodb-s3/target/benchmark/summary.md`.
+Java 21. The report of a run: `aurora-dynamodb-s3/target/benchmark/summary.md` (for people) and
+`results.json` (for machines). `aurora-dynamodb-s3/scripts/bench-aws.sh` runs it from this machine
+against the stack (opens the ports for this IP and closes them again).
 
 ## Workflows
 
