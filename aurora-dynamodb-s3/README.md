@@ -151,3 +151,15 @@ a shorter ladder (`-Dbench.threads`) or the `orders` input 1 000 costs less; the
 **When to run it.** The same code against the same AWS services gives about the same numbers
 (only the runner's distance to AWS moves *ping*, and every cloud line with it). Run it again
 when something changes: the code, the region, the capacity settings, an AWS release.
+
+## Not measured (yet)
+
+Oracle Database, Microsoft SQL Server, Apache Cassandra (and Amazon Keyspaces, its serverless twin in AWS) and
+Apache Ignite are **not** in this benchmark. Not because they cannot store these records (they all can), but because
+we do not expect them to add much to what the eleven storages above already show, and every cloud target costs money
+on every run.
+
+The measurement is easy to repeat and to extend: one more target is one more class next to the others, and the
+workflow runs on any GitHub account with its own AWS account (see the [README of the repository](../README.md)). If you
+want one of them measured, you can do it yourself, or ask us to add it: we will gladly do it with the cloud bill of
+those runs paid by whoever asks. This is not an advertisement, only a door left open.
