@@ -129,7 +129,7 @@ changes the bytes.
 
 ## Cost
 
-**Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.35–0.45** in AWS, and the stack costs
+**Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.35–0.45** in AWS plus **$0.08–0.16** for the Atlas cluster of that run, and the stack costs
 about **$8 a month** while it exists, run or not. The report of each run works out what that run
 cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
 
@@ -141,11 +141,12 @@ cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 20
 | DynamoDB on demand: ~40 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads ~$0.01 | ~$0.09 | nothing (the benchmark deletes its items) |
 | S3: ~24 000 PUTs at $0.005 per 1 000, ~14 000 GET/HEADs at $0.0004 per 1 000, DELETEs free | ~$0.12 | nothing (the bucket is emptied; leftovers expire after a day) |
 | S3 Express One Zone: ~24 000 PUTs at $0.00113 per 1 000, GETs at $0.00003 per 1 000, $0.0032 per GB uploaded | ~$0.03 | nothing (the same) |
+| MongoDB Atlas M10 (3 nodes, 2 vCPU, 2 GB, AWS us-east-1) at $0.08 an hour, billed by the hour: created at the start of the job, deleted at its end (`.github/actions/atlas`), the job takes 1–1.5 hours | ~$0.08–0.16 | nothing (no cluster between runs) |
 | data out of AWS to the runner: some tens of MB | ~$0 (first 100 GB a month are free) | — |
 
 Most of it is the cells of many threads (each operation 20 × K times) and the PUTs of S3:
 a shorter ladder (`-Dbench.threads`) or the `orders` input 1 000 costs less; the full matrix
-(the ladder 1, 2, 4 … 256 on two sizes) about $0.65. The workflow **aurora** → `down` deletes the stack and with it the monthly part.
+(the ladder 1, 2, 4 … 256 on two sizes) about $0.65. The workflow **aurora** → `down` deletes the stack and with it the monthly part; the workflow **atlas** → `status` / `down` shows and deletes an Atlas cluster that a broken run left behind (the next run deletes it too).
 
 **When to run it.** The same code against the same AWS services gives about the same numbers
 (only the runner's distance to AWS moves *ping*, and every cloud line with it). Run it again

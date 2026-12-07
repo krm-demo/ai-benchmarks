@@ -23,6 +23,7 @@ run-name: aurora-benchmark ${{ github.ref_name }} (${{ inputs.orders || '10000' 
 #   DynamoDB          ~$0.09       ~40 000 writes x 3 write units (table + 2 indexes), $0.625 per million
 #   S3                ~$0.12       ~24 000 PUTs at $0.005 per 1 000 (GETs and HEADs cost almost nothing)
 #   S3 Express        ~$0.03       ~24 000 PUTs at $0.00113 per 1 000
+#   MongoDB Atlas     ~$0.08-0.16  an M10 at $0.08 an hour for the job (1-1.5 hours), deleted at its end
 # plus about $8 a month while the stack exists (per Aurora cluster: public IPv4 $3.65, password $0.40).
 # The report of the run works out the cost of that run (BenchCost); details: aurora-dynamodb-s3/README.md.
 # The same code on the same AWS gives the same numbers: run it again when something changed.
@@ -89,7 +90,7 @@ defaults:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
-    # The matrix on 10 000 orders up to 256 threads: about 20-30 minutes for every target together
+    # The matrix on 10 000 orders up to 256 threads: about 1-1.5 hours for every target together
     # (more when the runner is far from the region), plus ~10 minutes when the stack is created;
     # the AWS session of the role lasts up to 4 hours
     timeout-minutes: 120

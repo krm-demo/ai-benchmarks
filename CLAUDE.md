@@ -10,7 +10,7 @@ already done. Remove a step from it when it is done; delete the file when nothin
 
 - **AWS costs money.** Ask the owner before anything that creates, changes or deletes AWS
   resources, and before starting the workflow `aurora-benchmark` (one run of 10 000 orders is
-  about $0.35–0.45 and 20–30 minutes with every cloud target: the matrix of threads 1, 4, 16, 64 … 256). Reading (`describe-*`, `list-*`, `gh run view`) needs no question.
+  about $0.45–0.60 and 1–1.5 hours with every cloud target and MongoDB Atlas: the matrix of threads 1, 4, 16, 64 … 256; the Atlas M10 is created for the run and deleted after it). Reading (`describe-*`, `list-*`, `gh run view`) needs no question.
 - AWS account of the benchmarks: **560574854768**, region **us-east-1**. Check
   `aws sts get-caller-identity` before any AWS command; stop if it is another account.
 - The role of the workflows (`infra/github-role.yaml`, stack `ai-benchmarks-github-role`) may
@@ -44,5 +44,6 @@ against the stack (opens the ports for this IP and closes them again).
 | `build` | every push | the local targets, 1 000 orders; free |
 | `aurora-benchmark` | by hand | the full run against AWS (input `orders`, default 10 000) |
 | `aurora` | by hand | `status` / `up` / `start` / `stop` / `down` of the stack `aurora-benchmark` |
+| `atlas` | by hand | `status` / `down` of the Atlas project `ATLAS_PROJECT_ID` (service account in the secrets `ATLAS_CLIENT_ID`, `ATLAS_CLIENT_SECRET`) |
 
 `gh workflow run aurora-benchmark.yml` starts it; `gh run watch` follows it.

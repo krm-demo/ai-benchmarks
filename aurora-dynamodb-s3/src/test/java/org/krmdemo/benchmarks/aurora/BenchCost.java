@@ -1,5 +1,6 @@
 package org.krmdemo.benchmarks.aurora;
 
+import java.lang.management.ManagementFactory;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -162,15 +163,20 @@ final class BenchCost {
         return cost;
     }
 
-    /** The cluster lives from the start of the job to its end: about the start, the other targets and this one. */
+    /**
+     * The cluster lives as long as the job: asked for before the build, ready about 10 minutes later
+     * (when the tests start), deleted after every target. So: those minutes plus the whole test run
+     * up to now (the uptime of this JVM), not only the seconds of the Atlas target itself.
+     */
     private static double atlas(BenchReport.Result r, StringBuilder md) {
-        double hours = (ATLAS_START_S + seconds(r)) / 3600;
+        double testSeconds = Math.max(seconds(r), ManagementFactory.getRuntimeMXBean().getUptime() / 1000.0);
+        double hours = (ATLAS_START_S + testSeconds) / 3600;
         double low = hours * ATLAS_M10_HOUR;
-        double high = Math.max(1, Math.ceil(hours + 0.5)) * ATLAS_M10_HOUR;
+        double high = Math.max(1, Math.ceil(hours)) * ATLAS_M10_HOUR;
         row(md, r.name(), String.format(Locale.ROOT,
-                "an M10 (3 nodes, 2 vCPU, 2 GB) at $%.2f an hour, from about 10 minutes before the run until the "
-                        + "end of the job, when it is deleted; nothing between runs",
-                ATLAS_M10_HOUR), String.format(Locale.ROOT, "%.2f–%.2f", low, high));
+                "an M10 (3 nodes, 2 vCPU, 2 GB) at $%.2f an hour for the whole job (%.0f min): asked for at its start, "
+                        + "deleted at its end; Atlas bills by the hour; nothing between runs",
+                ATLAS_M10_HOUR, hours * 60), String.format(Locale.ROOT, "%.2f–%.2f", low, high));
         return high;
     }
 
