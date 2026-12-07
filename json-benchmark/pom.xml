@@ -5,11 +5,11 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>org.krm-demo</groupId>
-    <artifactId>ai-misc-graalvm</artifactId>
+    <artifactId>jackson-native-image</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>ai-misc-graalvm</name>
+    <name>jackson-native-image</name>
     <description>Checks which Jackson (de)serialization cases work in a GraalVM native image</description>
 
     <properties>

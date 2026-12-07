@@ -1,7 +1,8 @@
 # ai-benchmarks
 
-Benchmarks of krm-demo, one folder each. Every folder builds and runs on its own; the
-workflows of a folder are named after it.
+Benchmarks of krm-demo, one folder each, with the code and the workflows that produce the numbers
+of articles on [krm-demo.org](https://krm-demo.org). Every folder builds and runs on its own, and
+the root `pom.xml` builds them all together.
 
 | benchmark | what it compares | runs |
 |---|---|---|
@@ -11,6 +12,29 @@ workflows of a folder are named after it.
 The results of a run of **aurora-benchmark** are on the summary page of that run (Actions) and in its artifact
 (`summary.md` for people, `results.json` for machines, 90 days), and stay in the archive of all
 runs: https://krm-demo.github.io/ai-benchmarks/ (the branch `gh-pages`; `index.json` lists them).
+
+## Build and run from the root
+
+The root `pom.xml` aggregates every module: open it in IntelliJ IDEA (*File → Open → pom.xml →
+Open as Project*) to get them all in one project, or run Maven from the root of the checkout.
+Each module keeps its own parent and versions and still builds alone from its folder.
+
+```
+mvn verify                                                  # everything, local targets only (free)
+mvn -pl aurora-dynamodb-s3 verify -Dbench.orders=1000       # the CRUD benchmark, a small table
+mvn -pl json-benchmark/json-table package                   # the json-table jar
+mvn -pl json-benchmark,json-benchmark/spring-boot-binding test   # Jackson cases on the JVM
+```
+
+| module | folder | needs |
+|---|---|---|
+| `aurora-dynamodb-s3` | [aurora-dynamodb-s3/](aurora-dynamodb-s3/) | Java 21; Docker for its MySQL target (skipped without it) |
+| `jackson-native-image` | [json-benchmark/](json-benchmark/) | Java 21; GraalVM 25 for `-Pnative` |
+| `spring-boot-binding` | [json-benchmark/spring-boot-binding/](json-benchmark/spring-boot-binding/) | Java 21; GraalVM 25 for `-PnativeTest` |
+| `json-table` | [json-benchmark/json-table/](json-benchmark/json-table/) | Java 21; GraalVM 25 for `-Pnative`; jq, Go, Node.js and Python for its benchmark |
+
+Native images and the benchmarks themselves are run from the folder of a module (its README) or
+by the workflows.
 
 ## AWS setup (once)
 

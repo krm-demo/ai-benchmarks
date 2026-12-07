@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The aggregator of all benchmarks: open this file in IntelliJ IDEA to get every module, or build
+  from the root of the checkout. It only lists the modules; each keeps its own parent, versions
+  and Java release, and still builds on its own from its folder (as the workflows do).
+
+    mvn verify                                          everything, local targets only (free)
+    mvn -pl aurora-dynamodb-s3 verify -Dbench.orders=1000
+    mvn -pl json-benchmark/json-table package           the json-table jar
+    mvn -pl json-benchmark,json-benchmark/spring-boot-binding test
+
+  Native images (GraalVM) and the cloud runs are started from the folder of a module or by the
+  workflows: see README.md.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.github.krm-demo.benchmarks</groupId>
+    <artifactId>ai-benchmarks</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>ai-benchmarks</name>
+    <description>Benchmarks of krm-demo: every module of the repository</description>
+
+    <modules>
+        <!-- «Что тебе снится, крейсер Аврора?»: CRUD on Aurora, DynamoDB, S3, MongoDB Atlas and local twins -->
+        <module>aurora-dynamodb-s3</module>
+        <!-- Jackson in a GraalVM native image, plain and with Spring Boot; json-table and its benchmark -->
+        <module>json-benchmark</module>
+        <module>json-benchmark/spring-boot-binding</module>
+        <module>json-benchmark/json-table</module>
+    </modules>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- nothing to install or deploy: the aggregator is for building and running -->
+        <maven.deploy.skip>true</maven.deploy.skip>
+    </properties>
+</project>

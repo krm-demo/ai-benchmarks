@@ -31,6 +31,10 @@ already done. Remove a step from it when it is done; delete the file when nothin
 
 ## Build
 
+The root `pom.xml` only aggregates the modules (`mvn verify` from the root builds everything,
+`-pl <folder>` one of them); each module keeps its own parent and builds alone from its folder,
+which is what the workflows do.
+
 ```
 cd aurora-dynamodb-s3
 mvn -B verify -Dbench.orders=1000     # the local targets only; the same as the workflow "build"
