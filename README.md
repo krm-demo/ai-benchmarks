@@ -54,3 +54,15 @@ The AWS workflows sign in through GitHub's OIDC: no keys are stored anywhere.
 
 The role may touch only the resources of the benchmarks (`aurora-benchmark*`), see
 [infra/github-role.yaml](infra/github-role.yaml).
+
+## Security
+
+- **AWS through OIDC only**: no stored keys. The role trusts only branches of this repository
+  (`repo:krm-demo/ai-benchmarks:ref:refs/heads/*`), never pull requests or other repositories, and may touch only
+  the resources of the benchmarks.
+- **The AWS token goes only to the jobs that sign in to AWS**: every workflow has `contents: read` at the top level;
+  `id-token: write` and `contents: write` (gh-pages) sit on the jobs that need them.
+- **Actions are pinned by commit SHA**, with the version in a comment; Dependabot updates both every week.
+- **Library versions are pinned on purpose**, so that results stay comparable between runs and articles: Dependabot
+  makes no version updates for Maven. Security alerts for them are on and are reviewed by hand; a benchmark may keep a
+  vulnerable version it measures, with the reason written down (the benchmarks run in CI and serve nobody).

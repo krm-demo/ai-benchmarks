@@ -20,8 +20,7 @@ on:
         default: ''
 
 permissions:
-  contents: read
-  id-token: write
+  contents: read       # the AWS token (id-token: write) only in the job that signs in to AWS
 
 concurrency:
   group: aurora-benchmark      # never together with a run of the benchmark
@@ -29,6 +28,9 @@ concurrency:
 
 jobs:
   aurora:
+    permissions:
+      contents: read
+      id-token: write    # sign in to AWS through OIDC, no stored keys
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -38,9 +40,9 @@ jobs:
           echo "::error::'down' deletes Aurora and the DynamoDB table with all their data. Type down into 'confirm'."
           exit 1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ vars.BENCH_ROLE_ARN }}
           role-session-name: aurora-${{ github.run_id }}
