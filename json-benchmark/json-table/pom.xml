@@ -13,7 +13,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <main.class>org.example.jsontable.Main</main.class>
     <!-- Check Maven Central for the newest versions of these three. -->
-    <jackson.version>3.2.1</jackson.version>
+    <jackson.version>3.2.3</jackson.version>
     <lombok.version>1.18.46</lombok.version>
     <picocli.version>4.7.7</picocli.version>
     <native.plugin.version>0.11.3</native.plugin.version>
