@@ -372,7 +372,8 @@ dataset = {
 body = f"""<nav><a href="{HOME}">krm-demo.org</a> › ai-benchmarks</nav>
 <h1>ai-benchmarks: databases on AWS and JSON in a GraalVM native image</h1>
 <p class="lead">Two open benchmarks, each with its code, the GitHub Actions workflows that run it, the raw results,
-and an article on <a href="{HOME}">krm-demo.org</a> that tells the story behind the numbers.</p>
+and an article on <a href="{HOME}">krm-demo.org</a> that tells the story behind the numbers.
+How to build and run them yourself: <a href="{REPO}#readme">the README of the repository</a>.</p>
 <div class="cards">
 <section class="card"><h2 class="cardh"><a href="#crud">CRUD on eleven storages: Aurora PostgreSQL and MySQL vs DynamoDB vs S3 vs MongoDB Atlas</a></h2>
 <p>Create, load, update with a version check, search and delete on Aurora Serverless v2, DynamoDB, S3,
