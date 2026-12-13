@@ -5,13 +5,13 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.krmdemo.benchmarks.aurora.model.AuditInfo;
-import org.krmdemo.benchmarks.aurora.model.DdaAccInfo;
-import org.krmdemo.benchmarks.aurora.model.InvAccInfo;
+import org.krmdemo.benchmarks.aurora.model.AccountInfo;
+import org.krmdemo.benchmarks.aurora.model.ShippingInfo;
 import org.krmdemo.benchmarks.aurora.model.Order;
 import org.krmdemo.benchmarks.aurora.model.OrderStatus;
 import org.krmdemo.benchmarks.aurora.model.OrderType;
 import org.krmdemo.benchmarks.aurora.model.RuntimeInfo;
-import org.krmdemo.benchmarks.aurora.model.ThresholdsInfo;
+import org.krmdemo.benchmarks.aurora.model.LimitsInfo;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -436,7 +436,7 @@ class CrudBenchmarkTest {
     private static void searchOne(BenchTarget db, String userId, int query, OpStats s) {
         long t0 = System.nanoTime();
         switch (query) {
-            case 0 -> db.lookup(userId, OrderType.LIMIT);
+            case 0 -> db.lookup(userId, OrderType.EXPRESS);
             case 1 -> {
                 int n = db.byUser(userId, null).size();
                 s.since(t0);
@@ -445,9 +445,9 @@ class CrudBenchmarkTest {
             }
             case 2 -> db.byUser(userId, OrderStatus.ACTIVE).forEach(o -> assertEquals(OrderStatus.ACTIVE, o.orderStatus()));
             default -> {
-                int n = db.byDdaAccount("DDA-" + userId).size();
+                int n = db.byAccount("ACC-" + userId).size();
                 s.since(t0);
-                assertEquals(ORDERS_PER_USER, n, "orders of DDA-" + userId);
+                assertEquals(ORDERS_PER_USER, n, "orders of ACC-" + userId);
                 return;
             }
         }
@@ -497,7 +497,7 @@ class CrudBenchmarkTest {
         ExecutorService pool = Executors.newFixedThreadPool(RACE_THREADS);
         try {
             for (int round = 0; round < RACE_ROUNDS; round++) {
-                Order order = db.create(newOrder(userPrefix + round, OrderType.LIMIT));
+                Order order = db.create(newOrder(userPrefix + round, OrderType.EXPRESS));
                 alive.add(order.orderId());
                 CountDownLatch go = new CountDownLatch(1);
                 List<Future<RuntimeException>> attempts = new ArrayList<>();
@@ -539,11 +539,11 @@ class CrudBenchmarkTest {
 
     private static Order newOrder(String userId, OrderType type) {
         return new Order(null, type, OrderStatus.ACTIVE, userId,
-                new DdaAccInfo("DDA-" + userId, "BANK-1"),
-                new InvAccInfo("INV-" + userId, "OCCD-1"),
+                new AccountInfo("ACC-" + userId, "main"),
+                new ShippingInfo("ADDR-" + userId, "US"),
                 Currency.getInstance("USD"),
-                new ThresholdsInfo(new BigDecimal("10.50"), new BigDecimal("500"), new BigDecimal("5"),
-                        new BigDecimal("100")),
+                new LimitsInfo(new BigDecimal("1"), new BigDecimal("10"), new BigDecimal("5.00"),
+                        new BigDecimal("100.00")),
                 new AuditInfo("crud-benchmark/1.0", Instant.now(),
                         new RuntimeInfo("runner", Instant.now(), "benchmark")),
                 null, null, null);

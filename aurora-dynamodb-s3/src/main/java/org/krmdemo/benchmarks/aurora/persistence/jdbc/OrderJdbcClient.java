@@ -115,13 +115,13 @@ public class OrderJdbcClient {
             sql.append(" AND payload ->> 'currency' = :currency");
             p.put("currency", c.currency().getCurrencyCode());
         }
-        if (c.ddaAccNum() != null) {
-            sql.append(" AND payload -> 'ddaAccInfo' ->> 'ddaAccNum' = :ddaAccNum");
-            p.put("ddaAccNum", c.ddaAccNum());
+        if (c.accountId() != null) {
+            sql.append(" AND payload -> 'accountInfo' ->> 'accountId' = :accountId");
+            p.put("accountId", c.accountId());
         }
-        if (c.invAccNum() != null) {
-            sql.append(" AND payload -> 'invAccInfo' ->> 'invAccNum' = :invAccNum");
-            p.put("invAccNum", c.invAccNum());
+        if (c.addressId() != null) {
+            sql.append(" AND payload -> 'shippingInfo' ->> 'addressId' = :addressId");
+            p.put("addressId", c.addressId());
         }
         // the creation time is inside the UUIDv7 id, so a range of creation times is a range of ids
         if (c.createdFrom() != null) {

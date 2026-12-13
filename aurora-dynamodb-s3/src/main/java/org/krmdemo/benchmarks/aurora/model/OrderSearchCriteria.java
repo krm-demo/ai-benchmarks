@@ -18,8 +18,8 @@ public record OrderSearchCriteria(
         Set<OrderType> orderTypes,
         Set<OrderStatus> orderStatuses,
         Currency currency,
-        String ddaAccNum,
-        String invAccNum,
+        String accountId,
+        String addressId,
         LocalDateTime createdFrom,
         LocalDateTime createdTo,
         Integer limit,
@@ -40,7 +40,7 @@ public record OrderSearchCriteria(
                 null, null, null, null, null, null, null);
     }
 
-    public static OrderSearchCriteria ofDdaAccount(String ddaAccNum) {
-        return new OrderSearchCriteria(null, null, null, null, ddaAccNum, null, null, null, null, null);
+    public static OrderSearchCriteria ofAccount(String accountId) {
+        return new OrderSearchCriteria(null, null, null, null, accountId, null, null, null, null, null);
     }
 }

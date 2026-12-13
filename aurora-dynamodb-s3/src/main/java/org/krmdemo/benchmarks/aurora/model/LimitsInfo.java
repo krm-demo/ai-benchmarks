@@ -6,15 +6,15 @@ import java.math.BigDecimal;
  * Limits of an order. All values are optional; when both bounds of a pair are present, the
  * minimum must not exceed the maximum.
  */
-public record ThresholdsInfo(
-        BigDecimal thresholdMin,
-        BigDecimal thresholdMax,
-        BigDecimal nominalMin,
-        BigDecimal nominalMax) {
+public record LimitsInfo(
+        BigDecimal quantityMin,
+        BigDecimal quantityMax,
+        BigDecimal priceMin,
+        BigDecimal priceMax) {
 
-    public ThresholdsInfo {
-        requireOrdered("threshold", thresholdMin, thresholdMax);
-        requireOrdered("nominal", nominalMin, nominalMax);
+    public LimitsInfo {
+        requireOrdered("quantity", quantityMin, quantityMax);
+        requireOrdered("price", priceMin, priceMax);
     }
 
     private static void requireOrdered(String name, BigDecimal min, BigDecimal max) {

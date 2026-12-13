@@ -1,8 +1,8 @@
 package org.krmdemo.benchmarks.aurora.model;
 
-/** Kind of order. */
+/** How an order is delivered. */
 public enum OrderType {
-    MARKET,
-    LIMIT,
-    STOP
+    STANDARD,
+    EXPRESS,
+    PICKUP
 }

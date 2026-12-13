@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_user_type
 CREATE INDEX IF NOT EXISTS idx_orders_status
     ON orders ((payload ->> 'orderStatus'));
 -- search by account numbers
-CREATE INDEX IF NOT EXISTS idx_orders_dda_acc
-    ON orders ((payload -> 'ddaAccInfo' ->> 'ddaAccNum'));
-CREATE INDEX IF NOT EXISTS idx_orders_inv_acc
-    ON orders ((payload -> 'invAccInfo' ->> 'invAccNum'));
+CREATE INDEX IF NOT EXISTS idx_orders_account
+    ON orders ((payload -> 'accountInfo' ->> 'accountId'));
+CREATE INDEX IF NOT EXISTS idx_orders_address
+    ON orders ((payload -> 'shippingInfo' ->> 'addressId'));

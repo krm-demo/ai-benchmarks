@@ -5,8 +5,8 @@ import java.util.Currency;
 import java.util.UUID;
 
 /**
- * The business object of the benchmark: a standing order of a user, funded from one account
- * and paid into another, of about 0.5 KB as JSON.
+ * The business object of the benchmark: an order of a user in an online shop, placed by one
+ * account and shipped to one address, of about 0.5 KB as JSON.
  *
  * <p>A {@code null} {@code version} means a new order: it is inserted, and its {@code orderId}
  * (which must be {@code null}) is generated. A non-null version is an update that succeeds only
@@ -16,13 +16,13 @@ import java.util.UUID;
  * of the stored row or item, not a part of the stored payload.
  *
  * @param orderId       a time-ordered UUIDv7, generated on create
- * @param orderType     kind of order
+ * @param orderType     how it is delivered
  * @param orderStatus   lifecycle state
  * @param userId        owner of the order
- * @param ddaAccInfo    the account it is funded from
- * @param invAccInfo    the account it pays into
+ * @param accountInfo   the account that placed it
+ * @param shippingInfo  where it is shipped
  * @param currency      ISO 4217 currency
- * @param thresholdInfo limits; optional
+ * @param limitsInfo    quantity and price limits; optional
  * @param auditInfo     who saved it, when, and on which build; optional
  * @param createdAt     set on create (UTC)
  * @param updatedAt     set on every save (UTC)
@@ -33,10 +33,10 @@ public record Order(
         OrderType orderType,
         OrderStatus orderStatus,
         String userId,
-        DdaAccInfo ddaAccInfo,
-        InvAccInfo invAccInfo,
+        AccountInfo accountInfo,
+        ShippingInfo shippingInfo,
         Currency currency,
-        ThresholdsInfo thresholdInfo,
+        LimitsInfo limitsInfo,
         AuditInfo auditInfo,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
@@ -44,19 +44,19 @@ public record Order(
 
     /** The same order without its envelope fields: what is stored as the payload. */
     public Order payload() {
-        return new Order(null, orderType, orderStatus, userId, ddaAccInfo, invAccInfo, currency,
-                thresholdInfo, auditInfo, null, null, null);
+        return new Order(null, orderType, orderStatus, userId, accountInfo, shippingInfo, currency,
+                limitsInfo, auditInfo, null, null, null);
     }
 
     /** The same order with the envelope fields of the stored row or item. */
     public Order withEnvelope(UUID id, LocalDateTime created, LocalDateTime updated, long version) {
-        return new Order(id, orderType, orderStatus, userId, ddaAccInfo, invAccInfo, currency,
-                thresholdInfo, auditInfo, created, updated, version);
+        return new Order(id, orderType, orderStatus, userId, accountInfo, shippingInfo, currency,
+                limitsInfo, auditInfo, created, updated, version);
     }
 
     /** The same order in another status (the update of the benchmark). */
     public Order withStatus(OrderStatus status) {
-        return new Order(orderId, orderType, status, userId, ddaAccInfo, invAccInfo, currency,
-                thresholdInfo, auditInfo, createdAt, updatedAt, version);
+        return new Order(orderId, orderType, status, userId, accountInfo, shippingInfo, currency,
+                limitsInfo, auditInfo, createdAt, updatedAt, version);
     }
 }

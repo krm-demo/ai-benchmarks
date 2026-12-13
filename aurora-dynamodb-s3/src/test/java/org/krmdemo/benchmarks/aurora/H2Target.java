@@ -48,11 +48,11 @@ final class H2Target implements BenchTarget {
                     user_id         VARCHAR(100) NOT NULL,
                     order_type       VARCHAR(40)  NOT NULL,
                     order_status     VARCHAR(40)  NOT NULL,
-                    dda_acc_num     VARCHAR(100) NOT NULL,
+                    account_id      VARCHAR(100) NOT NULL,
                     payload         JSON         NOT NULL
                 )""").update();
         jdbc.sql("CREATE INDEX order_by_user ON orders (user_id, id)").update();
-        jdbc.sql("CREATE INDEX order_by_dda ON orders (dda_acc_num, id)").update();
+        jdbc.sql("CREATE INDEX order_by_account ON orders (account_id, id)").update();
         this.firstConnect = Duration.ofNanos(System.nanoTime() - t0);
     }
 
@@ -81,11 +81,11 @@ final class H2Target implements BenchTarget {
         UUID id = ids.next(now.toInstant(ZoneOffset.UTC).toEpochMilli());
         jdbc.sql("""
                         INSERT INTO orders
-                            (id, version, created_at, last_updated_at, user_id, order_type, order_status, dda_acc_num, payload)
-                        VALUES (:id, 1, :now, :now, :user, :type, :status, :dda, :payload FORMAT JSON)""")
+                            (id, version, created_at, last_updated_at, user_id, order_type, order_status, account_id, payload)
+                        VALUES (:id, 1, :now, :now, :user, :type, :status, :acc, :payload FORMAT JSON)""")
                 .param("id", id).param("now", now)
                 .param("user", p.userId()).param("type", p.orderType().name()).param("status", p.orderStatus().name())
-                .param("dda", p.ddaAccInfo().ddaAccNum()).param("payload", payloadOf(p))
+                .param("acc", p.accountInfo().accountId()).param("payload", payloadOf(p))
                 .update();
         return withEnvelope(p, id, now, now, 1);
     }
@@ -102,11 +102,11 @@ final class H2Target implements BenchTarget {
         int n = jdbc.sql("""
                         UPDATE orders
                            SET version = version + 1, last_updated_at = :now,
-                               order_type = :type, order_status = :status, dda_acc_num = :dda,
+                               order_type = :type, order_status = :status, account_id = :acc,
                                payload = :payload FORMAT JSON
                          WHERE id = :id AND version = :version""")
                 .param("now", now).param("type", p.orderType().name()).param("status", p.orderStatus().name())
-                .param("dda", p.ddaAccInfo().ddaAccNum()).param("payload", payloadOf(p))
+                .param("acc", p.accountInfo().accountId()).param("payload", payloadOf(p))
                 .param("id", p.orderId()).param("version", p.version())
                 .update();
         if (n != 1) {
@@ -142,9 +142,9 @@ final class H2Target implements BenchTarget {
     }
 
     @Override
-    public List<Order> byDdaAccount(String ddaAccNum) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM orders WHERE dda_acc_num = :dda ORDER BY id DESC LIMIT 50")
-                .param("dda", ddaAccNum).query(rows()).list();
+    public List<Order> byAccount(String accountId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM orders WHERE account_id = :acc ORDER BY id DESC LIMIT 50")
+                .param("acc", accountId).query(rows()).list();
     }
 
     /**

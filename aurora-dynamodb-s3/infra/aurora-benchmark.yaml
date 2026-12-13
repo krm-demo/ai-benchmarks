@@ -140,7 +140,7 @@ Resources:
       AttributeDefinitions:
         - { AttributeName: id, AttributeType: S }
         - { AttributeName: userId, AttributeType: S }
-        - { AttributeName: ddaAccNum, AttributeType: S }
+        - { AttributeName: accountId, AttributeType: S }
       KeySchema:
         - { AttributeName: id, KeyType: HASH }
       GlobalSecondaryIndexes:
@@ -149,9 +149,9 @@ Resources:
             - { AttributeName: userId, KeyType: HASH }
             - { AttributeName: id, KeyType: RANGE }
           Projection: { ProjectionType: ALL }
-        - IndexName: byDda
+        - IndexName: byAccount
           KeySchema:
-            - { AttributeName: ddaAccNum, KeyType: HASH }
+            - { AttributeName: accountId, KeyType: HASH }
             - { AttributeName: id, KeyType: RANGE }
           Projection: { ProjectionType: ALL }
 
