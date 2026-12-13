@@ -28,7 +28,7 @@ final class BenchCost {
     // DynamoDB on demand
     static final double DDB_WRITE_PER_MILLION = 0.625;
     static final double DDB_READ_PER_MILLION = 0.125;
-    /** A write touches the table and both indexes (byUser, byDda; projection ALL): 3 write units for an item up to 1 KB. */
+    /** A write touches the table and both indexes (byUser, byAccount; projection ALL): 3 write units for an item up to 1 KB. */
     static final int DDB_WRU_PER_WRITE = 3;
     /** A query returns ten orders (about 10 KB), eventually consistent: 3 × 4 KB / 2. */
     static final double DDB_RRU_PER_QUERY = 1.5;

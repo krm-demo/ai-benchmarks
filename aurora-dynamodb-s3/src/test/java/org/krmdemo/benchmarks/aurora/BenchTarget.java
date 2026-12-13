@@ -57,7 +57,7 @@ interface BenchTarget extends AutoCloseable {
     boolean delete(UUID orderId);
 
     /**
-     * Whether the target can search at all ({@link #lookup}, {@link #byUser}, {@link #byDdaAccount}).
+     * Whether the target can search at all ({@link #lookup}, {@link #byUser}, {@link #byAccount}).
      * S3 cannot: it only stores and returns objects by key, so the benchmark skips the searches.
      */
     default boolean searches() {
@@ -70,8 +70,8 @@ interface BenchTarget extends AutoCloseable {
     /** The user's orders, newest first; {@code status} null means any. */
     List<Order> byUser(String userId, OrderStatus status);
 
-    /** The orders funded from one account. */
-    List<Order> byDdaAccount(String ddaAccNum);
+    /** The orders placed by one account. */
+    List<Order> byAccount(String accountId);
 
     /**
      * The newest order of every user whose id starts with the prefix ({@code DISTINCT ON} in

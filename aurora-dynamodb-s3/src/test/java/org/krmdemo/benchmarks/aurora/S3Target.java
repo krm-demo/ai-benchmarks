@@ -190,7 +190,7 @@ final class S3Target implements BenchTarget {
     }
 
     @Override
-    public List<Order> byDdaAccount(String ddaAccNum) {
+    public List<Order> byAccount(String accountId) {
         throw new UnsupportedOperationException("S3 has no search");
     }
 
@@ -220,8 +220,8 @@ final class S3Target implements BenchTarget {
 
     private static Order withSystemFields(Order p, UUID id, Instant created, Instant updated,
                                                      long version) {
-        return new Order(id, p.orderType(), p.orderStatus(), p.userId(), p.ddaAccInfo(), p.invAccInfo(),
-                p.currency(), p.thresholdInfo(), p.auditInfo(),
+        return new Order(id, p.orderType(), p.orderStatus(), p.userId(), p.accountInfo(), p.shippingInfo(),
+                p.currency(), p.limitsInfo(), p.auditInfo(),
                 LocalDateTime.ofInstant(created, ZoneOffset.UTC),
                 LocalDateTime.ofInstant(updated, ZoneOffset.UTC),
                 version);

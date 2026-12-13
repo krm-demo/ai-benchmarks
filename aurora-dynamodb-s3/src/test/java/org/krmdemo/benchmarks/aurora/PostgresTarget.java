@@ -119,8 +119,8 @@ final class PostgresTarget implements BenchTarget {
     }
 
     @Override
-    public List<Order> byDdaAccount(String ddaAccNum) {
-        return orders.search(OrderSearchCriteria.ofDdaAccount(ddaAccNum));
+    public List<Order> byAccount(String accountId) {
+        return orders.search(OrderSearchCriteria.ofAccount(accountId));
     }
 
     /** {@code DISTINCT ON}: one row per user, the first in the ORDER BY, in one pass. */

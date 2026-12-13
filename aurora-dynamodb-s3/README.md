@@ -25,8 +25,8 @@ are the managed services, reached from the GitHub runner over the internet.
 
 ## What is stored
 
-An `Order` of about 0.5 KB as JSON: who owns it, the account it is funded from, the account
-it pays into, limits, audit data. In Postgres it is the payload of a `VersionedEntity<Order>`:
+An `Order` of an online shop, about 0.5 KB as JSON: who owns it, the account that placed it,
+the address it is shipped to, quantity and price limits, audit data. In Postgres it is the payload of a `VersionedEntity<Order>`:
 
 ```
 id                  UUID        PRIMARY KEY   -- UUIDv7: ordering by id is ordering by creation time

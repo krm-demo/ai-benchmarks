@@ -51,7 +51,7 @@ import java.util.regex.Pattern;
  * </pre>
  * The indexes are those of the Postgres migration, on the paths inside the payload:
  * {@code payload.userId + payload.orderType}, {@code payload.orderStatus},
- * {@code payload.ddaAccInfo.ddaAccNum}, {@code payload.invAccInfo.invAccNum}.
+ * {@code payload.accountInfo.accountId}, {@code payload.shippingInfo.addressId}.
  * <ul>
  *   <li>update is one {@code updateOne} whose filter has both the id and the expected version:
  *       nothing matched means another version, which is the optimistic lock;</li>
@@ -93,8 +93,8 @@ final class MongoTarget implements BenchTarget {
         this.orders = db.getCollection(COLLECTION);
         orders.createIndex(Indexes.ascending("payload.userId", "payload.orderType"));
         orders.createIndex(Indexes.ascending("payload.orderStatus"));
-        orders.createIndex(Indexes.ascending("payload.ddaAccInfo.ddaAccNum"));
-        orders.createIndex(Indexes.ascending("payload.invAccInfo.invAccNum"));
+        orders.createIndex(Indexes.ascending("payload.accountInfo.accountId"));
+        orders.createIndex(Indexes.ascending("payload.shippingInfo.addressId"));
         String version = db.runCommand(new Document("buildInfo", 1)).getString("version");
         this.where = where + ", MongoDB " + version;
     }
@@ -195,8 +195,8 @@ final class MongoTarget implements BenchTarget {
     }
 
     @Override
-    public List<Order> byDdaAccount(String ddaAccNum) {
-        return list(Filters.eq("payload.ddaAccInfo.ddaAccNum", ddaAccNum));
+    public List<Order> byAccount(String accountId) {
+        return list(Filters.eq("payload.accountInfo.accountId", accountId));
     }
 
     /** The counterpart of DISTINCT ON: sort by user and time, keep the first of every user. */

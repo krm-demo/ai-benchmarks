@@ -35,7 +35,7 @@ import java.util.UUID;
  * <ul>
  *   <li>key {@code id} (the UUIDv7 as text, so it sorts by creation time);</li>
  *   <li>index {@code byUser}: {@code userId} + {@code id};</li>
- *   <li>index {@code byDda}: {@code ddaAccNum} + {@code id}.</li>
+ *   <li>index {@code byAccount}: {@code accountId} + {@code id}.</li>
  * </ul>
  * The order is stored as a native DynamoDB map ({@code payload}), not as a string, so it is
  * JSON that the database understands, like JSONB. The attributes that the indexes and
@@ -76,9 +76,9 @@ final class DynamoDbTarget implements BenchTarget {
         String table = "aurora-benchmark";
         ddb.createTable(b -> b.tableName(table)
                 .billingMode(BillingMode.PAY_PER_REQUEST)
-                .attributeDefinitions(attr("id"), attr("userId"), attr("ddaAccNum"))
+                .attributeDefinitions(attr("id"), attr("userId"), attr("accountId"))
                 .keySchema(key("id", KeyType.HASH))
-                .globalSecondaryIndexes(index("byUser", "userId"), index("byDda", "ddaAccNum")));
+                .globalSecondaryIndexes(index("byUser", "userId"), index("byAccount", "accountId")));
         return new DynamoDbTarget("embedded-dynamodb", "DynamoDB Local (in-process, in memory) on the runner",
                 ddb, local, table);
     }
@@ -177,10 +177,10 @@ final class DynamoDbTarget implements BenchTarget {
     }
 
     @Override
-    public List<Order> byDdaAccount(String ddaAccNum) {
-        return ddb.query(b -> b.tableName(table).indexName("byDda")
-                        .keyConditionExpression("ddaAccNum = :d")
-                        .expressionAttributeValues(Map.of(":d", s(ddaAccNum)))
+    public List<Order> byAccount(String accountId) {
+        return ddb.query(b -> b.tableName(table).indexName("byAccount")
+                        .keyConditionExpression("accountId = :d")
+                        .expressionAttributeValues(Map.of(":d", s(accountId)))
                         .scanIndexForward(false)
                         .limit(50))
                 .items().stream().map(this::toOrder).toList();
@@ -206,7 +206,7 @@ final class DynamoDbTarget implements BenchTarget {
         item.put("userId", s(p.userId()));
         item.put("orderType", s(p.orderType().name()));
         item.put("orderStatus", s(p.orderStatus().name()));
-        item.put("ddaAccNum", s(p.ddaAccInfo().ddaAccNum()));
+        item.put("accountId", s(p.accountInfo().accountId()));
         item.put("payload", AttributeValue.fromM(EnhancedDocument.fromJson(json.writeValueAsString(payload)).toMap()));
         return item;
     }
@@ -215,8 +215,8 @@ final class DynamoDbTarget implements BenchTarget {
         String payloadJson = EnhancedDocument.fromAttributeValueMap(item.get("payload").m()).toJson();
         Order p = json.readValue(payloadJson, Order.class);
         return new Order(UUID.fromString(item.get("id").s()),
-                p.orderType(), p.orderStatus(), p.userId(), p.ddaAccInfo(), p.invAccInfo(),
-                p.currency(), p.thresholdInfo(), p.auditInfo(),
+                p.orderType(), p.orderStatus(), p.userId(), p.accountInfo(), p.shippingInfo(),
+                p.currency(), p.limitsInfo(), p.auditInfo(),
                 LocalDateTime.ofInstant(Instant.parse(item.get("createdAt").s()), ZoneOffset.UTC),
                 LocalDateTime.ofInstant(Instant.parse(item.get("lastUpdatedAt").s()), ZoneOffset.UTC),
                 Long.parseLong(item.get("version").n()));

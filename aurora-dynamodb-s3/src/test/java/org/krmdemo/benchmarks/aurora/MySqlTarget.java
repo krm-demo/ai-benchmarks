@@ -66,12 +66,12 @@ final class MySqlTarget implements BenchTarget {
                     user_id      VARCHAR(100) AS (payload ->> '$.userId') VIRTUAL,
                     order_type   VARCHAR(40)  AS (payload ->> '$.orderType') VIRTUAL,
                     order_status VARCHAR(40)  AS (payload ->> '$.orderStatus') VIRTUAL,
-                    dda_acc_num  VARCHAR(100) AS (payload ->> '$.ddaAccInfo.ddaAccNum') VIRTUAL,
-                    inv_acc_num  VARCHAR(100) AS (payload ->> '$.invAccInfo.invAccNum') VIRTUAL,
+                    account_id   VARCHAR(100) AS (payload ->> '$.accountInfo.accountId') VIRTUAL,
+                    address_id   VARCHAR(100) AS (payload ->> '$.shippingInfo.addressId') VIRTUAL,
                     INDEX idx_orders_user_type (user_id, order_type),
                     INDEX idx_orders_status (order_status),
-                    INDEX idx_orders_dda_acc (dda_acc_num),
-                    INDEX idx_orders_inv_acc (inv_acc_num)
+                    INDEX idx_orders_account (account_id),
+                    INDEX idx_orders_address (address_id)
                 )""").update();
         String version = jdbc.sql("SELECT VERSION()").query(String.class).single();
         try {
@@ -188,9 +188,9 @@ final class MySqlTarget implements BenchTarget {
     }
 
     @Override
-    public List<Order> byDdaAccount(String ddaAccNum) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM orders WHERE dda_acc_num = :dda ORDER BY id DESC LIMIT 50")
-                .param("dda", ddaAccNum).query(rows()).list();
+    public List<Order> byAccount(String accountId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM orders WHERE account_id = :acc ORDER BY id DESC LIMIT 50")
+                .param("acc", accountId).query(rows()).list();
     }
 
     /** MySQL has no DISTINCT ON; a window function, as in H2. */
