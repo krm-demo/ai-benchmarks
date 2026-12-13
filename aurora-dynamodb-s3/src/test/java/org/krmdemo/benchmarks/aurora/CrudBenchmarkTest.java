@@ -430,7 +430,7 @@ class CrudBenchmarkTest {
 
     static final String[] SEARCHES = {
             "search: lookup(user, type)", "search: orders of a user",
-            "search: active orders of a user", "search: orders of a DDA account"};
+            "search: active orders of a user", "search: orders of an account"};
 
     /** One of the four searches of a user, timed into {@code s}. */
     private static void searchOne(BenchTarget db, String userId, int query, OpStats s) {

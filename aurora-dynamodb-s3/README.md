@@ -57,7 +57,7 @@ On every target a matrix of **table size × threads**, then the race:
    - create (the cell's own users, ten orders each); load random orders of the table by id;
      update the cell's own orders with a version check;
    - random users of the table (not on S3): lookup(user, type), orders of the user, active
-     orders of the user, orders of the DDA account;
+     orders of the user, orders of an account;
    - the newest order of every user of the table in one query, ten per cell: `DISTINCT ON` in
      Postgres, `ROW_NUMBER()` in H2 and MySQL (they have no `DISTINCT ON`), `$sort` + `$group` in
      MongoDB, none in DynamoDB;
