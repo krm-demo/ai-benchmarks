@@ -15,7 +15,7 @@ Lower is better. *local*: on the runner, for tests and games only. *cloud*: the 
 | search: lookup(user, type) | 0.237 | 0.263 | 1.530 | 0.500 | 0.550 | 71.976 | 72.687 | 73.544 | — | — |
 | search: orders of a user | 0.927 | 0.662 | 1.468 | 0.765 | 0.704 | 72.218 | 72.882 | 73.352 | — | — |
 | search: active orders of a user | 0.415 | 0.432 | 1.176 | 0.589 | 0.593 | 72.087 | 72.781 | 72.698 | — | — |
-| search: orders of a DDA account | 0.898 | 0.670 | 1.434 | 0.776 | 0.691 | 72.179 | 72.822 | 73.399 | — | — |
+| search: orders of an account | 0.898 | 0.670 | 1.434 | 0.776 | 0.691 | 72.179 | 72.822 | 73.399 | — | — |
 | search: newest order per user | 4.445 | 1.367 | — | 1.952 | 1.699 | 73.094 | 73.581 | — | — | — |
 | delete | 0.093 | 0.121 | 0.490 | 0.289 | 0.950 | 73.250 | 84.735 | 73.399 | 84.718 | 71.514 |
 
@@ -34,7 +34,7 @@ Higher is better. Every step (all creates, then all loads, …) by all threads o
 | search: lookup(user, type) | 14,077 | 10,384 | 2,227 | 5,411 | 5,766 | 790 | 690 | 678 | — | — |
 | search: orders of a user | 4,301 | 353 | 2,107 | 3,406 | 4,121 | 846 | 688 | 1,207 | — | — |
 | search: active orders of a user | 10,302 | 2,738 | 2,098 | 6,732 | 5,331 | 882 | 682 | 986 | — | — |
-| search: orders of a DDA account | 5,404 | 356 | 2,399 | 4,442 | 3,969 | 887 | 685 | 1,272 | — | — |
+| search: orders of an account | 5,404 | 356 | 2,399 | 4,442 | 3,969 | 887 | 685 | 1,272 | — | — |
 | delete | 47,062 | 35,977 | 3,863 | 15,274 | 4,446 | 827 | 627 | 1,352 | 1,086 | 1,193 |
 
 #### Latency under that load: p50 / p99, ms
@@ -48,7 +48,7 @@ Higher is better. Every step (all creates, then all loads, …) by all threads o
 | search: lookup(user, type) | 0.1 / 8.3 | 0.9 / 5.3 | 3.4 / 7.4 | 1.7 / 15.9 | 2.3 / 7.1 | 66.1 / 152.0 | 64.9 / 123.7 | 73.8 / 151.6 | — | — |
 | search: orders of a user | 0.6 / 7.7 | 41.7 / 62.3 | 3.4 / 8.5 | 4.0 / 13.1 | 3.1 / 18.9 | 66.2 / 83.6 | 65.0 / 72.6 | 73.0 / 105.1 | — | — |
 | search: active orders of a user | 0.2 / 9.3 | 3.3 / 16.4 | 3.4 / 7.5 | 1.9 / 12.1 | 2.6 / 6.7 | 66.0 / 76.5 | 64.9 / 85.4 | 70.0 / 81.6 | — | — |
-| search: orders of a DDA account | 0.5 / 8.7 | 42.2 / 73.0 | 3.2 / 6.1 | 2.7 / 11.0 | 3.5 / 9.2 | 66.2 / 75.8 | 65.2 / 72.7 | 71.7 / 98.0 | — | — |
+| search: orders of an account | 0.5 / 8.7 | 42.2 / 73.0 | 3.2 / 6.1 | 2.7 / 11.0 | 3.5 / 9.2 | 66.2 / 75.8 | 65.2 / 72.7 | 71.7 / 98.0 | — | — |
 | delete | 0.1 / 3.1 | 0.3 / 1.9 | 2.0 / 2.8 | 0.9 / 2.3 | 3.3 / 7.5 | 69.4 / 110.7 | 77.3 / 102.1 | 70.0 / 80.9 | 86.6 / 144.4 | 69.7 / 341.0 |
 
 ### 3. The race: 16 threads update the same order from the same version
@@ -78,7 +78,7 @@ Exactly one update may win a round, and the stored version must grow by exactly 
 2. *load by id*: each of them;
 3. *update (version check)*: each of them, with optimistic locking (the stored version must match);
 4. per user (not on S3): *lookup(user, type)* (the newest order of a type that is not cancelled),
-   *orders of a user*, *active orders of a user*, *orders of a DDA account*;
+   *orders of a user*, *active orders of a user*, *orders of an account*;
 5. *newest order per user* (phase 1 only): one query over all users, ten times: `DISTINCT ON` in
    Postgres, `ROW_NUMBER() OVER (PARTITION BY …)` in H2 and MySQL, which have no `DISTINCT ON`,
    `$sort` + `$group` with `$first` in MongoDB;
@@ -165,7 +165,7 @@ One thread:
 | search: lookup(user, type) | 50 | 0.01 | 3,439 | 0.237 | 0.324 | 2.990 | 2.990 |
 | search: orders of a user | 50 | 0.05 | 959 | 0.927 | 1.396 | 4.730 | 4.730 |
 | search: active orders of a user | 50 | 0.02 | 2,200 | 0.415 | 0.691 | 1.816 | 1.816 |
-| search: orders of a DDA account | 50 | 0.05 | 925 | 0.898 | 1.263 | 8.225 | 8.225 |
+| search: orders of an account | 50 | 0.05 | 925 | 0.898 | 1.263 | 8.225 | 8.225 |
 | search: newest order per user | 10 | 0.05 | 206 | 4.445 | 7.365 | 7.365 | 7.365 |
 | delete | 500 | 0.05 | 9,992 | 0.093 | 0.138 | 0.170 | 1.021 |
 
@@ -179,7 +179,7 @@ In parallel, 8 threads:
 | search: lookup(user, type) | 1,000 | 0.07 | 14,077 | 0.143 | 1.280 | 8.298 | 9.195 |
 | search: orders of a user | 1,000 | 0.23 | 4,301 | 0.627 | 6.641 | 7.684 | 19.473 |
 | search: active orders of a user | 1,000 | 0.10 | 10,302 | 0.237 | 3.291 | 9.315 | 12.249 |
-| search: orders of a DDA account | 1,000 | 0.19 | 5,404 | 0.515 | 6.525 | 8.673 | 17.531 |
+| search: orders of an account | 1,000 | 0.19 | 5,404 | 0.515 | 6.525 | 8.673 | 17.531 |
 | delete | 10,000 | 0.21 | 47,062 | 0.056 | 0.083 | 3.117 | 17.255 |
 
 #### embedded-postgres
@@ -198,7 +198,7 @@ One thread:
 | search: lookup(user, type) | 50 | 0.02 | 2,867 | 0.263 | 0.583 | 2.719 | 2.719 |
 | search: orders of a user | 50 | 0.04 | 1,256 | 0.662 | 1.502 | 2.285 | 2.285 |
 | search: active orders of a user | 50 | 0.02 | 2,058 | 0.432 | 0.754 | 1.106 | 1.106 |
-| search: orders of a DDA account | 50 | 0.04 | 1,367 | 0.670 | 1.283 | 1.590 | 1.590 |
+| search: orders of an account | 50 | 0.04 | 1,367 | 0.670 | 1.283 | 1.590 | 1.590 |
 | search: newest order per user | 10 | 0.02 | 531 | 1.367 | 4.532 | 4.532 | 4.532 |
 | delete | 500 | 0.07 | 7,636 | 0.121 | 0.156 | 0.369 | 0.814 |
 
@@ -212,7 +212,7 @@ In parallel, 16 threads:
 | search: lookup(user, type) | 1,000 | 0.10 | 10,384 | 0.908 | 3.491 | 5.330 | 16.714 |
 | search: orders of a user | 1,000 | 2.84 | 353 | 41.700 | 54.810 | 62.301 | 87.391 |
 | search: active orders of a user | 1,000 | 0.37 | 2,738 | 3.298 | 12.116 | 16.429 | 22.427 |
-| search: orders of a DDA account | 1,000 | 2.81 | 356 | 42.172 | 60.224 | 73.020 | 103.226 |
+| search: orders of an account | 1,000 | 2.81 | 356 | 42.172 | 60.224 | 73.020 | 103.226 |
 | delete | 10,000 | 0.28 | 35,977 | 0.322 | 0.735 | 1.914 | 5.637 |
 
 #### embedded-dynamodb
@@ -230,7 +230,7 @@ One thread:
 | search: lookup(user, type) | 50 | 0.11 | 469 | 1.530 | 2.919 | 27.996 | 27.996 |
 | search: orders of a user | 50 | 0.08 | 611 | 1.468 | 2.742 | 4.176 | 4.176 |
 | search: active orders of a user | 50 | 0.07 | 677 | 1.176 | 3.359 | 5.063 | 5.063 |
-| search: orders of a DDA account | 50 | 0.10 | 508 | 1.434 | 6.552 | 12.321 | 12.321 |
+| search: orders of an account | 50 | 0.10 | 508 | 1.434 | 6.552 | 12.321 | 12.321 |
 | delete | 500 | 0.29 | 1,707 | 0.490 | 0.771 | 2.992 | 9.334 |
 
 In parallel, 8 threads:
@@ -243,7 +243,7 @@ In parallel, 8 threads:
 | search: lookup(user, type) | 1,000 | 0.45 | 2,227 | 3.441 | 4.712 | 7.372 | 10.042 |
 | search: orders of a user | 1,000 | 0.47 | 2,107 | 3.415 | 6.065 | 8.488 | 9.632 |
 | search: active orders of a user | 1,000 | 0.48 | 2,098 | 3.400 | 6.532 | 7.538 | 8.939 |
-| search: orders of a DDA account | 1,000 | 0.42 | 2,399 | 3.204 | 4.549 | 6.130 | 9.553 |
+| search: orders of an account | 1,000 | 0.42 | 2,399 | 3.204 | 4.549 | 6.130 | 9.553 |
 | delete | 10,000 | 2.59 | 3,863 | 2.008 | 2.639 | 2.842 | 5.651 |
 
 #### embedded-mongo
@@ -261,7 +261,7 @@ One thread:
 | search: lookup(user, type) | 50 | 0.03 | 1,731 | 0.500 | 0.837 | 2.259 | 2.259 |
 | search: orders of a user | 50 | 0.05 | 1,055 | 0.765 | 1.351 | 2.287 | 2.287 |
 | search: active orders of a user | 50 | 0.03 | 1,483 | 0.589 | 1.033 | 1.241 | 1.241 |
-| search: orders of a DDA account | 50 | 0.05 | 1,036 | 0.776 | 1.622 | 2.093 | 2.093 |
+| search: orders of an account | 50 | 0.05 | 1,036 | 0.776 | 1.622 | 2.093 | 2.093 |
 | search: newest order per user | 10 | 0.02 | 502 | 1.952 | 2.344 | 2.344 | 2.344 |
 | delete | 500 | 0.15 | 3,354 | 0.289 | 0.356 | 0.468 | 2.767 |
 
@@ -275,7 +275,7 @@ In parallel, 16 threads:
 | search: lookup(user, type) | 1,000 | 0.18 | 5,411 | 1.685 | 7.375 | 15.891 | 26.611 |
 | search: orders of a user | 1,000 | 0.29 | 3,406 | 3.962 | 9.147 | 13.092 | 19.939 |
 | search: active orders of a user | 1,000 | 0.15 | 6,732 | 1.881 | 4.957 | 12.058 | 16.408 |
-| search: orders of a DDA account | 1,000 | 0.23 | 4,442 | 2.666 | 8.134 | 11.048 | 16.615 |
+| search: orders of an account | 1,000 | 0.23 | 4,442 | 2.666 | 8.134 | 11.048 | 16.615 |
 | delete | 10,000 | 0.65 | 15,274 | 0.943 | 1.691 | 2.303 | 12.488 |
 
 #### docker-mysql
@@ -294,7 +294,7 @@ One thread:
 | search: lookup(user, type) | 50 | 0.03 | 1,755 | 0.550 | 0.753 | 0.968 | 0.968 |
 | search: orders of a user | 50 | 0.04 | 1,357 | 0.704 | 1.043 | 1.199 | 1.199 |
 | search: active orders of a user | 50 | 0.03 | 1,641 | 0.593 | 0.784 | 0.853 | 0.853 |
-| search: orders of a DDA account | 50 | 0.04 | 1,171 | 0.691 | 1.000 | 6.990 | 6.990 |
+| search: orders of an account | 50 | 0.04 | 1,171 | 0.691 | 1.000 | 6.990 | 6.990 |
 | search: newest order per user | 10 | 0.02 | 577 | 1.699 | 1.948 | 1.948 | 1.948 |
 | delete | 500 | 0.52 | 965 | 0.950 | 1.328 | 2.359 | 11.568 |
 
@@ -308,7 +308,7 @@ In parallel, 16 threads:
 | search: lookup(user, type) | 1,000 | 0.17 | 5,766 | 2.301 | 4.826 | 7.102 | 17.637 |
 | search: orders of a user | 1,000 | 0.24 | 4,121 | 3.062 | 7.137 | 18.924 | 24.152 |
 | search: active orders of a user | 1,000 | 0.19 | 5,331 | 2.633 | 5.099 | 6.663 | 11.374 |
-| search: orders of a DDA account | 1,000 | 0.25 | 3,969 | 3.475 | 7.004 | 9.229 | 12.689 |
+| search: orders of an account | 1,000 | 0.25 | 3,969 | 3.475 | 7.004 | 9.229 | 12.689 |
 | delete | 10,000 | 2.25 | 4,446 | 3.314 | 5.695 | 7.475 | 19.378 |
 
 ### Cloud databases
@@ -329,7 +329,7 @@ One thread:
 | search: lookup(user, type) | 50 | 3.61 | 14 | 71.976 | 74.293 | 75.274 | 75.274 |
 | search: orders of a user | 50 | 3.61 | 14 | 72.218 | 72.638 | 73.113 | 73.113 |
 | search: active orders of a user | 50 | 3.61 | 14 | 72.087 | 72.300 | 72.574 | 72.574 |
-| search: orders of a DDA account | 50 | 3.61 | 14 | 72.179 | 72.482 | 72.764 | 72.764 |
+| search: orders of an account | 50 | 3.61 | 14 | 72.179 | 72.482 | 72.764 | 72.764 |
 | search: newest order per user | 10 | 0.73 | 14 | 73.094 | 73.193 | 73.193 | 73.193 |
 | delete | 500 | 36.72 | 14 | 73.250 | 74.169 | 78.755 | 84.768 |
 
@@ -343,7 +343,7 @@ In parallel, 64 threads:
 | search: lookup(user, type) | 1,000 | 1.27 | 790 | 66.114 | 104.009 | 152.005 | 157.731 |
 | search: orders of a user | 1,000 | 1.18 | 846 | 66.217 | 73.971 | 83.579 | 87.105 |
 | search: active orders of a user | 1,000 | 1.13 | 882 | 66.044 | 71.998 | 76.468 | 88.874 |
-| search: orders of a DDA account | 1,000 | 1.13 | 887 | 66.236 | 72.140 | 75.767 | 83.751 |
+| search: orders of an account | 1,000 | 1.13 | 887 | 66.236 | 72.140 | 75.767 | 83.751 |
 | delete | 10,000 | 12.10 | 827 | 69.448 | 90.375 | 110.686 | 161.704 |
 
 #### aurora-mysql
@@ -362,7 +362,7 @@ One thread:
 | search: lookup(user, type) | 50 | 3.64 | 14 | 72.687 | 72.851 | 73.983 | 73.983 |
 | search: orders of a user | 50 | 3.66 | 14 | 72.882 | 73.067 | 85.779 | 85.779 |
 | search: active orders of a user | 50 | 3.65 | 14 | 72.781 | 73.073 | 78.980 | 78.980 |
-| search: orders of a DDA account | 50 | 3.65 | 14 | 72.822 | 73.041 | 77.816 | 77.816 |
+| search: orders of an account | 50 | 3.65 | 14 | 72.822 | 73.041 | 77.816 | 77.816 |
 | search: newest order per user | 10 | 0.74 | 14 | 73.581 | 73.769 | 73.769 | 73.769 |
 | delete | 500 | 41.73 | 12 | 84.735 | 86.140 | 98.161 | 106.030 |
 
@@ -376,7 +376,7 @@ In parallel, 50 threads:
 | search: lookup(user, type) | 1,000 | 1.45 | 690 | 64.921 | 71.203 | 123.669 | 124.298 |
 | search: orders of a user | 1,000 | 1.45 | 688 | 64.974 | 70.966 | 72.582 | 73.236 |
 | search: active orders of a user | 1,000 | 1.47 | 682 | 64.948 | 72.359 | 85.419 | 99.114 |
-| search: orders of a DDA account | 1,000 | 1.46 | 685 | 65.160 | 71.216 | 72.665 | 79.612 |
+| search: orders of an account | 1,000 | 1.46 | 685 | 65.160 | 71.216 | 72.665 | 79.612 |
 | delete | 10,000 | 15.95 | 627 | 77.250 | 84.785 | 102.056 | 437.575 |
 
 #### dynamodb
@@ -394,7 +394,7 @@ One thread:
 | search: lookup(user, type) | 50 | 3.99 | 13 | 73.544 | 74.741 | 385.467 | 385.467 |
 | search: orders of a user | 50 | 3.69 | 14 | 73.352 | 74.522 | 93.641 | 93.641 |
 | search: active orders of a user | 50 | 3.65 | 14 | 72.698 | 74.190 | 82.003 | 82.003 |
-| search: orders of a DDA account | 50 | 3.70 | 14 | 73.399 | 75.256 | 90.374 | 90.374 |
+| search: orders of an account | 50 | 3.70 | 14 | 73.399 | 75.256 | 90.374 | 90.374 |
 | delete | 500 | 36.72 | 14 | 73.399 | 74.068 | 75.330 | 94.599 |
 
 In parallel, 100 threads:
@@ -407,7 +407,7 @@ In parallel, 100 threads:
 | search: lookup(user, type) | 1,000 | 1.48 | 678 | 73.757 | 134.505 | 151.551 | 705.855 |
 | search: orders of a user | 1,000 | 0.83 | 1,207 | 73.017 | 93.849 | 105.104 | 114.741 |
 | search: active orders of a user | 1,000 | 1.01 | 986 | 70.027 | 75.615 | 81.650 | 370.922 |
-| search: orders of a DDA account | 1,000 | 0.79 | 1,272 | 71.718 | 86.280 | 97.952 | 116.526 |
+| search: orders of an account | 1,000 | 0.79 | 1,272 | 71.718 | 86.280 | 97.952 | 116.526 |
 | delete | 10,000 | 7.39 | 1,352 | 69.976 | 75.426 | 80.929 | 374.056 |
 
 #### s3

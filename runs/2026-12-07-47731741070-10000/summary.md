@@ -15,7 +15,7 @@ Lower is better. The largest table of each target, K = 1. *local*: on the runner
 | search: lookup(user, type) | 0.036 | 0.062 | 0.313 | 0.129 | 0.214 | 24.119 | 25.398 | 42.226 | — | — |
 | search: orders of a user | 0.118 | 0.151 | 0.314 | 0.346 | 0.318 | 24.175 | 25.350 | 42.225 | — | — |
 | search: active orders of a user | 0.117 | 0.177 | 0.439 | 0.327 | 0.332 | 24.240 | 25.473 | 42.387 | — | — |
-| search: orders of a DDA account | 0.114 | 0.167 | 0.315 | 0.282 | 0.261 | 24.433 | 25.409 | 42.288 | — | — |
+| search: orders of an account | 0.114 | 0.167 | 0.315 | 0.282 | 0.261 | 24.433 | 25.409 | 42.288 | — | — |
 | search: newest order per user | 11.512 | 7.104 | — | 14.064 | 16.729 | 51.935 | 46.668 | — | — | — |
 | delete | 0.017 | 0.030 | 0.155 | 0.083 | 0.605 | 27.310 | 35.409 | 43.160 | 57.667 | 27.262 |
 
@@ -33,7 +33,7 @@ p50 of the operation minus p50 of *ping* of the same cell: the round trip taken 
 | search: lookup(user, type) | +0.0 | +0.0 | +0.2 | +0.1 | +0.1 | +0.1 | +0.6 | +0.9 | — | — |
 | search: orders of a user | +0.1 | +0.1 | +0.2 | +0.3 | +0.2 | +0.2 | +0.5 | +0.9 | — | — |
 | search: active orders of a user | +0.1 | +0.1 | +0.4 | +0.3 | +0.3 | +0.2 | +0.7 | +1.0 | — | — |
-| search: orders of a DDA account | +0.1 | +0.1 | +0.2 | +0.3 | +0.2 | +0.4 | +0.6 | +0.9 | — | — |
+| search: orders of an account | +0.1 | +0.1 | +0.2 | +0.3 | +0.2 | +0.4 | +0.6 | +0.9 | — | — |
 | search: newest order per user | +11.5 | +7.1 | — | +14.0 | +16.7 | +27.9 | +21.8 | — | — | — |
 | delete | +0.0 | +0.0 | +0.1 | +0.1 | +0.5 | +3.3 | +10.6 | +1.8 | +15.1 | +1.8 |
 
@@ -50,7 +50,7 @@ Higher is better. The largest table of each target; *ops/s @K (S×)*: the best c
 | search: lookup(user, type) | 82,553 @16 (4×) | 47,401 @8 (4×) | 5,624 @32 (2×) | 10,917 @32 (1×) | 13,765 @32 (3×) | 2,884 @128 (71×) | 1,653 @64 (42×) | 5,862 @256 (250×) | — | — |
 | search: orders of a user | 22,694 @8 (3×) | 19,958 @8 (3×) | 5,951 @8 (2×) | 7,474 @16 (2×) | 10,857 @16 (4×) | 3,026 @128 (75×) | 1,765 @64 (45×) | 5,961 @256 (254×) | — | — |
 | search: active orders of a user | 21,694 @16 (3×) | 15,893 @8 (3×) | 5,730 @32 (2×) | 8,332 @32 (3×) | 9,766 @32 (3×) | 3,164 @128 (78×) | 1,761 @64 (46×) | 6,101 @256 (261×) | — | — |
-| search: orders of a DDA account | 28,881 @32 (5×) | 16,779 @32 (3×) | 5,760 @16 (2×) | 9,451 @32 (3×) | 11,715 @32 (3×) | 2,932 @128 (72×) | 1,763 @64 (45×) | 5,121 @256 (218×) | — | — |
+| search: orders of an account | 28,881 @32 (5×) | 16,779 @32 (3×) | 5,760 @16 (2×) | 9,451 @32 (3×) | 11,715 @32 (3×) | 2,932 @128 (72×) | 1,763 @64 (45×) | 5,121 @256 (218×) | — | — |
 | search: newest order per user | 244 @32 (3×) | 309 @8 (2×) | — | 158 @4 (3×) | 130 @16 (2×) | 32 @128 (2×) | 44 @16 (2×) | — | — | — |
 | delete | 130,588 @32 (4×) | 80,025 @4 (3×) | 9,240 @32 (1×) | 36,615 @8 (4×) | 7,590 @32 (5×) | 2,379 @128 (66×) | 1,361 @64 (47×) | 6,208 @256 (269×) | 4,114 @256 (240×) | 6,228 @256 (171×) |
 
@@ -69,7 +69,7 @@ The largest table. A row that stops growing has met its limit: the database, the
 | search: lookup(user, type) | 21,183 | 37,060 (1.7×) | 47,915 (2.3×) | 52,831 (2.5×) | 82,553 (3.9×) | 69,237 (3.3×) |
 | search: orders of a user | 8,229 | 14,656 (1.8×) | 10,648 (1.3×) | 22,694 (2.8×) | 18,531 (2.3×) | 15,062 (1.8×) |
 | search: active orders of a user | 8,178 | 15,720 (1.9×) | 10,258 (1.3×) | 21,267 (2.6×) | 21,694 (2.7×) | 18,101 (2.2×) |
-| search: orders of a DDA account | 5,722 | 11,714 (2.0×) | 11,494 (2.0×) | 18,110 (3.2×) | 21,165 (3.7×) | 28,881 (5.0×) |
+| search: orders of an account | 5,722 | 11,714 (2.0×) | 11,494 (2.0×) | 18,110 (3.2×) | 21,165 (3.7×) | 28,881 (5.0×) |
 | search: newest order per user | 85 | 138 (1.6×) | 160 (1.9×) | 244 (2.9×) | 156 (1.8×) | 244 (2.9×) |
 | delete | 36,802 | 54,765 (1.5×) | 39,479 (1.1×) | 15,998 (0.4×) | 114,192 (3.1×) | 130,588 (3.5×) |
 
@@ -84,7 +84,7 @@ The largest table. A row that stops growing has met its limit: the database, the
 | search: lookup(user, type) | 12,408 | 25,452 (2.1×) | 21,488 (1.7×) | 47,401 (3.8×) | 26,282 (2.1×) | 43,452 (3.5×) |
 | search: orders of a user | 6,404 | 10,226 (1.6×) | 11,056 (1.7×) | 19,958 (3.1×) | 9,120 (1.4×) | 19,521 (3.0×) |
 | search: active orders of a user | 5,281 | 9,091 (1.7×) | 5,794 (1.1×) | 15,893 (3.0×) | 14,958 (2.8×) | 15,892 (3.0×) |
-| search: orders of a DDA account | 5,510 | 8,730 (1.6×) | 8,910 (1.6×) | 16,623 (3.0×) | 15,352 (2.8×) | 16,779 (3.0×) |
+| search: orders of an account | 5,510 | 8,730 (1.6×) | 8,910 (1.6×) | 16,623 (3.0×) | 15,352 (2.8×) | 16,779 (3.0×) |
 | search: newest order per user | 130 | 169 (1.3×) | 302 (2.3×) | 309 (2.4×) | 238 (1.8×) | 297 (2.3×) |
 | delete | 28,831 | 41,339 (1.4×) | 80,025 (2.8×) | 59,814 (2.1×) | 38,428 (1.3×) | 73,015 (2.5×) |
 
@@ -99,7 +99,7 @@ The largest table. A row that stops growing has met its limit: the database, the
 | search: lookup(user, type) | 3,098 | 4,691 (1.5×) | 5,372 (1.7×) | 5,351 (1.7×) | 5,226 (1.7×) | 5,624 (1.8×) |
 | search: orders of a user | 3,004 | 4,784 (1.6×) | 5,419 (1.8×) | 5,951 (2.0×) | 4,867 (1.6×) | 5,752 (1.9×) |
 | search: active orders of a user | 2,358 | 4,625 (2.0×) | 4,371 (1.9×) | 5,552 (2.4×) | 5,565 (2.4×) | 5,730 (2.4×) |
-| search: orders of a DDA account | 2,988 | 4,850 (1.6×) | 4,783 (1.6×) | 5,382 (1.8×) | 5,760 (1.9×) | 4,858 (1.6×) |
+| search: orders of an account | 2,988 | 4,850 (1.6×) | 4,783 (1.6×) | 5,382 (1.8×) | 5,760 (1.9×) | 4,858 (1.6×) |
 | delete | 6,283 | 8,670 (1.4×) | 7,005 (1.1×) | 8,792 (1.4×) | 8,399 (1.3×) | 9,240 (1.5×) |
 
 #### embedded-mongo — 10,000 orders
@@ -113,7 +113,7 @@ The largest table. A row that stops growing has met its limit: the database, the
 | search: lookup(user, type) | 7,353 | 9,273 (1.3×) | 6,970 (0.9×) | 10,751 (1.5×) | 9,265 (1.3×) | 10,917 (1.5×) |
 | search: orders of a user | 3,025 | 4,666 (1.5×) | 4,460 (1.5×) | 6,344 (2.1×) | 7,474 (2.5×) | 6,842 (2.3×) |
 | search: active orders of a user | 2,685 | 4,381 (1.6×) | 4,146 (1.5×) | 7,951 (3.0×) | 7,365 (2.7×) | 8,332 (3.1×) |
-| search: orders of a DDA account | 3,321 | 3,882 (1.2×) | 3,937 (1.2×) | 8,139 (2.5×) | 6,317 (1.9×) | 9,451 (2.8×) |
+| search: orders of an account | 3,321 | 3,882 (1.2×) | 3,937 (1.2×) | 8,139 (2.5×) | 6,317 (1.9×) | 9,451 (2.8×) |
 | search: newest order per user | 62 | 97 (1.6×) | 158 (2.6×) | 145 (2.4×) | 119 (1.9×) | 141 (2.3×) |
 | delete | 10,360 | 18,624 (1.8×) | 28,947 (2.8×) | 36,615 (3.5×) | 32,341 (3.1×) | 25,265 (2.4×) |
 
@@ -128,7 +128,7 @@ The largest table. A row that stops growing has met its limit: the database, the
 | search: lookup(user, type) | 4,480 | 7,721 (1.7×) | 11,182 (2.5×) | 10,831 (2.4×) | 13,146 (2.9×) | 13,765 (3.1×) |
 | search: orders of a user | 2,867 | 5,247 (1.8×) | 8,694 (3.0×) | 8,847 (3.1×) | 10,857 (3.8×) | 10,783 (3.8×) |
 | search: active orders of a user | 2,908 | 6,008 (2.1×) | 8,299 (2.9×) | 8,533 (2.9×) | 9,233 (3.2×) | 9,766 (3.4×) |
-| search: orders of a DDA account | 3,781 | 5,966 (1.6×) | 8,921 (2.4×) | 9,643 (2.6×) | 9,738 (2.6×) | 11,715 (3.1×) |
+| search: orders of an account | 3,781 | 5,966 (1.6×) | 8,921 (2.4×) | 9,643 (2.6×) | 9,738 (2.6×) | 11,715 (3.1×) |
 | search: newest order per user | 57 | 113 (2.0×) | 114 (2.0×) | 123 (2.1×) | 130 (2.3×) | 126 (2.2×) |
 | delete | 1,587 | 2,672 (1.7×) | 1,613 (1.0×) | 3,445 (2.2×) | 6,302 (4.0×) | 7,590 (4.8×) |
 
@@ -143,7 +143,7 @@ The largest table. A row that stops growing has met its limit: the database, the
 | search: lookup(user, type) | 41 | 73 (1.8×) | 118 (2.9×) | 193 (4.7×) | 388 (9.5×) | 834 (20.5×) | 1,538 (37.8×) | 2,884 (71.0×) |
 | search: orders of a user | 40 | 71 (1.8×) | 128 (3.2×) | 204 (5.1×) | 383 (9.5×) | 768 (19.1×) | 1,533 (38.2×) | 3,026 (75.4×) |
 | search: active orders of a user | 41 | 69 (1.7×) | 114 (2.8×) | 192 (4.7×) | 384 (9.4×) | 766 (18.8×) | 1,525 (37.5×) | 3,164 (77.8×) |
-| search: orders of a DDA account | 40 | 68 (1.7×) | 116 (2.9×) | 189 (4.7×) | 551 (13.6×) | 888 (21.9×) | 1,370 (33.8×) | 2,932 (72.4×) |
+| search: orders of an account | 40 | 68 (1.7×) | 116 (2.9×) | 189 (4.7×) | 551 (13.6×) | 888 (21.9×) | 1,370 (33.8×) | 2,932 (72.4×) |
 | search: newest order per user | 17 | 25 (1.5×) | 28 (1.6×) | 29 (1.7×) | 25 (1.5×) | 26 (1.5×) | 32 (1.9×) | 32 (1.9×) |
 | delete | 36 | 67 (1.9×) | 111 (3.1×) | 267 (7.5×) | 432 (12.0×) | 722 (20.1×) | 1,262 (35.2×) | 2,379 (66.3×) |
 
@@ -158,7 +158,7 @@ The largest table. A row that stops growing has met its limit: the database, the
 | search: lookup(user, type) | 39 | 71 (1.8×) | 118 (3.0×) | 242 (6.2×) | 490 (12.6×) | 841 (21.6×) | 1,653 (42.4×) |
 | search: orders of a user | 39 | 70 (1.8×) | 111 (2.8×) | 221 (5.7×) | 442 (11.3×) | 887 (22.7×) | 1,765 (45.2×) |
 | search: active orders of a user | 39 | 64 (1.7×) | 109 (2.8×) | 164 (4.3×) | 418 (10.8×) | 733 (19.0×) | 1,761 (45.7×) |
-| search: orders of a DDA account | 39 | 64 (1.6×) | 110 (2.8×) | 195 (5.0×) | 534 (13.7×) | 882 (22.6×) | 1,763 (45.3×) |
+| search: orders of an account | 39 | 64 (1.6×) | 110 (2.8×) | 195 (5.0×) | 534 (13.7×) | 882 (22.6×) | 1,763 (45.3×) |
 | search: newest order per user | 19 | 26 (1.3×) | 41 (2.1×) | 38 (2.0×) | 44 (2.3×) | 35 (1.8×) | 28 (1.5×) |
 | delete | 29 | 54 (1.9×) | 110 (3.8×) | 219 (7.6×) | 370 (12.8×) | 733 (25.5×) | 1,361 (47.3×) |
 
@@ -173,7 +173,7 @@ The largest table. A row that stops growing has met its limit: the database, the
 | search: lookup(user, type) | 23 | 49 (2.1×) | 103 (4.4×) | 200 (8.5×) | 419 (17.9×) | 841 (35.9×) | 1,681 (71.8×) | 3,341 (142.6×) | 5,862 (250.3×) |
 | search: orders of a user | 23 | 49 (2.1×) | 95 (4.0×) | 193 (8.2×) | 422 (18.0×) | 799 (34.0×) | 1,635 (69.6×) | 3,349 (142.7×) | 5,961 (254.0×) |
 | search: active orders of a user | 23 | 51 (2.2×) | 101 (4.3×) | 202 (8.6×) | 419 (17.9×) | 834 (35.6×) | 1,608 (68.7×) | 3,279 (140.1×) | 6,101 (260.5×) |
-| search: orders of a DDA account | 23 | 51 (2.2×) | 95 (4.0×) | 210 (9.0×) | 420 (17.9×) | 795 (33.9×) | 1,702 (72.6×) | 3,226 (137.6×) | 5,121 (218.4×) |
+| search: orders of an account | 23 | 51 (2.2×) | 95 (4.0×) | 210 (9.0×) | 420 (17.9×) | 795 (33.9×) | 1,702 (72.6×) | 3,226 (137.6×) | 5,121 (218.4×) |
 | delete | 23 | 47 (2.0×) | 92 (4.0×) | 186 (8.0×) | 399 (17.3×) | 745 (32.3×) | 1,501 (65.0×) | 3,098 (134.1×) | 6,208 (268.7×) |
 
 #### s3 — 10,000 orders
@@ -227,7 +227,7 @@ of threads K, each operation as one step of K threads that start together:
 3. *update (version check)*: the orders that this cell created, with optimistic locking
    (the stored version must match);
 4. random users of the table (not on S3): *lookup(user, type)* (the newest order of a type
-   that is not cancelled), *orders of a user*, *active orders of a user*, *orders of a DDA account*;
+   that is not cancelled), *orders of a user*, *active orders of a user*, *orders of an account*;
 5. *newest order per user*: one query over all users of the table, ten times per cell:
    `DISTINCT ON` in Postgres, `ROW_NUMBER() OVER (PARTITION BY …)` in H2 and MySQL,
    `$sort` + `$group` with `$first` in MongoDB;
@@ -323,7 +323,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 7,893 | 14,508 (1.8×) | 20,860 (2.6×) | 20,281 (2.6×) | 38,445 (4.9×) | 41,426 (5.2×) |
 | search: orders of a user | 3,412 | 8,467 (2.5×) | 8,695 (2.5×) | 9,517 (2.8×) | 12,286 (3.6×) | 19,523 (5.7×) |
 | search: active orders of a user | 4,767 | 7,786 (1.6×) | 7,342 (1.5×) | 12,362 (2.6×) | 11,172 (2.3×) | 17,149 (3.6×) |
-| search: orders of a DDA account | 5,308 | 8,878 (1.7×) | 7,579 (1.4×) | 10,799 (2.0×) | 15,035 (2.8×) | 12,738 (2.4×) |
+| search: orders of an account | 5,308 | 8,878 (1.7×) | 7,579 (1.4×) | 10,799 (2.0×) | 15,035 (2.8×) | 12,738 (2.4×) |
 | search: newest order per user | 317 | 617 (1.9×) | 625 (2.0×) | 1,313 (4.1×) | 1,005 (3.2×) | 1,226 (3.9×) |
 | delete | 14,320 | 39,921 (2.8×) | 41,275 (2.9×) | 34,912 (2.4×) | 37,667 (2.6×) | 58,476 (4.1×) |
 
@@ -338,7 +338,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.1 / 0.2 | 0.1 / 0.9 | 0.0 / 0.4 | 0.0 / 1.2 | 0.0 / 2.1 | 0.0 / 0.2 |
 | search: orders of a user | 0.3 / 0.5 | 0.2 / 0.5 | 0.2 / 4.2 | 0.2 / 6.2 | 0.1 / 9.0 | 0.1 / 6.2 |
 | search: active orders of a user | 0.2 / 0.3 | 0.2 / 1.2 | 0.2 / 5.3 | 0.2 / 5.5 | 0.1 / 6.2 | 0.1 / 19.6 |
-| search: orders of a DDA account | 0.2 / 0.3 | 0.2 / 0.4 | 0.2 / 4.3 | 0.2 / 5.2 | 0.1 / 5.5 | 0.1 / 13.1 |
+| search: orders of an account | 0.2 / 0.3 | 0.2 / 0.4 | 0.2 / 4.3 | 0.2 / 5.2 | 0.1 / 5.5 | 0.1 / 13.1 |
 | search: newest order per user | 2.7 / 6.7 | 2.4 / 4.0 | 1.9 / 10.5 | 1.8 / 8.1 | 1.9 / 9.5 | 4.7 / 10.7 |
 | delete | 0.0 / 0.4 | 0.0 / 0.1 | 0.0 / 0.1 | 0.0 / 2.7 | 0.0 / 0.1 | 0.0 / 0.1 |
 
@@ -353,7 +353,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 21,183 | 37,060 (1.7×) | 47,915 (2.3×) | 52,831 (2.5×) | 82,553 (3.9×) | 69,237 (3.3×) |
 | search: orders of a user | 8,229 | 14,656 (1.8×) | 10,648 (1.3×) | 22,694 (2.8×) | 18,531 (2.3×) | 15,062 (1.8×) |
 | search: active orders of a user | 8,178 | 15,720 (1.9×) | 10,258 (1.3×) | 21,267 (2.6×) | 21,694 (2.7×) | 18,101 (2.2×) |
-| search: orders of a DDA account | 5,722 | 11,714 (2.0×) | 11,494 (2.0×) | 18,110 (3.2×) | 21,165 (3.7×) | 28,881 (5.0×) |
+| search: orders of an account | 5,722 | 11,714 (2.0×) | 11,494 (2.0×) | 18,110 (3.2×) | 21,165 (3.7×) | 28,881 (5.0×) |
 | search: newest order per user | 85 | 138 (1.6×) | 160 (1.9×) | 244 (2.9×) | 156 (1.8×) | 244 (2.9×) |
 | delete | 36,802 | 54,765 (1.5×) | 39,479 (1.1×) | 15,998 (0.4×) | 114,192 (3.1×) | 130,588 (3.5×) |
 
@@ -368,7 +368,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.0 / 0.1 | 0.0 / 0.4 | 0.0 / 0.3 | 0.0 / 0.3 | 0.0 / 0.1 | 0.0 / 0.2 |
 | search: orders of a user | 0.1 / 0.1 | 0.1 / 0.2 | 0.1 / 1.2 | 0.1 / 0.5 | 0.1 / 5.9 | 0.1 / 8.3 |
 | search: active orders of a user | 0.1 / 0.2 | 0.1 / 0.5 | 0.1 / 2.2 | 0.1 / 2.0 | 0.1 / 3.2 | 0.1 / 11.4 |
-| search: orders of a DDA account | 0.1 / 0.6 | 0.1 / 0.2 | 0.1 / 0.2 | 0.1 / 2.1 | 0.1 / 3.1 | 0.1 / 5.8 |
+| search: orders of an account | 0.1 / 0.6 | 0.1 / 0.2 | 0.1 / 0.2 | 0.1 / 2.1 | 0.1 / 3.1 | 0.1 / 5.8 |
 | search: newest order per user | 11.5 / 14.9 | 13.2 / 18.8 | 17.8 / 28.8 | 23.6 / 38.0 | 63.5 / 85.3 | 73.7 / 91.3 |
 | delete | 0.0 / 0.1 | 0.0 / 0.2 | 0.0 / 0.3 | 0.0 / 7.2 | 0.0 / 0.1 | 0.0 / 1.0 |
 
@@ -390,7 +390,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 10,174 | 12,072 (1.2×) | 16,479 (1.6×) | 13,895 (1.4×) | 22,524 (2.2×) | 29,111 (2.9×) |
 | search: orders of a user | 1,460 | 2,692 (1.8×) | 2,902 (2.0×) | 3,633 (2.5×) | 4,639 (3.2×) | 4,403 (3.0×) |
 | search: active orders of a user | 1,608 | 2,376 (1.5×) | 3,117 (1.9×) | 3,044 (1.9×) | 4,356 (2.7×) | 4,794 (3.0×) |
-| search: orders of a DDA account | 4,529 | 8,608 (1.9×) | 7,282 (1.6×) | 9,418 (2.1×) | 8,336 (1.8×) | 14,349 (3.2×) |
+| search: orders of an account | 4,529 | 8,608 (1.9×) | 7,282 (1.6×) | 9,418 (2.1×) | 8,336 (1.8×) | 14,349 (3.2×) |
 | search: newest order per user | 628 | 1,248 (2.0×) | 1,190 (1.9×) | 1,489 (2.4×) | 1,244 (2.0×) | 1,676 (2.7×) |
 | delete | 15,315 | 25,162 (1.6×) | 29,903 (2.0×) | 33,719 (2.2×) | 51,120 (3.3×) | 60,456 (3.9×) |
 
@@ -405,7 +405,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.1 / 0.2 | 0.1 / 0.6 | 0.2 / 0.5 | 0.3 / 4.8 | 0.2 / 2.5 | 0.3 / 3.1 |
 | search: orders of a user | 0.6 / 1.6 | 0.7 / 1.4 | 1.2 / 2.6 | 1.3 / 6.4 | 2.6 / 9.4 | 4.4 / 20.3 |
 | search: active orders of a user | 0.6 / 0.9 | 0.6 / 4.9 | 1.1 / 3.2 | 2.0 / 5.9 | 2.7 / 8.4 | 5.2 / 19.6 |
-| search: orders of a DDA account | 0.2 / 0.4 | 0.2 / 0.4 | 0.5 / 1.1 | 0.6 / 3.3 | 1.0 / 12.0 | 1.0 / 7.0 |
+| search: orders of an account | 0.2 / 0.4 | 0.2 / 0.4 | 0.5 / 1.1 | 0.6 / 3.3 | 1.0 / 12.0 | 1.0 / 7.0 |
 | search: newest order per user | 1.2 / 3.3 | 1.2 / 3.3 | 1.7 / 3.8 | 1.6 / 6.0 | 2.7 / 10.4 | 3.1 / 9.5 |
 | delete | 0.0 / 0.5 | 0.0 / 0.3 | 0.0 / 1.0 | 0.1 / 2.1 | 0.1 / 1.0 | 0.2 / 1.7 |
 
@@ -420,7 +420,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 12,408 | 25,452 (2.1×) | 21,488 (1.7×) | 47,401 (3.8×) | 26,282 (2.1×) | 43,452 (3.5×) |
 | search: orders of a user | 6,404 | 10,226 (1.6×) | 11,056 (1.7×) | 19,958 (3.1×) | 9,120 (1.4×) | 19,521 (3.0×) |
 | search: active orders of a user | 5,281 | 9,091 (1.7×) | 5,794 (1.1×) | 15,893 (3.0×) | 14,958 (2.8×) | 15,892 (3.0×) |
-| search: orders of a DDA account | 5,510 | 8,730 (1.6×) | 8,910 (1.6×) | 16,623 (3.0×) | 15,352 (2.8×) | 16,779 (3.0×) |
+| search: orders of an account | 5,510 | 8,730 (1.6×) | 8,910 (1.6×) | 16,623 (3.0×) | 15,352 (2.8×) | 16,779 (3.0×) |
 | search: newest order per user | 130 | 169 (1.3×) | 302 (2.3×) | 309 (2.4×) | 238 (1.8×) | 297 (2.3×) |
 | delete | 28,831 | 41,339 (1.4×) | 80,025 (2.8×) | 59,814 (2.1×) | 38,428 (1.3×) | 73,015 (2.5×) |
 
@@ -435,7 +435,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.1 / 0.1 | 0.1 / 0.6 | 0.1 / 0.6 | 0.1 / 0.9 | 0.2 / 2.4 | 0.3 / 3.2 |
 | search: orders of a user | 0.2 / 0.3 | 0.2 / 0.4 | 0.2 / 0.6 | 0.2 / 1.1 | 1.0 / 11.0 | 1.0 / 4.0 |
 | search: active orders of a user | 0.2 / 0.3 | 0.2 / 0.7 | 0.4 / 4.4 | 0.3 / 2.6 | 0.5 / 3.2 | 0.7 / 10.9 |
-| search: orders of a DDA account | 0.2 / 0.2 | 0.2 / 1.3 | 0.3 / 1.1 | 0.2 / 1.5 | 0.6 / 3.0 | 0.9 / 5.1 |
+| search: orders of an account | 0.2 / 0.2 | 0.2 / 1.3 | 0.3 / 1.1 | 0.2 / 1.5 | 0.6 / 3.0 | 0.9 / 5.1 |
 | search: newest order per user | 7.1 / 10.3 | 11.9 / 16.1 | 11.0 / 18.7 | 21.6 / 35.0 | 40.4 / 47.2 | 58.5 / 73.8 |
 | delete | 0.0 / 0.1 | 0.0 / 0.6 | 0.0 / 0.3 | 0.1 / 0.4 | 0.2 / 2.0 | 0.1 / 2.9 |
 
@@ -456,7 +456,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 2,401 | 2,490 (1.0×) | 2,647 (1.1×) | 3,986 (1.7×) | 4,310 (1.8×) | 5,343 (2.2×) |
 | search: orders of a user | 1,658 | 2,000 (1.2×) | 1,519 (0.9×) | 3,059 (1.8×) | 4,487 (2.7×) | 5,332 (3.2×) |
 | search: active orders of a user | 1,351 | 2,174 (1.6×) | 2,543 (1.9×) | 3,564 (2.6×) | 3,192 (2.4×) | 4,797 (3.6×) |
-| search: orders of a DDA account | 2,253 | 2,337 (1.0×) | 3,244 (1.4×) | 3,228 (1.4×) | 3,585 (1.6×) | 5,727 (2.5×) |
+| search: orders of an account | 2,253 | 2,337 (1.0×) | 3,244 (1.4×) | 3,228 (1.4×) | 3,585 (1.6×) | 5,727 (2.5×) |
 | delete | 4,461 | 4,737 (1.1×) | 4,263 (1.0×) | 5,434 (1.2×) | 7,232 (1.6×) | 8,417 (1.9×) |
 
 1,000 orders, latency p50 / p99, ms:
@@ -470,7 +470,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.4 / 0.9 | 0.8 / 1.1 | 1.3 / 5.3 | 1.8 / 3.6 | 3.5 / 6.4 | 5.6 / 9.4 |
 | search: orders of a user | 0.4 / 1.4 | 0.8 / 7.6 | 2.5 / 4.4 | 2.0 / 9.1 | 3.1 / 8.2 | 5.5 / 9.2 |
 | search: active orders of a user | 0.8 / 0.9 | 0.8 / 1.7 | 1.2 / 3.3 | 2.0 / 4.8 | 3.6 / 21.4 | 6.1 / 14.2 |
-| search: orders of a DDA account | 0.4 / 1.2 | 0.7 / 5.1 | 1.2 / 2.0 | 2.2 / 4.2 | 4.3 / 6.9 | 5.3 / 7.9 |
+| search: orders of an account | 0.4 / 1.2 | 0.7 / 5.1 | 1.2 / 2.0 | 2.2 / 4.2 | 4.3 / 6.9 | 5.3 / 7.9 |
 | delete | 0.2 / 0.4 | 0.4 / 0.7 | 0.6 / 5.3 | 1.4 / 3.6 | 1.8 / 4.0 | 3.4 / 5.3 |
 
 10,000 orders, operations per second (speedup):
@@ -484,7 +484,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 3,098 | 4,691 (1.5×) | 5,372 (1.7×) | 5,351 (1.7×) | 5,226 (1.7×) | 5,624 (1.8×) |
 | search: orders of a user | 3,004 | 4,784 (1.6×) | 5,419 (1.8×) | 5,951 (2.0×) | 4,867 (1.6×) | 5,752 (1.9×) |
 | search: active orders of a user | 2,358 | 4,625 (2.0×) | 4,371 (1.9×) | 5,552 (2.4×) | 5,565 (2.4×) | 5,730 (2.4×) |
-| search: orders of a DDA account | 2,988 | 4,850 (1.6×) | 4,783 (1.6×) | 5,382 (1.8×) | 5,760 (1.9×) | 4,858 (1.6×) |
+| search: orders of an account | 2,988 | 4,850 (1.6×) | 4,783 (1.6×) | 5,382 (1.8×) | 5,760 (1.9×) | 4,858 (1.6×) |
 | delete | 6,283 | 8,670 (1.4×) | 7,005 (1.1×) | 8,792 (1.4×) | 8,399 (1.3×) | 9,240 (1.5×) |
 
 10,000 orders, latency p50 / p99, ms:
@@ -498,7 +498,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.3 / 0.5 | 0.4 / 0.5 | 0.6 / 1.8 | 1.4 / 3.6 | 2.8 / 5.0 | 5.4 / 7.6 |
 | search: orders of a user | 0.3 / 0.4 | 0.4 / 0.5 | 0.7 / 0.9 | 1.3 / 1.4 | 3.2 / 5.8 | 5.4 / 7.7 |
 | search: active orders of a user | 0.4 / 0.5 | 0.4 / 0.5 | 0.8 / 2.8 | 1.4 / 2.1 | 2.7 / 4.7 | 5.4 / 7.4 |
-| search: orders of a DDA account | 0.3 / 0.5 | 0.4 / 2.1 | 0.8 / 0.9 | 1.4 / 3.4 | 2.7 / 4.5 | 5.3 / 11.3 |
+| search: orders of an account | 0.3 / 0.5 | 0.4 / 2.1 | 0.8 / 0.9 | 1.4 / 3.4 | 2.7 / 4.5 | 5.3 / 11.3 |
 | delete | 0.2 / 0.2 | 0.2 / 0.3 | 0.6 / 0.7 | 0.9 / 0.9 | 1.8 / 2.3 | 3.5 / 5.1 |
 
 #### embedded-mongo
@@ -518,7 +518,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 2,751 | 6,340 (2.3×) | 6,633 (2.4×) | 8,820 (3.2×) | 7,557 (2.7×) | 10,854 (3.9×) |
 | search: orders of a user | 1,909 | 4,166 (2.2×) | 3,895 (2.0×) | 8,295 (4.3×) | 5,241 (2.7×) | 7,288 (3.8×) |
 | search: active orders of a user | 2,150 | 3,965 (1.8×) | 4,601 (2.1×) | 7,585 (3.5×) | 5,099 (2.4×) | 6,121 (2.8×) |
-| search: orders of a DDA account | 2,319 | 2,895 (1.2×) | 5,503 (2.4×) | 7,732 (3.3×) | 5,157 (2.2×) | 6,700 (2.9×) |
+| search: orders of an account | 2,319 | 2,895 (1.2×) | 5,503 (2.4×) | 7,732 (3.3×) | 5,157 (2.2×) | 6,700 (2.9×) |
 | search: newest order per user | 515 | 551 (1.1×) | 1,153 (2.2×) | 1,292 (2.5×) | 989 (1.9×) | 947 (1.8×) |
 | delete | 6,618 | 4,449 (0.7×) | 15,174 (2.3×) | 13,728 (2.1×) | 14,079 (2.1×) | 17,145 (2.6×) |
 
@@ -533,7 +533,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.3 / 0.7 | 0.3 / 0.6 | 0.6 / 0.9 | 0.6 / 4.8 | 1.7 / 6.6 | 2.4 / 7.3 |
 | search: orders of a user | 0.5 / 0.7 | 0.4 / 1.3 | 0.6 / 2.4 | 0.8 / 2.0 | 2.1 / 8.6 | 3.4 / 13.4 |
 | search: active orders of a user | 0.5 / 0.6 | 0.5 / 0.6 | 0.6 / 3.1 | 0.9 / 1.9 | 2.4 / 10.8 | 4.1 / 10.5 |
-| search: orders of a DDA account | 0.4 / 0.6 | 0.6 / 2.3 | 0.5 / 1.7 | 0.7 / 4.0 | 2.7 / 7.2 | 3.7 / 11.4 |
+| search: orders of an account | 0.4 / 0.6 | 0.6 / 2.3 | 0.5 / 1.7 | 0.7 / 4.0 | 2.7 / 7.2 | 3.7 / 11.4 |
 | search: newest order per user | 1.7 / 3.0 | 2.7 / 4.7 | 2.7 / 4.6 | 4.7 / 8.0 | 9.3 / 13.4 | 21.2 / 31.4 |
 | delete | 0.1 / 0.5 | 0.2 / 3.1 | 0.2 / 1.0 | 0.3 / 4.0 | 0.6 / 5.9 | 1.0 / 8.0 |
 
@@ -548,7 +548,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 7,353 | 9,273 (1.3×) | 6,970 (0.9×) | 10,751 (1.5×) | 9,265 (1.3×) | 10,917 (1.5×) |
 | search: orders of a user | 3,025 | 4,666 (1.5×) | 4,460 (1.5×) | 6,344 (2.1×) | 7,474 (2.5×) | 6,842 (2.3×) |
 | search: active orders of a user | 2,685 | 4,381 (1.6×) | 4,146 (1.5×) | 7,951 (3.0×) | 7,365 (2.7×) | 8,332 (3.1×) |
-| search: orders of a DDA account | 3,321 | 3,882 (1.2×) | 3,937 (1.2×) | 8,139 (2.5×) | 6,317 (1.9×) | 9,451 (2.8×) |
+| search: orders of an account | 3,321 | 3,882 (1.2×) | 3,937 (1.2×) | 8,139 (2.5×) | 6,317 (1.9×) | 9,451 (2.8×) |
 | search: newest order per user | 62 | 97 (1.6×) | 158 (2.6×) | 145 (2.4×) | 119 (1.9×) | 141 (2.3×) |
 | delete | 10,360 | 18,624 (1.8×) | 28,947 (2.8×) | 36,615 (3.5×) | 32,341 (3.1×) | 25,265 (2.4×) |
 
@@ -563,7 +563,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.1 / 0.3 | 0.2 / 0.4 | 0.3 / 3.0 | 0.5 / 4.3 | 1.2 / 6.1 | 2.0 / 7.2 |
 | search: orders of a user | 0.3 / 0.4 | 0.4 / 1.0 | 0.6 / 2.5 | 0.7 / 4.3 | 1.5 / 7.0 | 2.9 / 20.2 |
 | search: active orders of a user | 0.3 / 1.0 | 0.4 / 1.0 | 0.7 / 1.7 | 0.8 / 2.2 | 1.7 / 6.6 | 3.2 / 9.3 |
-| search: orders of a DDA account | 0.3 / 0.4 | 0.5 / 0.8 | 0.7 / 4.0 | 0.8 / 3.7 | 1.6 / 7.7 | 3.0 / 7.3 |
+| search: orders of an account | 0.3 / 0.4 | 0.5 / 0.8 | 0.7 / 4.0 | 0.8 / 3.7 | 1.6 / 7.7 | 3.0 / 7.3 |
 | search: newest order per user | 14.1 / 29.8 | 18.0 / 28.4 | 24.5 / 27.6 | 42.9 / 76.3 | 101.0 / 128.7 | 201.2 / 225.9 |
 | delete | 0.1 / 0.2 | 0.1 / 0.4 | 0.1 / 0.4 | 0.2 / 0.7 | 0.3 / 1.5 | 0.5 / 10.3 |
 
@@ -585,7 +585,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 2,953 | 4,718 (1.6×) | 7,915 (2.7×) | 8,416 (2.9×) | 9,959 (3.4×) | 10,814 (3.7×) |
 | search: orders of a user | 2,540 | 2,750 (1.1×) | 5,613 (2.2×) | 5,860 (2.3×) | 7,298 (2.9×) | 10,912 (4.3×) |
 | search: active orders of a user | 2,175 | 3,508 (1.6×) | 6,856 (3.2×) | 6,163 (2.8×) | 8,583 (3.9×) | 8,727 (4.0×) |
-| search: orders of a DDA account | 2,752 | 5,262 (1.9×) | 5,185 (1.9×) | 6,337 (2.3×) | 9,520 (3.5×) | 9,895 (3.6×) |
+| search: orders of an account | 2,752 | 5,262 (1.9×) | 5,185 (1.9×) | 6,337 (2.3×) | 9,520 (3.5×) | 9,895 (3.6×) |
 | search: newest order per user | 504 | 744 (1.5×) | 1,204 (2.4×) | 889 (1.8×) | 728 (1.4×) | 997 (2.0×) |
 | delete | 1,403 | 2,589 (1.8×) | 4,105 (2.9×) | 3,430 (2.4×) | 7,968 (5.7×) | 7,640 (5.4×) |
 
@@ -600,7 +600,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.3 / 1.0 | 0.4 / 0.8 | 0.4 / 1.3 | 0.6 / 2.8 | 1.3 / 3.2 | 1.7 / 7.6 |
 | search: orders of a user | 0.4 / 0.5 | 0.5 / 9.0 | 0.5 / 1.2 | 1.0 / 4.2 | 1.6 / 4.8 | 2.1 / 6.6 |
 | search: active orders of a user | 0.4 / 1.4 | 0.5 / 1.0 | 0.5 / 0.8 | 1.2 / 3.2 | 1.3 / 5.5 | 2.3 / 13.5 |
-| search: orders of a DDA account | 0.4 / 0.4 | 0.3 / 0.7 | 0.6 / 1.7 | 0.9 / 2.4 | 1.0 / 7.6 | 2.4 / 8.5 |
+| search: orders of an account | 0.4 / 0.4 | 0.3 / 0.7 | 0.6 / 1.7 | 0.9 / 2.4 | 1.0 / 7.6 | 2.4 / 8.5 |
 | search: newest order per user | 1.7 / 3.3 | 2.6 / 2.9 | 2.7 / 5.6 | 5.7 / 11.8 | 12.3 / 20.6 | 21.9 / 27.9 |
 | delete | 0.7 / 1.5 | 0.7 / 1.3 | 0.9 / 1.4 | 2.0 / 4.2 | 1.8 / 4.0 | 3.9 / 6.9 |
 
@@ -615,7 +615,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 4,480 | 7,721 (1.7×) | 11,182 (2.5×) | 10,831 (2.4×) | 13,146 (2.9×) | 13,765 (3.1×) |
 | search: orders of a user | 2,867 | 5,247 (1.8×) | 8,694 (3.0×) | 8,847 (3.1×) | 10,857 (3.8×) | 10,783 (3.8×) |
 | search: active orders of a user | 2,908 | 6,008 (2.1×) | 8,299 (2.9×) | 8,533 (2.9×) | 9,233 (3.2×) | 9,766 (3.4×) |
-| search: orders of a DDA account | 3,781 | 5,966 (1.6×) | 8,921 (2.4×) | 9,643 (2.6×) | 9,738 (2.6×) | 11,715 (3.1×) |
+| search: orders of an account | 3,781 | 5,966 (1.6×) | 8,921 (2.4×) | 9,643 (2.6×) | 9,738 (2.6×) | 11,715 (3.1×) |
 | search: newest order per user | 57 | 113 (2.0×) | 114 (2.0×) | 123 (2.1×) | 130 (2.3×) | 126 (2.2×) |
 | delete | 1,587 | 2,672 (1.7×) | 1,613 (1.0×) | 3,445 (2.2×) | 6,302 (4.0×) | 7,590 (4.8×) |
 
@@ -630,7 +630,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 0.2 / 0.4 | 0.2 / 0.6 | 0.3 / 0.5 | 0.5 / 2.5 | 0.8 / 2.8 | 1.4 / 9.7 |
 | search: orders of a user | 0.3 / 0.5 | 0.3 / 2.9 | 0.4 / 0.7 | 0.8 / 1.8 | 1.2 / 3.1 | 2.3 / 6.8 |
 | search: active orders of a user | 0.3 / 0.5 | 0.3 / 0.6 | 0.4 / 0.8 | 0.8 / 1.7 | 1.3 / 4.5 | 2.4 / 10.0 |
-| search: orders of a DDA account | 0.3 / 0.4 | 0.3 / 0.5 | 0.4 / 0.7 | 0.6 / 1.5 | 1.2 / 3.5 | 2.1 / 5.4 |
+| search: orders of an account | 0.3 / 0.4 | 0.3 / 0.5 | 0.4 / 0.7 | 0.6 / 1.5 | 1.2 / 3.5 | 2.1 / 5.4 |
 | search: newest order per user | 16.7 / 22.9 | 17.0 / 22.5 | 26.5 / 51.2 | 54.4 / 71.1 | 96.9 / 118.6 | 225.8 / 253.3 |
 | delete | 0.6 / 1.1 | 0.7 / 1.3 | 1.3 / 29.0 | 2.1 / 4.4 | 2.1 / 4.9 | 3.7 / 9.3 |
 
@@ -654,7 +654,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 37 | 74 (2.0×) | 144 (3.9×) | 216 (5.9×) | 426 (11.6×) | 785 (21.4×) | 1,456 (39.7×) | 2,985 (81.4×) |
 | search: orders of a user | 36 | 74 (2.0×) | 115 (3.2×) | 215 (5.9×) | 433 (11.9×) | 781 (21.5×) | 1,526 (41.9×) | 2,921 (80.2×) |
 | search: active orders of a user | 36 | 73 (2.0×) | 103 (2.8×) | 216 (5.9×) | 426 (11.7×) | 800 (22.0×) | 1,560 (42.8×) | 2,636 (72.4×) |
-| search: orders of a DDA account | 37 | 73 (2.0×) | 116 (3.2×) | 216 (5.9×) | 432 (11.8×) | 764 (20.9×) | 1,520 (41.6×) | 3,006 (82.3×) |
+| search: orders of an account | 37 | 73 (2.0×) | 116 (3.2×) | 216 (5.9×) | 432 (11.8×) | 764 (20.9×) | 1,520 (41.6×) | 3,006 (82.3×) |
 | search: newest order per user | 34 | 65 (1.9×) | 77 (2.3×) | 173 (5.2×) | 186 (5.5×) | 255 (7.6×) | 501 (14.9×) | 259 (7.7×) |
 | delete | 35 | 69 (2.0×) | 108 (3.1×) | 199 (5.7×) | 382 (11.0×) | 708 (20.3×) | 1,394 (40.0×) | 2,296 (65.8×) |
 
@@ -669,7 +669,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 27.1 / 31.2 | 27.0 / 27.7 | 26.4 / 53.3 | 31.2 / 38.9 | 32.7 / 49.3 | 32.7 / 43.1 | 33.0 / 63.3 | 32.8 / 73.2 |
 | search: orders of a user | 27.4 / 29.3 | 27.1 / 28.0 | 32.7 / 65.5 | 30.6 / 38.9 | 32.8 / 37.5 | 32.8 / 45.3 | 32.9 / 47.7 | 32.9 / 61.4 |
 | search: active orders of a user | 27.3 / 28.1 | 27.0 / 29.7 | 33.1 / 69.2 | 30.7 / 37.5 | 32.8 / 43.1 | 32.9 / 42.1 | 32.8 / 51.7 | 33.1 / 102.1 |
-| search: orders of a DDA account | 27.3 / 29.9 | 27.0 / 28.8 | 32.7 / 65.4 | 28.1 / 37.3 | 32.8 / 37.5 | 32.9 / 55.6 | 32.8 / 47.6 | 33.0 / 64.6 |
+| search: orders of an account | 27.3 / 29.9 | 27.0 / 28.8 | 32.7 / 65.4 | 28.1 / 37.3 | 32.8 / 37.5 | 32.9 / 55.6 | 32.8 / 47.6 | 33.0 / 64.6 |
 | search: newest order per user | 29.7 / 30.0 | 29.4 / 33.8 | 38.0 / 76.0 | 41.8 / 56.0 | 40.0 / 85.7 | 58.3 / 125.1 | 98.9 / 127.1 | 405.2 / 490.6 |
 | delete | 28.5 / 31.4 | 28.2 / 38.0 | 33.7 / 51.3 | 34.0 / 54.1 | 34.4 / 66.5 | 37.7 / 68.5 | 36.0 / 65.9 | 41.3 / 88.1 |
 
@@ -684,7 +684,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 41 | 73 (1.8×) | 118 (2.9×) | 193 (4.7×) | 388 (9.5×) | 834 (20.5×) | 1,538 (37.8×) | 2,884 (71.0×) |
 | search: orders of a user | 40 | 71 (1.8×) | 128 (3.2×) | 204 (5.1×) | 383 (9.5×) | 768 (19.1×) | 1,533 (38.2×) | 3,026 (75.4×) |
 | search: active orders of a user | 41 | 69 (1.7×) | 114 (2.8×) | 192 (4.7×) | 384 (9.4×) | 766 (18.8×) | 1,525 (37.5×) | 3,164 (77.8×) |
-| search: orders of a DDA account | 40 | 68 (1.7×) | 116 (2.9×) | 189 (4.7×) | 551 (13.6×) | 888 (21.9×) | 1,370 (33.8×) | 2,932 (72.4×) |
+| search: orders of an account | 40 | 68 (1.7×) | 116 (2.9×) | 189 (4.7×) | 551 (13.6×) | 888 (21.9×) | 1,370 (33.8×) | 2,932 (72.4×) |
 | search: newest order per user | 17 | 25 (1.5×) | 28 (1.6×) | 29 (1.7×) | 25 (1.5×) | 26 (1.5×) | 32 (1.9×) | 32 (1.9×) |
 | delete | 36 | 67 (1.9×) | 111 (3.1×) | 267 (7.5×) | 432 (12.0×) | 722 (20.1×) | 1,262 (35.2×) | 2,379 (66.3×) |
 
@@ -699,7 +699,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 24.1 / 36.3 | 26.7 / 52.6 | 30.7 / 61.8 | 35.6 / 73.6 | 33.0 / 71.5 | 32.7 / 67.5 | 27.8 / 65.2 | 33.0 / 76.1 |
 | search: orders of a user | 24.2 / 48.6 | 26.9 / 52.6 | 29.4 / 59.0 | 36.8 / 79.0 | 36.6 / 74.3 | 35.6 / 74.0 | 33.2 / 74.4 | 32.9 / 49.4 |
 | search: active orders of a user | 24.2 / 31.5 | 27.8 / 48.3 | 30.4 / 61.4 | 36.7 / 74.5 | 36.6 / 74.2 | 26.6 / 73.3 | 27.9 / 65.7 | 32.8 / 45.4 |
-| search: orders of a DDA account | 24.4 / 25.3 | 28.6 / 53.9 | 32.8 / 66.0 | 24.2 / 73.9 | 26.2 / 53.8 | 28.7 / 62.2 | 35.8 / 74.0 | 33.2 / 66.4 |
+| search: orders of an account | 24.4 / 25.3 | 28.6 / 53.9 | 32.8 / 66.0 | 24.2 / 73.9 | 26.2 / 53.8 | 28.7 / 62.2 | 35.8 / 74.0 | 33.2 / 66.4 |
 | search: newest order per user | 51.9 / 123.7 | 56.4 / 163.5 | 123.3 / 193.5 | 266.9 / 341.9 | 581.5 / 642.8 | 1159.5 / 1229.3 | 1830.8 / 2026.9 | 3657.5 / 4000.6 |
 | delete | 27.3 / 40.4 | 28.8 / 55.7 | 34.3 / 72.9 | 27.9 / 55.5 | 31.3 / 63.7 | 37.7 / 86.3 | 39.1 / 82.8 | 41.6 / 82.7 |
 
@@ -721,7 +721,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 31 | 66 (2.1×) | 106 (3.4×) | 221 (7.1×) | 442 (14.2×) | 885 (28.5×) | 1,772 (57.2×) |
 | search: orders of a user | 28 | 56 (2.0×) | 110 (3.9×) | 218 (7.7×) | 440 (15.4×) | 854 (30.0×) | 1,747 (61.4×) |
 | search: active orders of a user | 28 | 53 (1.9×) | 110 (3.9×) | 219 (7.8×) | 438 (15.5×) | 801 (28.4×) | 1,762 (62.5×) |
-| search: orders of a DDA account | 27 | 72 (2.6×) | 116 (4.3×) | 220 (8.1×) | 430 (15.9×) | 875 (32.4×) | 1,717 (63.5×) |
+| search: orders of an account | 27 | 72 (2.6×) | 116 (4.3×) | 220 (8.1×) | 430 (15.9×) | 875 (32.4×) | 1,717 (63.5×) |
 | search: newest order per user | 33 | 52 (1.6×) | 79 (2.4×) | 189 (5.7×) | 323 (9.7×) | 287 (8.6×) | 243 (7.3×) |
 | delete | 27 | 42 (1.5×) | 93 (3.4×) | 164 (6.0×) | 347 (12.8×) | 619 (22.7×) | 1,417 (52.1×) |
 
@@ -736,7 +736,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 31.9 / 33.7 | 29.5 / 59.2 | 27.8 / 63.3 | 29.4 / 58.8 | 29.5 / 36.4 | 29.5 / 36.2 | 30.0 / 36.1 |
 | search: orders of a user | 34.7 / 38.3 | 34.4 / 63.8 | 31.6 / 50.3 | 31.7 / 63.5 | 29.6 / 36.4 | 30.1 / 51.5 | 30.6 / 41.8 |
 | search: active orders of a user | 35.1 / 36.0 | 36.3 / 70.0 | 32.8 / 68.5 | 30.1 / 37.3 | 29.7 / 36.9 | 31.3 / 65.2 | 30.1 / 36.3 |
-| search: orders of a DDA account | 36.6 / 39.0 | 27.1 / 50.4 | 31.6 / 54.9 | 31.6 / 36.6 | 29.7 / 40.3 | 29.5 / 38.6 | 30.2 / 37.3 |
+| search: orders of an account | 36.6 / 39.0 | 27.1 / 50.4 | 31.6 / 54.9 | 31.6 / 36.6 | 29.7 / 40.3 | 29.5 / 38.6 | 30.2 / 37.3 |
 | search: newest order per user | 27.3 / 52.2 | 31.5 / 60.9 | 36.9 / 74.4 | 38.4 / 50.3 | 36.6 / 49.3 | 71.6 / 110.8 | 102.1 / 258.8 |
 | delete | 35.7 / 49.1 | 44.6 / 66.1 | 40.1 / 60.4 | 42.5 / 60.3 | 40.6 / 57.3 | 44.8 / 87.2 | 40.6 / 52.1 |
 
@@ -751,7 +751,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 39 | 71 (1.8×) | 118 (3.0×) | 242 (6.2×) | 490 (12.6×) | 841 (21.6×) | 1,653 (42.4×) |
 | search: orders of a user | 39 | 70 (1.8×) | 111 (2.8×) | 221 (5.7×) | 442 (11.3×) | 887 (22.7×) | 1,765 (45.2×) |
 | search: active orders of a user | 39 | 64 (1.7×) | 109 (2.8×) | 164 (4.3×) | 418 (10.8×) | 733 (19.0×) | 1,761 (45.7×) |
-| search: orders of a DDA account | 39 | 64 (1.6×) | 110 (2.8×) | 195 (5.0×) | 534 (13.7×) | 882 (22.6×) | 1,763 (45.3×) |
+| search: orders of an account | 39 | 64 (1.6×) | 110 (2.8×) | 195 (5.0×) | 534 (13.7×) | 882 (22.6×) | 1,763 (45.3×) |
 | search: newest order per user | 19 | 26 (1.3×) | 41 (2.1×) | 38 (2.0×) | 44 (2.3×) | 35 (1.8×) | 28 (1.5×) |
 | delete | 29 | 54 (1.9×) | 110 (3.8×) | 219 (7.6×) | 370 (12.8×) | 733 (25.5×) | 1,361 (47.3×) |
 
@@ -766,7 +766,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 25.4 / 25.8 | 27.6 / 55.1 | 31.8 / 63.5 | 30.5 / 62.2 | 29.4 / 59.9 | 27.4 / 63.0 | 30.3 / 61.1 |
 | search: orders of a user | 25.3 / 26.0 | 27.7 / 55.0 | 34.3 / 68.6 | 32.5 / 68.1 | 31.6 / 64.6 | 30.5 / 63.0 | 29.5 / 36.2 |
 | search: active orders of a user | 25.5 / 38.6 | 30.6 / 57.5 | 34.4 / 68.5 | 36.1 / 69.2 | 31.7 / 68.8 | 29.3 / 68.7 | 29.5 / 36.3 |
-| search: orders of a DDA account | 25.4 / 28.5 | 30.5 / 59.1 | 34.4 / 68.8 | 25.4 / 98.9 | 27.4 / 55.2 | 30.4 / 63.6 | 29.5 / 41.2 |
+| search: orders of an account | 25.4 / 28.5 | 30.5 / 59.1 | 34.4 / 68.8 | 25.4 / 98.9 | 27.4 / 55.2 | 30.4 / 63.6 | 29.5 / 41.2 |
 | search: newest order per user | 46.7 / 96.9 | 68.9 / 121.4 | 60.6 / 143.5 | 151.6 / 268.8 | 186.1 / 365.7 | 550.6 / 912.5 | 1449.3 / 2261.1 |
 | delete | 35.4 / 58.6 | 35.8 / 61.5 | 35.5 / 52.8 | 34.5 / 61.5 | 40.8 / 72.7 | 41.3 / 75.6 | 40.8 / 71.1 |
 
@@ -787,7 +787,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 23 | 47 (2.0×) | 94 (4.0×) | 189 (8.0×) | 378 (16.1×) | 801 (34.1×) | 1,513 (64.5×) | 2,620 (111.6×) | 3,767 (160.5×) |
 | search: orders of a user | 24 | 47 (2.0×) | 96 (4.1×) | 187 (7.9×) | 390 (16.6×) | 798 (33.9×) | 1,562 (66.3×) | 3,278 (139.3×) | 5,961 (253.3×) |
 | search: active orders of a user | 23 | 47 (2.0×) | 93 (4.0×) | 188 (8.0×) | 372 (15.9×) | 822 (35.1×) | 1,629 (69.5×) | 3,217 (137.3×) | 5,421 (231.4×) |
-| search: orders of a DDA account | 23 | 49 (2.1×) | 95 (4.0×) | 190 (8.1×) | 395 (16.8×) | 782 (33.3×) | 1,581 (67.4×) | 3,212 (136.9×) | 5,756 (245.3×) |
+| search: orders of an account | 23 | 49 (2.1×) | 95 (4.0×) | 190 (8.1×) | 395 (16.8×) | 782 (33.3×) | 1,581 (67.4×) | 3,212 (136.9×) | 5,756 (245.3×) |
 | delete | 23 | 47 (2.0×) | 91 (3.9×) | 185 (8.0×) | 371 (16.0×) | 741 (31.9×) | 1,458 (62.9×) | 3,061 (132.0×) | 6,257 (269.9×) |
 
 1,000 orders, latency p50 / p99, ms:
@@ -801,7 +801,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 42.2 / 58.9 | 40.0 / 44.8 | 39.2 / 44.8 | 41.3 / 53.3 | 37.9 / 44.2 | 36.0 / 43.7 | 36.3 / 47.7 | 35.8 / 57.7 | 40.4 / 96.0 |
 | search: orders of a user | 42.1 / 51.9 | 41.5 / 43.6 | 39.1 / 43.7 | 39.7 / 51.5 | 37.4 / 56.9 | 36.1 / 43.9 | 36.1 / 45.4 | 35.6 / 48.7 | 37.2 / 69.2 |
 | search: active orders of a user | 42.3 / 55.6 | 41.5 / 44.6 | 39.3 / 44.2 | 40.1 / 43.5 | 37.9 / 46.2 | 36.1 / 44.5 | 36.1 / 46.0 | 35.6 / 46.0 | 38.3 / 109.4 |
-| search: orders of a DDA account | 42.1 / 59.5 | 40.9 / 44.5 | 39.1 / 43.0 | 41.2 / 52.2 | 38.0 / 45.1 | 36.0 / 43.6 | 36.1 / 43.8 | 35.7 / 48.0 | 37.6 / 89.6 |
+| search: orders of an account | 42.1 / 59.5 | 40.9 / 44.5 | 39.1 / 43.0 | 41.2 / 52.2 | 38.0 / 45.1 | 36.0 / 43.6 | 36.1 / 43.8 | 35.7 / 48.0 | 37.6 / 89.6 |
 | delete | 42.9 / 45.7 | 41.2 / 43.9 | 40.7 / 47.1 | 40.0 / 53.1 | 38.4 / 45.6 | 36.2 / 44.2 | 36.4 / 44.4 | 36.0 / 44.2 | 36.1 / 44.8 |
 
 10,000 orders, operations per second (speedup):
@@ -815,7 +815,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 23 | 49 (2.1×) | 103 (4.4×) | 200 (8.5×) | 419 (17.9×) | 841 (35.9×) | 1,681 (71.8×) | 3,341 (142.6×) | 5,862 (250.3×) |
 | search: orders of a user | 23 | 49 (2.1×) | 95 (4.0×) | 193 (8.2×) | 422 (18.0×) | 799 (34.0×) | 1,635 (69.6×) | 3,349 (142.7×) | 5,961 (254.0×) |
 | search: active orders of a user | 23 | 51 (2.2×) | 101 (4.3×) | 202 (8.6×) | 419 (17.9×) | 834 (35.6×) | 1,608 (68.7×) | 3,279 (140.1×) | 6,101 (260.5×) |
-| search: orders of a DDA account | 23 | 51 (2.2×) | 95 (4.0×) | 210 (9.0×) | 420 (17.9×) | 795 (33.9×) | 1,702 (72.6×) | 3,226 (137.6×) | 5,121 (218.4×) |
+| search: orders of an account | 23 | 51 (2.2×) | 95 (4.0×) | 210 (9.0×) | 420 (17.9×) | 795 (33.9×) | 1,702 (72.6×) | 3,226 (137.6×) | 5,121 (218.4×) |
 | delete | 23 | 47 (2.0×) | 92 (4.0×) | 186 (8.0×) | 399 (17.3×) | 745 (32.3×) | 1,501 (65.0×) | 3,098 (134.1×) | 6,208 (268.7×) |
 
 10,000 orders, latency p50 / p99, ms:
@@ -829,7 +829,7 @@ A run of the same code against the same AWS services gives about the same number
 | search: lookup(user, type) | 42.2 / 59.4 | 35.3 / 43.8 | 34.6 / 43.0 | 33.3 / 47.4 | 34.0 / 42.7 | 35.0 / 43.3 | 34.9 / 44.3 | 35.1 / 44.3 | 37.3 / 67.9 |
 | search: orders of a user | 42.2 / 55.7 | 35.1 / 44.9 | 37.5 / 42.9 | 33.3 / 42.7 | 33.8 / 47.7 | 34.8 / 42.8 | 34.9 / 43.1 | 35.1 / 44.6 | 37.2 / 66.3 |
 | search: active orders of a user | 42.4 / 53.9 | 33.9 / 43.3 | 34.9 / 43.6 | 33.5 / 47.5 | 34.0 / 43.3 | 34.9 / 43.1 | 34.9 / 42.9 | 35.2 / 44.7 | 36.7 / 67.2 |
-| search: orders of a DDA account | 42.3 / 44.8 | 33.8 / 46.1 | 36.7 / 42.9 | 33.5 / 43.7 | 33.9 / 42.6 | 35.0 / 43.5 | 34.8 / 42.5 | 35.2 / 45.6 | 37.3 / 58.6 |
+| search: orders of an account | 42.3 / 44.8 | 33.8 / 46.1 | 36.7 / 42.9 | 33.5 / 43.7 | 33.9 / 42.6 | 35.0 / 43.5 | 34.8 / 42.5 | 35.2 / 45.6 | 37.3 / 58.6 |
 | delete | 43.2 / 45.5 | 36.4 / 44.1 | 35.2 / 48.9 | 34.4 / 44.0 | 34.7 / 43.1 | 35.7 / 44.0 | 35.6 / 43.2 | 35.6 / 43.1 | 35.8 / 43.2 |
 
 #### s3
