@@ -1,10 +1,15 @@
-# The archive of runs: adds summary.md and results.json of one run of aurora-benchmark to the
-# branch gh-pages (runs/<date>-<run id>-<orders>/) and rewrites index.json / index.html there
-# (.github/scripts/pages-index.py). GitHub Pages serves it at https://krm-demo.github.io/ai-benchmarks/;
-# the site krm-demo.org reads index.json. The artifact of a run lives 90 days, the archive stays.
+# The site and archive of runs on the branch gh-pages, served by GitHub Pages at
+# https://krm-demo.github.io/ai-benchmarks/: adds summary.md and results.json of one run of
+# aurora-benchmark (runs/<date>-<run id>-<orders>/), copies the static files of .github/pages/
+# (e.g. the verification file of Google Search Console) and rebuilds the pages from all runs
+# (.github/scripts/pages-index.py: index.json, the landing page index.html, a page per run,
+# sitemap.xml). The site krm-demo.org reads index.json. The artifact of a run lives 90 days, the
+# archive stays.
 #
-# aurora-benchmark calls it after every run. By hand, for an earlier run (free, no AWS):
+# aurora-benchmark calls it after every run. A push to main that changes the pages (the script,
+# .github/pages/, this file) rebuilds them without adding a run. By hand (free, no AWS):
 #   gh workflow run publish-run.yml -f run-id=<id of the run of aurora-benchmark>
+#   gh workflow run publish-run.yml               # only rebuild the pages
 # A run already in the archive is replaced, not added twice.
 name: publish-run
 
@@ -17,9 +22,16 @@ on:
   workflow_dispatch:
     inputs:
       run-id:
-        description: "the id of a run of aurora-benchmark (its artifact must still exist)"
+        description: "the id of a run of aurora-benchmark (its artifact must still exist); empty: only rebuild the pages"
         type: string
-        required: true
+        required: false
+        default: ''
+  push:
+    branches: [main]
+    paths:
+      - .github/scripts/pages-index.py
+      - .github/pages/**
+      - .github/workflows/publish-run.yml
 
 permissions:
   contents: read       # write only in the job that pushes to gh-pages
@@ -38,24 +50,27 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            .github/pages
           path: main
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.run-id != ''
         with:
           name: aurora-benchmark
           path: artifact
           run-id: ${{ inputs.run-id }}
           github-token: ${{ github.token }}
 
-      - name: Add the run to gh-pages
+      - name: Add the run to gh-pages, rebuild the pages
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.run-id }}
         run: |
           set -euo pipefail
           f=artifact/benchmark/results.json
-          if [ ! -f "$f" ]; then
+          if [ -n "$RUN_ID" ] && [ ! -f "$f" ]; then
             echo "::notice::no results.json in the artifact of run $RUN_ID: nothing to archive"
             exit 0
           fi
@@ -67,21 +82,34 @@ jobs:
             git -C pages remote add origin "$URL"
             touch pages/.nojekyll          # serve the files as they are (summary.md as text)
           fi
-          ORDERS=$(jq -r '(.tableSizes // [] | max) // .loadOrders' "$f")   # format 2 // format 1
-          DAY=$(jq -r .writtenAt "$f" | cut -c1-10)
-          SHA=$(jq -r '.github.sha // ""' "$f")
-          DIR="runs/${DAY}-${RUN_ID}-${ORDERS}"
-          rm -rf pages/runs/*-"${RUN_ID}"-*          # publishing a run again replaces it
-          mkdir -p "pages/$DIR"
-          cp artifact/benchmark/summary.md artifact/benchmark/results.json "pages/$DIR/"
+          if [ -n "$RUN_ID" ]; then
+            ORDERS=$(jq -r '(.tableSizes // [] | max) // .loadOrders' "$f")   # format 2 // format 1
+            DAY=$(jq -r .writtenAt "$f" | cut -c1-10)
+            SHA=$(jq -r '.github.sha // ""' "$f")
+            DIR="runs/${DAY}-${RUN_ID}-${ORDERS}"
+            rm -rf pages/runs/*-"${RUN_ID}"-*          # publishing a run again replaces it
+            mkdir -p "pages/$DIR"
+            cp artifact/benchmark/summary.md artifact/benchmark/results.json "pages/$DIR/"
+            MSG="run ${RUN_ID}: ${ORDERS} orders (${SHA::7})"
+          else
+            MSG="pages rebuilt from ${GITHUB_SHA::7}"
+          fi
+          # static files kept on main: copied as they are, the README there is only for people
+          if [ -d main/.github/pages ]; then
+            (cd main/.github/pages && find . -type f ! -name README.md -exec cp --parents {} ../../../pages/ \;)
+          fi
           (cd pages && python3 ../main/.github/scripts/pages-index.py)
           cd pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "run $RUN_ID is already in the archive as it is"; exit 0
+            echo "the site is already up to date"; exit 0
           fi
-          git commit --quiet -m "run ${RUN_ID}: ${ORDERS} orders (${SHA::7})"
+          git commit --quiet -m "$MSG"
           git push --quiet origin gh-pages
-          echo "### Archived: https://krm-demo.github.io/ai-benchmarks/$DIR/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$RUN_ID" ]; then
+            echo "### Archived: https://krm-demo.github.io/ai-benchmarks/$DIR/" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Rebuilt: https://krm-demo.github.io/ai-benchmarks/" >> "$GITHUB_STEP_SUMMARY"
+          fi

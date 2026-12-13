@@ -1,5 +1,7 @@
 # aurora-dynamodb-s3 — «Что тебе снится, крейсер Аврора?»
 
+The article: [en](https://krm-demo.org/crud-benchmark.en.html) · [ru](https://krm-demo.org/crud-benchmark.ru.html) on krm-demo.org; results on the site of this repository: https://krm-demo.github.io/ai-benchmarks/#crud
+
 One CRUD scenario on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One
 Zone and MongoDB Atlas, and on local twins of them. The test writes a report that explains itself: `target/benchmark/summary.md`, shown on the
 summary page of every run.

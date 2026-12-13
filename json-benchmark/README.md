@@ -1,5 +1,7 @@
 # json-benchmark
 
+The article: [en](https://krm-demo.org/jackson-vs-jq.en.html) · [ru](https://krm-demo.org/jackson-vs-jq.ru.html) on krm-demo.org; results on the site of this repository: https://krm-demo.github.io/ai-benchmarks/#json
+
 Moved here on 2026-12-07 from the repository `ai-misc-graalvm`, which is gone: the same code,
 the releases `json-table-bench-8` and `-9` with their reports.
 
