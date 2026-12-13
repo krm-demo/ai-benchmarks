@@ -156,7 +156,9 @@ th{background:var(--soft);position:sticky;top:0}td:first-child,th:first-child{po
 th:first-child{background:var(--soft)}.num{text-align:right;font-variant-numeric:tabular-nums}
 code{font-size:.9em;background:var(--soft);padding:0 .2em;border-radius:3px}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(30rem,1fr));gap:1.5rem}
-figure{margin:0}figcaption{font-weight:600;margin-bottom:.4rem}figure p{margin:.3rem 0 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(22rem,1fr));gap:1rem;margin:1.5rem 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:.25rem 1rem}.cardh{font-size:1.1rem;border:0;margin:.75rem 0 .25rem}
+h4{margin:1.5rem 0 .5rem}figure{margin:0}figcaption{font-weight:600;margin-bottom:.4rem}figure p{margin:.3rem 0 0}
 svg text{fill:var(--text);font-size:12px}svg .bar{fill:var(--bar)}svg .bar:hover{opacity:.8}
 details{margin:1.5rem 0}summary{cursor:pointer;font-weight:600}
 footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:1rem;color:var(--muted);font-size:.9rem}
@@ -283,7 +285,7 @@ def landing_results(r, d):
     race_ok = r["raceOk"]
     cost = d.get("estimatedCostUsd")
     return f"""
-<h2 id="latest">Results of the latest run ({esc((r["writtenAt"] or "")[:10])})</h2>
+<h3 id="latest">Results of the latest run ({esc((r["writtenAt"] or "")[:10])})</h3>
 <p>Tables of {sizes} orders, threads {", ".join(map(str, d.get("threads") or []))}, AWS region
 {esc(d.get("region") or "")}, the load from a GitHub Actions runner.
 The optimistic-lock race (16 threads update one order from the same version):
@@ -292,17 +294,17 @@ The optimistic-lock race (16 threads update one order from the same version):
 Everything else (latency p50/p99 and throughput by threads for each target, the method, the cost by service):
 <a href="{page_link}">the full report of this run</a> · raw data: <a href="{esc(r["results"])}">results.json</a>.</p>
 
-<h3>The cloud targets at a glance</h3>
+<h4>The cloud targets at a glance</h4>
 <p class="muted">Cloud numbers include the network round trip from the runner to AWS
 (about {num(latency(cloud[0], ops[0]) if cloud and ops else None)} ms here): compare them with each other, not with the local ones.</p>
 <div class="charts">{"".join(charts)}</div>
 
-<h3>Latency: one thread, median (p50) of one operation, ms</h3>
+<h4>Latency: one thread, median (p50) of one operation, ms</h4>
 <p class="muted">Lower is better. — : the target has no such query (DynamoDB has no window functions or
 <code>DISTINCT ON</code>; S3 stores and returns objects by key, it has no search).</p>
 <div class="scroll"><table><thead><tr><th>operation</th>{head}</tr></thead><tbody>{lat_rows}</tbody></table></div>
 
-<h3>Throughput: the most operations per second, at how many threads (speedup)</h3>
+<h4>Throughput: the most operations per second, at how many threads (speedup)</h4>
 <p class="muted">Higher is better. <em>ops/s @K (S×)</em>: the best number of threads K and the speedup
 S = ops/s(K) ÷ ops/s(1). S close to K means the target served the threads in parallel.</p>
 <div class="scroll"><table><thead><tr><th>operation</th>{head}</tr></thead><tbody>{thr_rows}</tbody></table></div>
@@ -348,40 +350,58 @@ rows = "\n".join(
         run=f" · <a href=\"{esc(r['run'])}\">run</a>" if r["run"] else "")
     for r in runs)
 
-TITLE = "Aurora vs DynamoDB vs S3 vs MongoDB Atlas: CRUD benchmark run by GitHub Actions"
-DESCRIPTION = ("Open benchmark of the same CRUD workload on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, "
-               "S3, S3 Express One Zone and MongoDB Atlas: p50 latency, throughput from 1 to 256 threads, "
-               "optimistic locking and the AWS cost of a run. A GitHub Actions workflow creates the AWS stack "
-               "and a MongoDB Atlas cluster for each run and tears them down after it (OIDC, no stored keys).")
+TITLE = "Open benchmarks: Aurora vs DynamoDB vs S3 vs MongoDB Atlas, and Jackson vs jq in GraalVM native image"
+DESCRIPTION = ("Two open benchmarks with code and raw results. Databases: the same CRUD workload on Aurora "
+               "Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and MongoDB Atlas, with "
+               "p50 latency, throughput from 1 to 256 threads and the AWS cost, run by a GitHub Actions workflow "
+               "that creates and deletes the AWS stack and an Atlas cluster. JSON: Jackson in a GraalVM native "
+               "image and the start-up of one tool on the JVM, native, jq, Go, Node.js and Python.")
 dataset = {
     "@context": "https://schema.org", "@type": "Dataset",
-    "name": "ai-benchmarks: CRUD latency and throughput on Aurora, DynamoDB, S3 and MongoDB Atlas",
+    "name": "ai-benchmarks: CRUD on Aurora, DynamoDB, S3 and MongoDB Atlas; Jackson vs jq in GraalVM",
     "description": DESCRIPTION, "url": SITE, "sameAs": REPO,
     "creator": {"@type": "Person", "name": "krm-demo", "url": HOME},
     "keywords": ["benchmark", "Aurora Serverless v2", "PostgreSQL", "MySQL", "DynamoDB", "Amazon S3",
                  "S3 Express One Zone", "MongoDB Atlas", "H2", "latency", "throughput", "optimistic locking",
-                 "GitHub Actions", "CloudFormation", "OIDC"],
+                 "GitHub Actions", "CloudFormation", "OIDC", "Jackson", "GraalVM native image", "jq", "JSON"],
     "isAccessibleForFree": True,
     "dateModified": runs[0]["writtenAt"] if runs else None,
     "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": SITE + r["results"]}
                      for r in runs],
 }
 body = f"""<nav><a href="{HOME}">krm-demo.org</a> › ai-benchmarks</nav>
-<h1>CRUD benchmark: Aurora PostgreSQL and MySQL vs DynamoDB vs S3 vs MongoDB Atlas</h1>
-<p class="lead">The same CRUD scenario (create, load by id, update with a version check, four searches, delete)
+<h1>ai-benchmarks: databases on AWS and JSON in a GraalVM native image</h1>
+<p class="lead">Two open benchmarks, each with its code, the GitHub Actions workflows that run it, the raw results,
+and an article on <a href="{HOME}">krm-demo.org</a> that tells the story behind the numbers.</p>
+<div class="cards">
+<section class="card"><h2 class="cardh"><a href="#crud">CRUD on eleven storages: Aurora PostgreSQL and MySQL vs DynamoDB vs S3 vs MongoDB Atlas</a></h2>
+<p>Create, load, update with a version check, search and delete on Aurora Serverless v2, DynamoDB, S3,
+S3 Express One Zone and MongoDB Atlas, plus local twins: latency, throughput from 1 to 256 threads, optimistic locking,
+and what a run costs. The workflow creates the whole cloud stack and a MongoDB Atlas cluster for each run and deletes them after it.</p>
+<p><a href="#latest">Latest results</a> · <a href="#workflow">the workflow</a> ·
+<a href="{ARTICLE_CRUD["en"]}">the article</a> (<a href="{ARTICLE_CRUD["ru"]}" hreflang="ru">ru</a>) ·
+<a href="{REPO}/tree/main/aurora-dynamodb-s3">code</a></p></section>
+<section class="card"><h2 class="cardh"><a href="#json">JSON: Jackson in a GraalVM native image, and Jackson vs jq, Go, Node.js and Python</a></h2>
+<p>Does reflection-based Jackson work in a native image, and what has to be registered? And how fast does one small
+JSON-to-table tool start on four JVMs, as a native executable, and in jq, Go, Node.js, Python and th-tool?</p>
+<p><a href="{REPO}/releases/latest">Latest results</a> · <a href="{ARTICLE_JSON["en"]}">the article</a>
+(<a href="{ARTICLE_JSON["ru"]}" hreflang="ru">ru</a>) · <a href="{REPO}/tree/main/json-benchmark">code</a></p></section>
+</div>
+
+<h2 id="crud">CRUD benchmark: Aurora PostgreSQL and MySQL vs DynamoDB vs S3 vs MongoDB Atlas</h2>
+<p>The same CRUD scenario (create, load by id, update with a version check, four searches, delete)
 on eleven storages: <strong>Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and
 MongoDB Atlas</strong> in AWS, and their local twins on the runner: H2, embedded PostgreSQL, DynamoDB Local,
 embedded MongoDB and MySQL in Docker. It measures the latency of one request, the throughput and the speedup
 from 1 to 256 threads, checks the optimistic lock with a race, and works out what a run costs in AWS.</p>
 <p>The story behind the numbers is the article
 <a href="{ARTICLE_CRUD["en"]}"><strong>What does the cruiser Aurora dream of? CRUD on eleven storages, one thread and 256</strong></a>
-(<a href="{ARTICLE_CRUD["ru"]}" hreflang="ru">«Что тебе снится, крейсер Аврора?» по-русски</a>) on
-<a href="{HOME}">krm-demo.org</a>. The code, the workflows and how to run it yourself:
-<a href="{REPO}/tree/main/aurora-dynamodb-s3">aurora-dynamodb-s3</a> on GitHub.</p>
+(<a href="{ARTICLE_CRUD["ru"]}" hreflang="ru">«Что тебе снится, крейсер Аврора?» по-русски</a>). The code and how to run
+it yourself: <a href="{REPO}/tree/main/aurora-dynamodb-s3">aurora-dynamodb-s3</a> on GitHub.</p>
 <p><a href="#workflow">How the GitHub Actions workflow creates and deletes the whole cloud stack</a> ·
 <a href="#latest">results of the latest run</a> · <a href="#runs">every run</a></p>
 
-<h2 id="workflow">GitHub Actions example: spin up Aurora, DynamoDB, S3 and a MongoDB Atlas cluster for a benchmark, then tear it all down</h2>
+<h3 id="workflow">GitHub Actions example: spin up Aurora, DynamoDB, S3 and a MongoDB Atlas cluster for a benchmark, then tear it all down</h3>
 <p>Every number on this page comes from one manually started workflow,
 <a href="{REPO}/blob/main/.github/workflows/aurora-benchmark.yml"><code>aurora-benchmark.yml</code></a>.
 It is a working example of running integration tests or benchmarks against real managed databases from
@@ -414,18 +434,24 @@ that needs it.</p>
 
 {landing_results(latest, data[latest["folder"]]) if latest else ""}
 
-<h2 id="runs">Every run</h2>
+<h3 id="runs">Every run of the CRUD benchmark</h3>
 <p>Each run of the workflow <code>aurora-benchmark</code>, newest first. For machines: <a href="index.json">index.json</a>.</p>
 <div class="scroll"><table><thead><tr><th>written at</th><th class="num">orders</th><th class="num">targets</th><th>race</th><th class="num">cost</th><th></th></tr></thead>
 <tbody>{rows}</tbody></table></div>
 
-<h2 id="json">The other benchmark: Jackson in a GraalVM native image</h2>
-<p><a href="{REPO}/tree/main/json-benchmark">json-benchmark</a> checks Jackson and Spring Boot JSON binding in a
-GraalVM native image, and compares the start-up of one small JSON-to-table program on four JVMs, as a native
-executable, and in jq, Go, Node.js, Python and th-tool. Its reports are the
-<a href="{REPO}/releases">releases <code>json-table-bench-N</code></a>; the article:
-<a href="{ARTICLE_JSON["en"]}">How Mr. Jackson beat Ms. jq once he moved to GraalVM (and then Go showed up)</a>
-(<a href="{ARTICLE_JSON["ru"]}" hreflang="ru">по-русски</a>).</p>
+<h2 id="json">JSON benchmark: Jackson in a GraalVM native image, and Jackson vs jq, Go, Node.js and Python</h2>
+<p><strong>Jackson in a native image.</strong> Ordinary reflection-based Jackson works in a GraalVM native image with every
+feature tried (records, nested types, builders, polymorphism, <code>TypeReference</code>), as long as every class it binds is
+registered for reflection at build time. A missing registration does not fail the build, it fails when the binary runs,
+so the tests run as a native binary in CI, both plain Jackson with <code>reflect-config.json</code> and Spring Boot AOT with
+<code>@RegisterReflectionForBinding</code>. The checklist and the traps:
+<a href="{REPO}/blob/main/json-benchmark/docs/jackson-native-image.md">jackson-native-image.md</a>.</p>
+<p><strong>Start-up of one small tool.</strong> <a href="{REPO}/tree/main/json-benchmark/json-table">json-table</a> turns a JSON
+array into a table. The same program runs on four JVMs, as a GraalVM native executable, and in jq, Go, Node.js, Python and
+a th-tool template, timed with hyperfine on three platforms in a GitHub Actions matrix. Each run publishes its report as a
+release <code>json-table-bench-N</code>: <a href="{REPO}/releases/latest"><strong>the latest results</strong></a>.</p>
+<p>The article: <a href="{ARTICLE_JSON["en"]}"><strong>How Mr. Jackson beat Ms. jq once he moved to GraalVM (and then Go showed up)</strong></a>
+(<a href="{ARTICLE_JSON["ru"]}" hreflang="ru">«Как мистер Джексон навалял мисс jq» по-русски</a>).</p>
 """
 ld = json.dumps(dataset, ensure_ascii=False).replace("</", "<\\/")
 pathlib.Path("index.html").write_text(page(
