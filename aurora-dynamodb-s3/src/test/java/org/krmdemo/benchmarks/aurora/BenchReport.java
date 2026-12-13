@@ -284,7 +284,7 @@ final class BenchReport {
             3. *update (version check)*: the orders that this cell created, with optimistic locking
                (the stored version must match);
             4. random users of the table (not on S3): *lookup(user, type)* (the newest order of a type
-               that is not cancelled), *orders of a user*, *active orders of a user*, *orders of a DDA account*;
+               that is not cancelled), *orders of a user*, *active orders of a user*, *orders of an account*;
             5. *newest order per user*: one query over all users of the table, ten times per cell:
                `DISTINCT ON` in Postgres, `ROW_NUMBER() OVER (PARTITION BY …)` in H2 and MySQL,
                `$sort` + `$group` with `$first` in MongoDB;

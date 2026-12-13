@@ -37,6 +37,15 @@ def pretty(name):
 
 # ---------------------------------------------------------------- index.json (unchanged format)
 
+# Earlier runs named one search after a kind of account; the archive says "orders of an account"
+# everywhere, so the files of those runs are rewritten here (idempotent).
+for f in sorted(pathlib.Path("runs").glob("*/*")):
+    if f.suffix in (".md", ".json"):
+        text = f.read_text(encoding="utf-8")
+        fixed = re.sub(r"orders of an? [A-Z]{2,5} account", "orders of an account", text)
+        if fixed != text:
+            f.write_text(fixed, encoding="utf-8")
+
 runs, data = [], {}
 for f in sorted(pathlib.Path("runs").glob("*/results.json")):
     d = json.loads(f.read_text(encoding="utf-8"))

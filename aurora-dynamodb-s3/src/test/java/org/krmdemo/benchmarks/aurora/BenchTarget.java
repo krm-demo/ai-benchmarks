@@ -70,7 +70,7 @@ interface BenchTarget extends AutoCloseable {
     /** The user's orders, newest first; {@code status} null means any. */
     List<Order> byUser(String userId, OrderStatus status);
 
-    /** The orders funded from a DDA account. */
+    /** The orders funded from one account. */
     List<Order> byDdaAccount(String ddaAccNum);
 
     /**
