@@ -6,7 +6,7 @@ description: >-
   project only) through the Atlas Administration API v2.
 
   Commands:
-    status  lists the clusters of the project
+    status  lists the clusters of the project and the day when the secret of the service account expires
     up      deletes clusters left by earlier runs (bench-*), then asks for a new M10 cluster
             bench-<run id> (no backups) and returns at once: it takes about 10 minutes
     open    waits until the cluster is ready, creates a database user with a random password
@@ -75,6 +75,9 @@ runs:
         case "$COMMAND" in
           status)
             echo "clusters of the project:"; clusters | sed 's/^/  /'
+            # a secret lives a year at most: the newest one decides until when the runs can sign in
+            until=$(api GET "/serviceAccounts/$CLIENT_ID" "$CLUSTERS_V" | jq -r '[.secrets[].expiresAt] | max // "unknown"')
+            echo "::notice::Atlas: signed in; the secret of the service account expires on ${until%%T*}"
             ;;
 
           up)

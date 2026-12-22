@@ -98,4 +98,5 @@ against the stack (opens the ports for this IP and closes them again).
 | `json-table-bench` | pushes to `json-benchmark/json-table/`, by hand | the start-up benchmark; publishes the release `json-table-bench-N` (N = run number + 9); free |
 | `atlas` | by hand | `status` / `down` of the Atlas project `ATLAS_PROJECT_ID` (service account in the secrets `ATLAS_CLIENT_ID`, `ATLAS_CLIENT_SECRET`) |
 
+Every step to delete the cloud databases and bring them back: `aurora-dynamodb-s3/REBUILD.md`.
 `gh workflow run aurora-benchmark.yml` starts it; `gh run watch` follows it.
