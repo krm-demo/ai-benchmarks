@@ -65,6 +65,11 @@ The AWS workflows sign in through GitHub's OIDC: no keys are stored anywhere.
 The role may touch only the resources of the benchmarks (`aurora-benchmark*`), see
 [infra/github-role.yaml](infra/github-role.yaml).
 
+## MongoDB Atlas setup (once), and bringing everything back
+
+The Atlas project, its service account, and every step to delete the cloud databases and create
+them again: [aurora-dynamodb-s3/REBUILD.md](aurora-dynamodb-s3/REBUILD.md).
+
 ## Security
 
 - **AWS through OIDC only**: no stored keys. The role trusts only branches of this repository

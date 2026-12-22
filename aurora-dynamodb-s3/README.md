@@ -129,6 +129,9 @@ changes the bytes.
 - **The databases** without the benchmark: Actions → **aurora**: `status`, `up`, `start`, `stop`,
   `down` (deletes everything with the data; type `down` into *confirm*).
 
+- **After the databases were deleted**, or from nothing: [REBUILD.md](REBUILD.md) has every step for
+  AWS and Atlas.
+
 ## Cost
 
 **Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.35–0.45** in AWS plus **$0.08–0.16** for the Atlas cluster of that run, and the stack costs
