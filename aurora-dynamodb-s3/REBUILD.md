@@ -3,7 +3,22 @@
 The databases of this benchmark are disposable. Delete them whenever they are not needed; one
 command creates them again, runs the benchmark and publishes the results.
 
-## Run it again (the usual case)
+**State on 2026-12-22:** the AWS stack is deleted and there is no Atlas cluster, so nothing here
+costs money. The one-time setup (role, Atlas service account, variables, secrets) is in place.
+
+## The next round, step by step
+
+1. The free check of both clouds: [Check that a run can start](#check-that-a-run-can-start-free-changes-nothing).
+2. A cheap try first, because the current template has not been created in AWS yet (see
+   [Tested and not tested](#tested-and-not-tested)):
+   ```
+   gh workflow run aurora-benchmark.yml --repo krm-demo/ai-benchmarks -f orders=1000
+   ```
+3. The full run: [Run it again](#run-it-again).
+4. Look at the results on https://krm-demo.github.io/ai-benchmarks/.
+5. Delete the AWS part: [Delete the AWS part after a run](#delete-the-aws-part-after-a-run).
+
+## Run it again
 
 ```
 gh workflow run aurora-benchmark.yml --repo krm-demo/ai-benchmarks
@@ -27,7 +42,9 @@ stays and costs about $8 a month until it is deleted.** For a cheap try use the 
 gh workflow run aurora.yml --repo krm-demo/ai-benchmarks -f command=down -f confirm=down
 ```
 
-It deletes the stack `aurora-benchmark` with its test data, for good. What stays costs nothing and
+It deletes the stack `aurora-benchmark` with its test data, for good, in about 15 minutes: the table
+and the buckets go in the first half a minute, the Aurora instances take most of the time. The
+automatic backups, the passwords and the public addresses go with the clusters. What stays costs nothing and
 is all that the next run needs: the role `ai-benchmarks-github` in AWS, the project and its service
 account in Atlas, the variables and secrets of this repository, the published results.
 
@@ -94,3 +111,15 @@ An Atlas cluster that a broken run left behind costs about $2 a day; the next ru
 ```
 gh workflow run atlas.yml --repo krm-demo/ai-benchmarks -f command=down
 ```
+
+## Tested and not tested
+
+| what | state |
+|---|---|
+| `aurora` `down` | worked on 2026-12-22 ([run](https://github.com/krm-demo/ai-benchmarks/actions/runs/51097610133)), 15 minutes; a look at the account afterwards found nothing left of the stack |
+| `aurora` `status` without a stack, `atlas` `status` | worked on 2026-12-22 |
+| creating the stack from nothing and a full run with Atlas | worked on 2026-12-06 and 2026-12-07, with the template and code of that time |
+| creating the stack from the **current** template (the index `byAccount`), and the current code against the cloud | **not tested**: only the local targets have run since the change of 2026-12-13 |
+| `atlas` `down` with a cluster left behind, a new Atlas secret, the setup from nothing in new accounts | **not tested** as written here |
+
+Change this table, and the state at the top, after the next round.
