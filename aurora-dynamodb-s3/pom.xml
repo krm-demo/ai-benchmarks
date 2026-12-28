@@ -9,7 +9,7 @@
     <version>0.1.0-SNAPSHOT</version>
     <name>aurora-dynamodb-s3</name>
     <description>
-        The same CRUD scenario on Aurora Serverless v2 PostgreSQL, DynamoDB and S3, and on local
+        The same CRUD scenario on Aurora Serverless v2 PostgreSQL, DynamoDB, S3, MongoDB Atlas, Firestore and Spanner, and on local
         twins of them (embedded Postgres, H2, DynamoDB Local): latency of single requests and what
         a run costs.
     </description>
@@ -113,6 +113,21 @@
             <groupId>de.flapdoodle.embed</groupId>
             <artifactId>de.flapdoodle.embed.mongo</artifactId>
             <version>5.0.0</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Firestore: an access token of Google for the MongoDB driver, from the credentials that
+             google-github-actions/auth or gcloud left on this machine -->
+        <dependency>
+            <groupId>com.google.auth</groupId>
+            <artifactId>google-auth-library-oauth2-http</artifactId>
+            <version>1.61.0</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Spanner: Google's client library -->
+        <dependency>
+            <groupId>com.google.cloud</groupId>
+            <artifactId>google-cloud-spanner</artifactId>
+            <version>6.131.0</version>
             <scope>test</scope>
         </dependency>
         <!-- MySQL: the driver (Aurora MySQL), and a MySQL 8.0 in Docker (Testcontainers) for the local

@@ -19,7 +19,7 @@ interface BenchTarget extends AutoCloseable {
     enum Kind {
         /** In the JVM of the test (or on the same machine): for local games and unit tests. */
         LOCAL,
-        /** A real managed database in AWS, reached over the network from the GitHub runner. */
+        /** A real managed database (in AWS, Atlas or Google Cloud), reached over the network from the GitHub runner. */
         CLOUD
     }
 
@@ -27,7 +27,7 @@ interface BenchTarget extends AutoCloseable {
      * Brings the statistics of the query planner up to date after a bulk load ({@code ANALYZE}):
      * what autovacuum (Postgres) or the next statistics sample (MySQL, H2) would do a little later
      * by itself. Without it the plan of a search can stay the one for an empty table. Nothing to do
-     * for DynamoDB, S3 and MongoDB: their lookups go to an index by key, whatever the size.
+     * for DynamoDB, S3, MongoDB and Firestore: their lookups go to an index by key, whatever the size.
      */
     default void analyze() {
     }

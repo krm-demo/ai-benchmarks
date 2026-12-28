@@ -27,6 +27,7 @@ PRETTY = {   # how people search for the targets
     "embedded-mongo": "MongoDB (embedded)", "docker-mysql": "MySQL (Docker)",
     "aurora-postgres": "Aurora PostgreSQL", "aurora-mysql": "Aurora MySQL", "dynamodb": "DynamoDB",
     "s3": "S3", "s3-express": "S3 Express One Zone", "mongodb-atlas": "MongoDB Atlas",
+    "firestore": "Firestore", "spanner": "Spanner",
 }
 esc = html.escape
 
@@ -299,7 +300,7 @@ def landing_results(r, d):
 {esc(d.get("region") or "")}, the load from a GitHub Actions runner.
 The optimistic-lock race (16 threads update one order from the same version):
 {"passed on every target ✅" if race_ok else "failed on some target ❌" if race_ok is False else "not run"}.
-{"What the run cost in AWS: about $" + f"{cost:.2f}." if cost is not None else ""}
+{"What the run cost: about $" + f"{cost:.2f}." if cost is not None else ""}
 Everything else (latency p50/p99 and throughput by threads for each target, the method, the cost by service):
 <a href="{page_link}">the full report of this run</a> · raw data: <a href="{esc(r["results"])}">results.json</a>.</p>
 

@@ -6,15 +6,15 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * What a run costs in AWS: an estimate from the operations that the run actually made, for the
+ * What a run costs in the clouds: an estimate from the operations that the run actually made, for the
  * section "What this run cost" of {@link BenchReport}.
  *
- * <p>Prices: on-demand, us-east-1, from the AWS Price List API on 2026-12-04. Other regions
- * cost about the same or a little more. Free tiers are not subtracted.
+ * <p>Prices: on-demand, us-east-1, from the AWS Price List API on 2026-12-04 (Firestore and Spanner: Google's
+ * price pages). Other regions cost about the same or a little more. Free tiers are not subtracted.
  */
 final class BenchCost {
 
-    static final String PRICES_OF = "us-east-1 on-demand prices of 2026-12-04 and 2026-12-06";
+    static final String PRICES_OF = "us-east-1 on-demand prices of 2026-12-04 and 2026-12-06 (Firestore, Spanner: Google's price pages, 2026-12-28)";
 
     // Aurora Serverless v2, PostgreSQL and MySQL alike (Price List API, 2026-12-06: both $0.12)
     static final double AURORA_ACU_HOUR = 0.12;
@@ -49,6 +49,25 @@ final class BenchCost {
     /** From the request to a ready cluster: paid too. */
     static final double ATLAS_START_S = 600;
 
+    // Firestore, Enterprise edition (cloud.google.com/firestore/enterprise/pricing, 2026-12-28): the default
+    // prices; the page has no table of read and write units by region
+    static final double FIRESTORE_READ_PER_MILLION = 0.05;
+    static final double FIRESTORE_WRITE_PER_MILLION = 0.26;
+    /** A write unit is 1 KiB: one for the order, one for its entry in each of the four indexes. */
+    static final int FIRESTORE_WU_PER_WRITE = 1 + MongoTarget.INDEXES.size();
+    /** The order, and its old and new entries in the index on the status. */
+    static final int FIRESTORE_WU_PER_UPDATE = 3;
+    /** A read unit is 4 KiB: one for the index, one for each of the ten orders that it leads to. */
+    static final int FIRESTORE_RU_PER_SEARCH = 1 + CrudBenchmarkTest.ORDERS_PER_USER;
+    /** An order as Firestore stores it, with its envelope and the names of its fields. */
+    static final double FIRESTORE_ORDER_KB = 0.8;
+
+    // Spanner, Standard edition, one region (cloud.google.com/spanner/pricing, 2026-12-28): 100 processing units,
+    // the least there is; paid by the minute after the first hour, from its creation to its deletion
+    static final double SPANNER_100_PU_HOUR = 0.09;
+    /** From its creation, just before the tests, to their start, and from their end to its deletion. */
+    static final double SPANNER_AROUND_S = 180;
+
     /** Aurora clusters of the stack: each has a public IPv4 address and a password in Secrets Manager. */
     static final int AURORA_CLUSTERS = 2;
 
@@ -62,7 +81,7 @@ final class BenchCost {
             return "";
         }
         StringBuilder md = new StringBuilder();
-        md.append("### What this run cost in AWS (estimate)\n\n");
+        md.append("### What this run cost in the clouds (estimate)\n\n");
         md.append("Worked out from the operations above, at ").append(PRICES_OF)
           .append(". The local targets cost nothing.\n\n");
         md.append("| target | what is paid | this run, $ |\n|---|---|--:|\n");
@@ -74,6 +93,8 @@ final class BenchCost {
                 case "s3" -> total += s3(r, md);
                 case "s3-express" -> total += s3Express(r, md);
                 case "mongodb-atlas" -> total += atlas(r, md);
+                case "firestore" -> total += firestore(r, md);
+                case "spanner" -> total += spanner(r, md);
                 default -> md.append("| ").append(r.name()).append(" | (no estimate) | — |\n");
             }
         }
@@ -83,7 +104,7 @@ final class BenchCost {
                 about $%.2f — for each of the two Aurora clusters (PostgreSQL, MySQL) its public \
                 IPv4 address ($%.3f an hour) and its password in Secrets Manager ($%.2f), and \
                 Aurora storage ($%.2f per GB-month, a few cents here). DynamoDB and the two S3 \
-                buckets cost nothing idle: the benchmark deletes what it wrote. The workflow **aurora** → `down` deletes everything and stops these \
+                buckets cost nothing idle, and neither does Firestore: the benchmark deletes what it wrote. The workflow **aurora** → `down` deletes everything and stops these \
                 costs; the next run of **aurora-benchmark** creates it again (about 10 minutes).
 
                 A run of the same code against the same AWS services gives about the same numbers: \
@@ -95,7 +116,7 @@ final class BenchCost {
         return md.toString();
     }
 
-    /** The estimate for one target (the upper end of a range), or empty for a target without prices (local, Atlas). */
+    /** The estimate for one target (the upper end of a range), or empty for a target without prices (local). */
     static java.util.OptionalDouble estimate(BenchReport.Result r) {
         StringBuilder ignored = new StringBuilder();
         return switch (r.name()) {
@@ -104,6 +125,8 @@ final class BenchCost {
             case "s3" -> java.util.OptionalDouble.of(s3(r, ignored));
             case "s3-express" -> java.util.OptionalDouble.of(s3Express(r, ignored));
             case "mongodb-atlas" -> java.util.OptionalDouble.of(atlas(r, ignored));
+            case "firestore" -> java.util.OptionalDouble.of(firestore(r, ignored));
+            case "spanner" -> java.util.OptionalDouble.of(spanner(r, ignored));
             default -> java.util.OptionalDouble.empty();
         };
     }
@@ -178,6 +201,46 @@ final class BenchCost {
                         + "deleted at its end; Atlas bills by the hour; nothing between runs",
                 ATLAS_M10_HOUR, hours * 60), String.format(Locale.ROOT, "%.2f–%.2f", low, high));
         return high;
+    }
+
+    /**
+     * Every operation is billed: writes and deletes by the order and its index entries, reads by the
+     * data read. A range, because of the newest order per user, which reads the whole table: by
+     * a scan (many orders to a read unit) or through an index (at least one read unit for each).
+     */
+    private static double firestore(BenchReport.Result r, StringBuilder md) {
+        long creates = count(r, "create");
+        long updates = count(r, "update (version check)");
+        long wu = 2 * creates * FIRESTORE_WU_PER_WRITE + updates * FIRESTORE_WU_PER_UPDATE;     // every order is deleted again
+        long ru = count(r, "load by id") + updates + creates
+                + (searches(r) - count(r, CrudBenchmarkTest.NEWEST)) * FIRESTORE_RU_PER_SEARCH;
+        long tables = r.cells().stream().mapToLong(c -> c.op(CrudBenchmarkTest.NEWEST)
+                .map(s -> (long) s.count() * c.tableSize()).orElse(0L)).sum();
+        double low = firestoreUsd(wu, ru + tables * FIRESTORE_ORDER_KB / 4);
+        double high = firestoreUsd(wu, ru + tables);
+        row(md, r.name(), String.format(Locale.ROOT,
+                "%,d write units (%d for a create or a delete, %d for an update) at $%.2f per million; %,.0f–%,d read units "
+                        + "at $%.2f per million, most of them for the newest order per user; nothing between runs",
+                wu, FIRESTORE_WU_PER_WRITE, FIRESTORE_WU_PER_UPDATE, FIRESTORE_WRITE_PER_MILLION,
+                ru + tables * FIRESTORE_ORDER_KB / 4, ru + tables, FIRESTORE_READ_PER_MILLION),
+                String.format(Locale.ROOT, "%.3f–%.3f", low, high));
+        return high;
+    }
+
+    private static double firestoreUsd(double writeUnits, double readUnits) {
+        return (writeUnits * FIRESTORE_WRITE_PER_MILLION + readUnits * FIRESTORE_READ_PER_MILLION) / 1e6;
+    }
+
+    /** The instance lives as long as the tests of every target, not only its own. */
+    private static double spanner(BenchReport.Result r, StringBuilder md) {
+        double testSeconds = Math.max(seconds(r), ManagementFactory.getRuntimeMXBean().getUptime() / 1000.0);
+        double hours = Math.max(1, (testSeconds + SPANNER_AROUND_S) / 3600);
+        double cost = hours * SPANNER_100_PU_HOUR;
+        row(md, r.name(), String.format(Locale.ROOT,
+                "100 processing units at $%.2f an hour for %.0f min (one hour at least): created just before the tests, "
+                        + "deleted after them; nothing between runs", SPANNER_100_PU_HOUR, hours * 60),
+                String.format(Locale.ROOT, "%.2f", cost));
+        return cost;
     }
 
     private static void row(StringBuilder md, String target, String what, String cost) {
