@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Currency;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -312,29 +313,35 @@ class CrudBenchmarkTest {
         List<BenchReport.Cell> cells = new ArrayList<>();
         BenchReport.Race race = null;
         List<PollerRace.Result> polls = new ArrayList<>();
+        BenchReport.Cell warmUp = null;
+        Map<BenchCost.Part, Double> seconds = new EnumMap<>(BenchCost.Part.class);
+        long since = System.nanoTime();
         ExecutorService pool = Executors.newFixedThreadPool(Math.max(most, RACE_THREADS));
         try {
             boolean newest = false;
             for (int size : SIZES) {
                 fills.add(fill(db, pool, most, base, table.size() / ORDERS_PER_USER, size / ORDERS_PER_USER, table, alive));
                 db.analyze();
+                since = took(seconds, BenchCost.Part.FILL, since);
                 if (cells.isEmpty()) {
                     newest = db.searches() && db.latestOrderPerUser(base).isPresent();
                     // warm-up, not counted: JIT, connection pools, caches, a database just woken up;
                     // otherwise the first cell (K = 1) is slower than it is, and every speedup too big
-                    cell(db, pool, Math.min(WARM_UP_THREADS, most), size, base, newest, List.copyOf(table),
+                    warmUp = cell(db, pool, Math.min(WARM_UP_THREADS, most), size, base, newest, List.copyOf(table),
                             runPrefix + "w-", alive);
                 }
                 for (int k : ladder) {
                     cells.add(cell(db, pool, k, size, base, newest, List.copyOf(table),
                             runPrefix + "c" + size + "-" + k + "-", alive));
+                    since = took(seconds, BenchCost.Part.MATRIX, since);
                     // after every cell: a run that hits the job timeout still shows what it measured
-                    REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, null, polls));
+                    REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, null, polls, warmUp, seconds));
                     REPORT.write(REPORTS);
                 }
             }
             race = race(db, runPrefix + "r", alive);
-            REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, race, polls));
+            since = took(seconds, BenchCost.Part.UPDATE_RACE, since);
+            REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, race, polls, warmUp, seconds));
             REPORT.write(REPORTS);
             // last, because it empties the table; what it takes, nobody has to delete any more
             for (OrderPoller poller : db.pollers()) {
@@ -344,17 +351,26 @@ class CrudBenchmarkTest {
                     db.analyze();
                 }
                 polls.add(PollerRace.run(poller, most, Set.copyOf(table), alive));
+                since = took(seconds, BenchCost.Part.POLLER_RACE, since);
             }
         } finally {
             pool.shutdownNow();
             deleteAll(db, Math.min(most, RACE_THREADS), alive);
-            REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, race, polls));
+            took(seconds, BenchCost.Part.CLEANUP, since);
+            REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, race, polls, warmUp, seconds));
             REPORT.write(REPORTS);
         }
         assertTrue(race.ok(), db.name() + ": the optimistic lock let more or fewer than one update win: " + race);
         for (PollerRace.Result p : polls) {
             assertTrue(p.ok(), db.name() + ": the pollers did not take every order exactly once: " + p);
         }
+    }
+
+    /** Adds the time since {@code since} to a part of the run; returns now. */
+    private static long took(Map<BenchCost.Part, Double> seconds, BenchCost.Part part, long since) {
+        long now = System.nanoTime();
+        seconds.merge(part, (now - since) / 1e9, Double::sum);
+        return now;
     }
 
     /** What the run left in the table, by a few threads at once: one after the other takes minutes over the network. */
@@ -369,9 +385,10 @@ class CrudBenchmarkTest {
 
     private static BenchReport.Result result(BenchTarget db, Duration firstConnect, int removed, List<Integer> ladder,
                                              List<OpStats> fills, List<BenchReport.Cell> cells, BenchReport.Race race,
-                                             List<PollerRace.Result> polls) {
+                                             List<PollerRace.Result> polls, BenchReport.Cell warmUp,
+                                             Map<BenchCost.Part, Double> seconds) {
         return new BenchReport.Result(db.kind(), db.name(), db.about(), firstConnect, removed, ladder,
-                List.copyOf(fills), List.copyOf(cells), race, List.copyOf(polls));
+                List.copyOf(fills), List.copyOf(cells), race, List.copyOf(polls), warmUp, new EnumMap<>(seconds));
     }
 
     /** Users {@code from} … {@code to - 1} of the table, ten orders each, by {@code threads} threads at once. */
