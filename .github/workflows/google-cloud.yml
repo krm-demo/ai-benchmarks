@@ -1,0 +1,39 @@
+# Google Cloud of the benchmark by hand: "status" shows the Firestore database, its indexes and the Spanner instances
+# (free: also a check that GitHub can sign in), "spanner-down" deletes what a run left behind. A run of aurora-benchmark
+# creates its own Spanner instance and deletes it at the end; this is for when something went wrong.
+name: google-cloud
+run-name: google-cloud ${{ inputs.command }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: status | spanner-down (deletes every Spanner instance aurora-benchmark-*)
+        type: choice
+        options: [status, spanner-down]
+        default: status
+
+permissions:
+  contents: read       # the Google token (id-token: write) only in the job that signs in
+
+concurrency:
+  group: aurora-benchmark      # never together with a run of the benchmark
+  cancel-in-progress: false
+
+jobs:
+  google-cloud:
+    permissions:
+      contents: read
+      id-token: write    # sign in to Google Cloud through OIDC, no stored keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+
+      - uses: ./.github/actions/google-cloud
+        with:
+          command: ${{ inputs.command }}
+          project-id: ${{ vars.GCP_PROJECT_ID }}
+          project-number: ${{ vars.GCP_PROJECT_NUMBER }}

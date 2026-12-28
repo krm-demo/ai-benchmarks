@@ -4,32 +4,38 @@ run-name: aurora-benchmark ${{ github.ref_name }} (${{ inputs.orders || '10000' 
 # Started by hand only (Actions > aurora-benchmark > Run workflow). Runs CrudBenchmarkTest of
 # aurora-dynamodb-s3: the same CRUD scenario on local databases (H2, Zonky's embedded Postgres,
 # DynamoDB Local, Flapdoodle's embedded MongoDB, MySQL in Docker) and on cloud ones (Aurora Serverless v2
-# PostgreSQL and MySQL, DynamoDB, S3 and S3 Express One Zone by id), and
+# PostgreSQL and MySQL, DynamoDB, S3 and S3 Express One Zone by id, MongoDB Atlas, Google's Firestore and Spanner), and
 # shows the page that the test writes (target/benchmark/summary.md) on the summary page of the run.
 #
 #   1. .github/actions/aurora up: creates both Aurora clusters, the DynamoDB table and the two S3
 #      buckets if they are not there (about 10 minutes), starts a cluster if someone stopped it; a
 #      paused one wakes up on the first connection (about 15 s), the test waits for it;
 #   2. .github/actions/aurora open: ports 5432 and 3306 for the IP of this runner only (closed at the end);
-#   3. runs the benchmark, writes the summary.
+#   3. .github/actions/google-cloud: the Firestore database is there all the time (empty, free); the Spanner
+#      instance is created just before the benchmark and deleted after it;
+#   4. runs the benchmark, writes the summary.
 # To create, stop or delete the databases without the benchmark: the workflow "aurora".
 # The databases stay: Aurora pauses itself after 15 idle minutes, DynamoDB and the empty bucket
 # cost nothing idle.
 #
 # NOT FREE. A run of the matrix (a table of 10 000 orders x threads 1, 4, 16, 64 ... 256) costs
-# about $0.35-0.45 (us-east-1, 2026-12):
+# about $0.35-0.45 in AWS (us-east-1, 2026-12), plus Atlas, Firestore and Spanner:
 #   Aurora PostgreSQL ~$0.03-0.10  0.5-2 ACU for the run plus 15 idle minutes before it pauses ($0.12 per ACU-hour)
 #   Aurora MySQL      ~$0.03-0.10  the same
 #   DynamoDB          ~$0.09       ~40 000 writes x 3 write units (table + 2 indexes), $0.625 per million
 #   S3                ~$0.12       ~24 000 PUTs at $0.005 per 1 000 (GETs and HEADs cost almost nothing)
 #   S3 Express        ~$0.03       ~24 000 PUTs at $0.00113 per 1 000
-#   MongoDB Atlas     ~$0.08-0.16  an M10 at $0.08 an hour for the job (1-1.5 hours), deleted at its end
+#   MongoDB Atlas     ~$0.08-0.16  an M10 at $0.08 an hour for the job (1.5-2 hours), deleted at its end
+#   Firestore         ~$0.07-0.15  $0.26 per million write units, $0.05 per million read units
+#   Spanner           ~$0.09-0.18  100 processing units at $0.09 an hour (one hour at least), deleted after the benchmark
 # plus about $8 a month while the stack exists (per Aurora cluster: public IPv4 $3.65, password $0.40).
 # The report of the run works out the cost of that run (BenchCost); details: aurora-dynamodb-s3/README.md.
 # The same code on the same AWS gives the same numbers: run it again when something changed.
 #
 # One-time setup: deploy infra/github-role.yaml and save its RoleArn as the repository variable
-# BENCH_ROLE_ARN (Settings > Secrets and variables > Actions > Variables).
+# BENCH_ROLE_ARN (Settings > Secrets and variables > Actions > Variables). Google Cloud: run
+# aurora-dynamodb-s3/infra/google/bootstrap.sh and save GCP_PROJECT_ID and GCP_PROJECT_NUMBER (REBUILD.md).
+# A cloud that is not set up is left out.
 on:
   workflow_dispatch:
     inputs:
@@ -60,6 +66,18 @@ on:
         description: MongoDB Atlas, an M10 in AWS created for this run and deleted after it (~$0.08-0.16)
         type: boolean
         default: true
+      firestore:
+        description: Google Firestore through its MongoDB API (~$0.07-0.15); from the branch main only
+        type: boolean
+        default: true
+      spanner:
+        description: Google Spanner, an instance created for this run and deleted after it (~$0.09-0.18); main only
+        type: boolean
+        default: true
+      publish:
+        description: Add the results to the public archive (untick for a try with a few targets)
+        type: boolean
+        default: true
 
 permissions:
   contents: read       # the AWS token (id-token: write) only in the job that signs in to AWS
@@ -73,7 +91,8 @@ env:
   STACK: aurora-benchmark
   ORDERS: ${{ inputs.orders || '10000' }}
   # without the role (not set up yet) only the local databases take part
-  WITH_AWS: ${{ vars.BENCH_ROLE_ARN != '' }}
+  # (and without any AWS target chosen, no AWS stack is created)
+  WITH_AWS: ${{ vars.BENCH_ROLE_ARN != '' && (inputs.aurora || inputs.dynamodb || inputs.mysql || inputs.s3 || inputs.s3express) }}
   WITH_AURORA: ${{ vars.BENCH_ROLE_ARN != '' && inputs.aurora }}
   WITH_DYNAMODB: ${{ vars.BENCH_ROLE_ARN != '' && inputs.dynamodb }}
   WITH_MYSQL: ${{ vars.BENCH_ROLE_ARN != '' && inputs.mysql }}
@@ -81,6 +100,9 @@ env:
   WITH_S3X: ${{ vars.BENCH_ROLE_ARN != '' && inputs.s3express }}
   # the Atlas project (variable) and its service account (secrets ATLAS_CLIENT_ID, ATLAS_CLIENT_SECRET)
   WITH_ATLAS: ${{ vars.ATLAS_PROJECT_ID != '' && inputs.atlas }}
+  # Google lets only the branch main sign in (infra/google/bootstrap.sh)
+  WITH_FIRESTORE: ${{ vars.GCP_PROJECT_ID != '' && github.ref == 'refs/heads/main' && inputs.firestore }}
+  WITH_SPANNER: ${{ vars.GCP_PROJECT_ID != '' && github.ref == 'refs/heads/main' && inputs.spanner }}
 
 defaults:
   run:
@@ -90,16 +112,25 @@ jobs:
   benchmark:
     permissions:
       contents: read
-      id-token: write    # sign in to AWS through OIDC, no stored keys
+      id-token: write    # sign in to AWS and Google Cloud through OIDC, no stored keys
     runs-on: ubuntu-latest
-    # The matrix on 10 000 orders up to 256 threads: about 1-1.5 hours for every target together
+    # The matrix on 10 000 orders up to 256 threads: about 1.5-2 hours for every target together
     # (more when the runner is far from the region), plus ~10 minutes when the stack is created;
     # the AWS session of the role lasts up to 4 hours
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # first: the cluster takes about 10 minutes, while the rest gets ready
+      # free, and before anything that costs money: a broken setup of Google stops the run here
+      - name: "Firestore: the database and its indexes are ready"
+        if: env.WITH_FIRESTORE == 'true'
+        uses: ./.github/actions/google-cloud
+        with:
+          command: firestore-open
+          project-id: ${{ vars.GCP_PROJECT_ID }}
+          project-number: ${{ vars.GCP_PROJECT_NUMBER }}
+
+      # early: the cluster takes about 10 minutes, while the rest gets ready
       - name: "Atlas: ask for an M10 cluster for this run"
         if: env.WITH_ATLAS == 'true'
         uses: ./.github/actions/atlas
@@ -162,8 +193,26 @@ jobs:
           client-id: ${{ secrets.ATLAS_CLIENT_ID }}
           client-secret: ${{ secrets.ATLAS_CLIENT_SECRET }}
 
+      # last, just before the benchmark: ready in a minute, paid while it exists
+      - name: "Spanner: an instance for this run"
+        if: env.WITH_SPANNER == 'true'
+        uses: ./.github/actions/google-cloud
+        with:
+          command: spanner-up
+          project-id: ${{ vars.GCP_PROJECT_ID }}
+          project-number: ${{ vars.GCP_PROJECT_NUMBER }}
+
       - name: Benchmark
         run: mvn -B test -Dbench.orders=$ORDERS
+
+      # always, also after a failure or a cancel: a forgotten instance costs about $2 a day
+      - name: "Spanner: delete the instance"
+        if: always() && env.WITH_SPANNER == 'true'
+        uses: ./.github/actions/google-cloud
+        with:
+          command: spanner-down
+          project-id: ${{ vars.GCP_PROJECT_ID }}
+          project-number: ${{ vars.GCP_PROJECT_NUMBER }}
 
       # the test writes the page itself (BenchReport): what was measured, how to read it, the numbers
       - name: Summary
@@ -201,7 +250,7 @@ jobs:
   # the benchmark wrote its results. Only that workflow may write, and only to gh-pages.
   publish:
     needs: benchmark
-    if: always() && (needs.benchmark.result == 'success' || needs.benchmark.result == 'failure')
+    if: always() && inputs.publish && (needs.benchmark.result == 'success' || needs.benchmark.result == 'failure')
     permissions:
       contents: write
       actions: read

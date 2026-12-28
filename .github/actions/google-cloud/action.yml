@@ -1,0 +1,106 @@
+name: google-cloud
+description: >-
+  Google Cloud for the aurora-dynamodb-s3 benchmark: the targets firestore and spanner, in the
+  project that aurora-dynamodb-s3/infra/google/bootstrap.sh prepared once. Signs in as the service
+  account ai-benchmarks-run through GitHub's OIDC (no stored keys; the branch main only) and leaves
+  the credentials for the steps after it: the benchmark gets its tokens from them.
+
+  Commands:
+    status          shows the Firestore database, its indexes and the Spanner instances; changes nothing, free
+    firestore-open  checks that the database and its indexes are ready and puts BENCH_FIRESTORE_URL
+                    into the job's environment (no secret in it)
+    spanner-up      deletes instances left by earlier runs (aurora-benchmark-*), creates the smallest one
+                    for this run (100 processing units, Standard edition) with the schema infra/google/spanner.ddl
+                    and puts BENCH_SPANNER_DATABASE into the job's environment
+    spanner-down    deletes every instance aurora-benchmark-* (run it with if: always())
+
+  Not free: Spanner costs about $0.09 an hour while the instance exists, one hour at least (2026-12).
+
+inputs:
+  command:
+    description: status | firestore-open | spanner-up | spanner-down
+    required: true
+  project-id:
+    required: true
+  project-number:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      with:
+        project_id: ${{ inputs.project-id }}
+        workload_identity_provider: projects/${{ inputs.project-number }}/locations/global/workloadIdentityPools/ai-benchmarks-github/providers/ai-benchmarks
+        service_account: ai-benchmarks-run@${{ inputs.project-id }}.iam.gserviceaccount.com
+
+    - shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        CLOUDSDK_CORE_PROJECT: ${{ inputs.project-id }}
+        CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
+        PROJECT: ${{ inputs.project-id }}
+        DATABASE: aurora-benchmark          # the same name in Firestore and inside the Spanner instance
+        PREFIX: aurora-benchmark-
+        INSTANCE: aurora-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+        CONFIG: regional-us-east4
+      run: |
+        set -euo pipefail
+        ddl="$GITHUB_WORKSPACE/aurora-dynamodb-s3/infra/google/spanner.ddl"
+        instances() { gcloud spanner instances list --format='value(name.basename())' | { grep "^$PREFIX" || true; }; }
+        # one line for each index: its state and its fields
+        indexes() {
+          gcloud firestore indexes composite list --database="$DATABASE" --format=json |
+            jq -r '.[] | select(.name | contains("/collectionGroups/orders/")) | .state + " " + ([.fields[].fieldPath] | join(", "))'
+        }
+        delete_instances() {
+          local i failed=0
+          for i in $(instances); do
+            echo "deleting the Spanner instance $i"
+            gcloud spanner instances delete "$i" || failed=1
+          done
+          if [ "$failed" = 1 ]; then
+            echo "::error::A Spanner instance is still there and costs about \$2 a day. Delete it by hand: https://console.cloud.google.com/spanner/instances?project=$PROJECT"
+            return 1
+          fi
+        }
+
+        case "$COMMAND" in
+          status)
+            echo "Firestore:"
+            gcloud firestore databases describe --database="$DATABASE" --format='value(name,databaseEdition,locationId)'
+            indexes | sed 's/^/  /'
+            echo "Spanner instances of runs:"; instances | sed 's/^/  /'
+            echo "::notice::Google Cloud: signed in; $(indexes | grep -c '^READY ' || true) of 4 Firestore indexes are ready; Spanner instances left behind: $(instances | wc -l)"
+            ;;
+
+          firestore-open)
+            ready=$(indexes | grep -c '^READY ' || true)
+            if [ "$ready" -lt 4 ]; then
+              # without them every search would read the whole table: slow, and dear
+              echo "::error::Firestore: only $ready of 4 indexes are ready. Run infra/google/bootstrap.sh again."; indexes; exit 1
+            fi
+            read -r uid location < <(gcloud firestore databases describe --database="$DATABASE" --format='value(uid,locationId)')
+            [ -n "$uid" ] && [ -n "$location" ]
+            echo "BENCH_FIRESTORE_URL=mongodb://$uid.$location.firestore.goog:443/$DATABASE?loadBalanced=true&tls=true&retryWrites=false" >> "$GITHUB_ENV"
+            echo "Firestore $DATABASE in $location is ready"
+            ;;
+
+          spanner-up)
+            delete_instances
+            gcloud spanner instances create "$INSTANCE" --config="$CONFIG" --edition=STANDARD --processing-units=100 \
+              --description="aurora-benchmark" --default-backup-schedule-type=NONE --format=none
+            gcloud spanner databases create "$DATABASE" --instance="$INSTANCE" --ddl-file="$ddl" --format=none
+            echo "BENCH_SPANNER_DATABASE=projects/$PROJECT/instances/$INSTANCE/databases/$DATABASE" >> "$GITHUB_ENV"
+            echo "Spanner $INSTANCE is ready"
+            ;;
+
+          spanner-down)
+            delete_instances
+            echo "Spanner instances left:"; instances | sed 's/^/  /'
+            ;;
+
+          *)
+            echo "unknown command: $COMMAND" >&2; exit 1
+            ;;
+        esac

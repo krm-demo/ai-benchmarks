@@ -1,14 +1,17 @@
-# Bring the cloud side back: AWS and MongoDB Atlas
+# Bring the cloud side back: AWS, MongoDB Atlas and Google Cloud
 
 The databases of this benchmark are disposable. Delete them whenever they are not needed; one
 command creates them again, runs the benchmark and publishes the results.
 
 **State on 2026-12-22:** the AWS stack is deleted and there is no Atlas cluster, so nothing here
 costs money. The one-time setup (role, Atlas service account, variables, secrets) is in place.
+**Since 2026-12-28** the benchmark can take Google's Firestore and Spanner along; their one-time setup is still to be
+done: [Google Cloud](#google-cloud-firestore-and-spanner-once). Until then a run leaves them out.
 
 ## The next round, step by step
 
-1. The free check of both clouds: [Check that a run can start](#check-that-a-run-can-start-free-changes-nothing).
+0. Once: [Google Cloud](#google-cloud-firestore-and-spanner-once), and there its cheap first try.
+1. The free check of the clouds: [Check that a run can start](#check-that-a-run-can-start-free-changes-nothing).
 2. A cheap try first, because the current template has not been created in AWS yet (see
    [Tested and not tested](#tested-and-not-tested)):
    ```
@@ -30,10 +33,11 @@ or in the browser: [Actions → aurora-benchmark](https://github.com/krm-demo/ai
 1. asks MongoDB Atlas for a new M10 cluster;
 2. creates the AWS stack `aurora-benchmark` when it is missing (about 10 minutes): both Aurora
    clusters, the DynamoDB table, both S3 buckets, the security group, new passwords;
-3. opens both for its own IP only, runs the benchmark, closes the ports;
+3. opens both for its own IP only, creates a Spanner instance, runs the benchmark, deletes the instance, closes the ports;
 4. deletes the Atlas cluster and publishes the results to https://krm-demo.github.io/ai-benchmarks/.
 
-It takes 1–1.5 hours and costs about $0.45–0.60. Atlas costs nothing between runs. **The AWS stack
+It takes about 1.5–2 hours and costs about $0.60–0.95 (AWS 0.35–0.45, Atlas 0.08–0.16, Firestore 0.07–0.15, Spanner
+0.09–0.18). Atlas, Firestore and Spanner cost nothing between runs. **The AWS stack
 stays and costs about $8 a month until it is deleted.** For a cheap try use the input `orders` = 1000.
 
 ## Delete the AWS part after a run
@@ -53,11 +57,50 @@ account in Atlas, the variables and secrets of this repository, the published re
 ```
 gh workflow run aurora.yml --repo krm-demo/ai-benchmarks -f command=status
 gh workflow run atlas.yml --repo krm-demo/ai-benchmarks -f command=status
+gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=status
 ```
 
 - `aurora`: GitHub can sign in to AWS; it says whether the stack exists ("there is no stack" is fine).
 - `atlas`: GitHub can sign in to Atlas; it lists the clusters (none between runs) and the day when
   the secret of the service account expires.
+- `google-cloud`: GitHub can sign in to Google; it shows the Firestore database, its four indexes (all `READY`) and the
+  Spanner instances (none between runs).
+
+## Google Cloud: Firestore and Spanner (once)
+
+By the owner of the Google project. It costs nothing by itself.
+
+1. Open [Cloud Shell](https://shell.cloud.google.com), signed in to the account of the project, and run there (the id
+   of the project is `krm-demo-519005`):
+   ```
+   curl -fsSLO https://raw.githubusercontent.com/krm-demo/ai-benchmarks/main/aurora-dynamodb-s3/infra/google/bootstrap.sh
+   bash bootstrap.sh krm-demo-519005
+   ```
+   It says what it will do and waits for Enter: an empty Firestore database with four indexes, a service account
+   without a key, and the trust in the branch `main` of this repository. It ends with a box `READY`. To run it
+   again does no harm.
+2. Save the two values of the box as variables of this repository, `GCP_PROJECT_ID` last (it switches both targets
+   on). On a computer with `gh`, the script of [gh-ops](https://github.com/krm-demo/gh-ops) asks for the box and sets
+   them:
+   ```
+   bash <(gh api -H "Accept: application/vnd.github.raw" repos/krm-demo/gh-ops/contents/scripts/set-repo-variables.sh) krm-demo/ai-benchmarks
+   ```
+   or by hand: [Settings → Secrets and variables → Actions → Variables](https://github.com/krm-demo/ai-benchmarks/settings/variables/actions).
+3. The free check: `gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=status`.
+4. A first try of Google alone, before a full run: about $0.12, no AWS stack, no Atlas cluster, not published:
+   ```
+   gh workflow run aurora-benchmark.yml --repo krm-demo/ai-benchmarks -f orders=1000 -f publish=false -f atlas=false \
+     -f aurora=false -f mysql=false -f dynamodb=false -f s3=false -f s3express=false
+   ```
+   Look at three things in its log and report: the line `[firestore] the plan of load by id` (see below), the race of both
+   (one winner in every round), and that the step *Spanner: delete the instance* left none.
+
+**The plan of load by id.** Firestore makes no index on `_id` by itself, and Google's pages do not say whether a
+search by `_id` needs one. If the plan shows a scan of the table (`TableScan`), a full run would read the table for
+every load, update and delete, and cost about $2 instead of $0.15: then add the line `index _id` to `bootstrap.sh`, run it
+again, and only then start the full run.
+
+To take all of it away: `infra/google/delete.sh`, in the same way as the first step.
 
 ## When the secret of Atlas has expired
 
@@ -96,7 +139,9 @@ workflow `atlas` fails to sign in. Only the owner can do this, signed in to Atla
    gh secret set ATLAS_CLIENT_SECRET --repo krm-demo/ai-benchmarks
    ```
 
-Then the free check, then the run. Without `BENCH_ROLE_ARN` or `ATLAS_PROJECT_ID` the run leaves
+**Google Cloud**: [as above](#google-cloud-firestore-and-spanner-once), with the id of your project.
+
+Then the free check, then the run. Without `BENCH_ROLE_ARN`, `ATLAS_PROJECT_ID` or `GCP_PROJECT_ID` the run leaves
 that cloud out and measures the rest.
 
 ## When a run cannot create or update the stack
@@ -112,6 +157,12 @@ An Atlas cluster that a broken run left behind costs about $2 a day; the next ru
 gh workflow run atlas.yml --repo krm-demo/ai-benchmarks -f command=down
 ```
 
+A Spanner instance left behind costs about $2 a day too, with the same two cures:
+
+```
+gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=spanner-down
+```
+
 ## Tested and not tested
 
 | what | state |
@@ -121,5 +172,9 @@ gh workflow run atlas.yml --repo krm-demo/ai-benchmarks -f command=down
 | creating the stack from nothing and a full run with Atlas | worked on 2026-12-06 and 2026-12-07, with the template and code of that time |
 | creating the stack from the **current** template (the index `byAccount`), and the current code against the cloud | **not tested**: only the local targets have run since the change of 2026-12-13 |
 | `atlas` `down` with a cluster left behind, a new Atlas secret, the setup from nothing in new accounts | **not tested** as written here |
+| Firestore: the way of working of its target (no index created, `hello`, the plan of a load) | tested in every build against the embedded `mongod`, which is not Firestore |
+| Spanner: the schema, every query and the race | tested in every build against Google's emulator in Docker, which is not Spanner |
+| `infra/google/bootstrap.sh`, `delete.sh`, the action `google-cloud` | run against a stand-in for `gcloud` on 2026-12-28; the real `gcloud` accepts their flags. **Not run** in a Google project |
+| the sign-in to Google, the real Firestore and Spanner, their speed and cost, the credentials after an hour of a run | **not tested**: only the first real run can tell |
 
 Change this table, and the state at the top, after the next round.

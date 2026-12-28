@@ -1,8 +1,12 @@
 package org.krmdemo.benchmarks.aurora;
 
 import com.mongodb.ConnectionString;
+import com.google.auth.oauth2.AccessToken;
+import com.google.auth.oauth2.GoogleCredentials;
 import com.mongodb.ErrorCategory;
 import com.mongodb.MongoClientSettings;
+import com.mongodb.MongoCredential;
+import com.mongodb.MongoException;
 import com.mongodb.MongoWriteException;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
@@ -30,6 +34,9 @@ import org.krmdemo.benchmarks.aurora.model.OrderType;
 import org.krmdemo.benchmarks.aurora.persistence.UuidV7Generator;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -39,6 +46,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.LongAdder;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -58,9 +68,21 @@ import java.util.regex.Pattern;
  *   <li>the newest order of every user is one aggregation ({@code $sort} + {@code $group}
  *       with {@code $first}), the counterpart of {@code DISTINCT ON}.</li>
  * </ul>
- * Two places: {@link #embedded()} starts a real {@code mongod} next to the test (Flapdoodle; the
+ * Three places: {@link #embedded()} starts a real {@code mongod} next to the test (Flapdoodle; the
  * binary is downloaded once into {@code ~/.embedmongo}, no Docker); {@link #remote} connects by
- * a connection string, for example to MongoDB Atlas.
+ * a connection string, for example to MongoDB Atlas; {@link #firestore} is Google's Firestore
+ * (Enterprise edition), which speaks the MongoDB protocol. The documents, the queries and the
+ * updates are the same everywhere. What is different in Firestore:
+ * <ul>
+ *   <li>a connection reaches one database, the one in the URL, which exists beforehand;</li>
+ *   <li>the indexes exist beforehand too ({@code infra/google/bootstrap.sh}): building one takes
+ *       minutes even in an empty database, and the account of the workflow may not create any;</li>
+ *   <li>{@link #ping()} is the command {@code hello}: {@code ping} is not among the commands that
+ *       Google lists as supported;</li>
+ *   <li>a write that meets another one may be refused with the error 112 (contention): nothing was
+ *       written, so it is sent again, inside the measured time of the operation. A {@code mongod}
+ *       does the same by itself.</li>
+ * </ul>
  */
 final class MongoTarget implements BenchTarget {
 
@@ -68,35 +90,55 @@ final class MongoTarget implements BenchTarget {
     static final Version.Main EMBEDDED_VERSION = Version.Main.V8_0;
 
     private static final String DATABASE = "aurora_benchmark";
-    private static final String COLLECTION = "orders";
+    static final String COLLECTION = "orders";
+    /** The fields of every index, in their order; {@code infra/google/bootstrap.sh} creates the same ones. */
+    static final List<List<String>> INDEXES = List.of(
+            List.of("payload.userId", "payload.orderType"),
+            List.of("payload.orderStatus"),
+            List.of("payload.accountInfo.accountId"),
+            List.of("payload.shippingInfo.addressId"));
+    /** Firestore's "Aborted" (WriteConflict in MongoDB): contention, nothing was written. */
+    private static final int WRITE_CONFLICT = 112;
+    private static final int WRITE_ATTEMPTS = 10;
     private static final JsonWriterSettings RELAXED = JsonWriterSettings.builder().outputMode(JsonMode.RELAXED).build();
 
     private final String name;
     private final Kind kind;
     private final String where;
     private final TransitionWalker.ReachedState<RunningMongodProcess> mongod;
+    private final ConnectionString url;
+    private final boolean firestore;
     private final MongoClient client;
+    private final MongoDatabase db;
     private final MongoCollection<Document> orders;
+    private final LongAdder conflicts = new LongAdder();
     private final JsonMapper json = JsonMapper.builder().build();
     private final UuidV7Generator ids = new UuidV7Generator();
 
     private MongoTarget(String name, Kind kind, String where,
-                        TransitionWalker.ReachedState<RunningMongodProcess> mongod, ConnectionString url) {
+                        TransitionWalker.ReachedState<RunningMongodProcess> mongod, ConnectionString url,
+                        boolean firestore, MongoCredential credential) {
         this.name = name;
         this.kind = kind;
         this.mongod = mongod;
-        this.client = MongoClients.create(MongoClientSettings.builder()
+        this.url = url;
+        this.firestore = firestore;
+        MongoClientSettings.Builder settings = MongoClientSettings.builder()
                 .applyConnectionString(url)
-                .uuidRepresentation(UuidRepresentation.STANDARD)
-                .build());
-        MongoDatabase db = client.getDatabase(DATABASE);
+                .uuidRepresentation(UuidRepresentation.STANDARD);
+        if (credential != null) {
+            settings.credential(credential);
+        }
+        this.client = MongoClients.create(settings.build());
+        this.db = client.getDatabase(firestore ? url.getDatabase() : DATABASE);
         this.orders = db.getCollection(COLLECTION);
-        orders.createIndex(Indexes.ascending("payload.userId", "payload.orderType"));
-        orders.createIndex(Indexes.ascending("payload.orderStatus"));
-        orders.createIndex(Indexes.ascending("payload.accountInfo.accountId"));
-        orders.createIndex(Indexes.ascending("payload.shippingInfo.addressId"));
+        if (firestore) {
+            System.out.println("[" + name + "] the plan of load by id: " + planOfLoad());
+        } else {
+            INDEXES.forEach(fields -> orders.createIndex(Indexes.ascending(fields)));
+        }
         String version = db.runCommand(new Document("buildInfo", 1)).getString("version");
-        this.where = where + ", MongoDB " + version;
+        this.where = where + (firestore ? ", the protocol of MongoDB " : ", MongoDB ") + version;
     }
 
     /** A mongod process on a free local port, started by Flapdoodle. */
@@ -105,7 +147,7 @@ final class MongoTarget implements BenchTarget {
         try {
             ServerAddress a = mongod.current().getServerAddress();
             return new MongoTarget("embedded-mongo", Kind.LOCAL, "mongod started by Flapdoodle on this machine",
-                    mongod, new ConnectionString("mongodb://" + a.getHost() + ":" + a.getPort()));
+                    mongod, new ConnectionString("mongodb://" + a.getHost() + ":" + a.getPort()), false, null);
         } catch (RuntimeException e) {
             mongod.close();
             throw e;
@@ -115,7 +157,54 @@ final class MongoTarget implements BenchTarget {
     /** A MongoDB reached by a connection string ({@code mongodb+srv://user:password@host/}). */
     static MongoTarget remote(String name, String url) {
         ConnectionString cs = new ConnectionString(url);
-        return new MongoTarget(name, Kind.CLOUD, String.join(",", cs.getHosts()), null, cs);
+        return new MongoTarget(name, Kind.CLOUD, String.join(",", cs.getHosts()), null, cs, false, null);
+    }
+
+    /**
+     * A Firestore database (Enterprise edition) through its MongoDB API, for example
+     * {@code mongodb://UID.LOCATION.firestore.goog:443/DATABASE?loadBalanced=true&tls=true&retryWrites=false}.
+     * No password: it signs in with a token of Google's Application Default Credentials (in the
+     * workflow the short-lived ones of google-github-actions/auth).
+     */
+    static MongoTarget firestore(String url) {
+        GoogleCredentials google;
+        try {
+            google = GoogleCredentials.getApplicationDefault()
+                    .createScoped("https://www.googleapis.com/auth/cloud-platform");
+        } catch (IOException e) {
+            throw new UncheckedIOException("no Google credentials to sign in to Firestore with", e);
+        }
+        return firestore(new ConnectionString(url), MongoCredential.createOidcCredential(null)
+                .withMechanismProperty(MongoCredential.OIDC_CALLBACK_KEY, tokenOf(google)));
+    }
+
+    /** The way of {@link #firestore(String)} to work, on any MongoDB whose indexes exist: for its test. */
+    static MongoTarget firestore(ConnectionString url, MongoCredential credential) {
+        if (url.getDatabase() == null) {
+            throw new IllegalArgumentException("the URL of Firestore must name its database");
+        }
+        return new MongoTarget("firestore", Kind.CLOUD,
+                "Google Firestore, Enterprise edition, " + String.join(",", url.getHosts()), null, url, true, credential);
+    }
+
+    /** The driver asks for a token when it opens connections; a token lives an hour, the library renews it. */
+    static MongoCredential.OidcCallback tokenOf(GoogleCredentials google) {
+        return context -> {
+            try {
+                google.refreshIfExpired();
+            } catch (IOException e) {
+                throw new UncheckedIOException("no access token from Google", e);
+            }
+            AccessToken token = google.getAccessToken();
+            Duration left = Duration.between(Instant.now(), token.getExpirationTime().toInstant());
+            return new MongoCredential.OidcCallbackResult(token.getTokenValue(),
+                    left.compareTo(Duration.ofSeconds(1)) < 0 ? Duration.ofSeconds(1) : left);
+        };
+    }
+
+    /** Where it is connected to, with the database when the URL names one. */
+    ConnectionString url() {
+        return url;
     }
 
     @Override public String name() { return name; }
@@ -123,13 +212,14 @@ final class MongoTarget implements BenchTarget {
 
     @Override
     public String about() {
-        return where + ", one document per order, the payload as a sub-document";
+        return where + ", one document per order, the payload as a sub-document"
+                + (conflicts.sum() == 0 ? "" : "; " + conflicts.sum() + " writes were sent again after the error 112 (contention)");
     }
 
-    /** The {@code ping} command: the round trip alone. */
+    /** The {@code ping} command ({@code hello} in Firestore): the round trip alone, no document is read. */
     @Override
     public void ping() {
-        client.getDatabase(DATABASE).runCommand(new Document("ping", 1));
+        db.runCommand(new Document(firestore ? "hello" : "ping", 1));
     }
 
     @Override
@@ -140,10 +230,11 @@ final class MongoTarget implements BenchTarget {
         Instant now = Instant.now();
         UUID id = ids.next(now.toEpochMilli());
         Date at = Date.from(now);
+        Document row = new Document("_id", id).append("version", 1)
+                .append("createdAt", at).append("lastUpdatedAt", at)
+                .append("payload", payload(order));
         try {
-            orders.insertOne(new Document("_id", id).append("version", 1)
-                    .append("createdAt", at).append("lastUpdatedAt", at)
-                    .append("payload", payload(order)));
+            write(() -> orders.insertOne(row));
         } catch (MongoWriteException e) {
             if (e.getError().getCategory() == ErrorCategory.DUPLICATE_KEY) {
                 throw new IllegalStateException("order " + id + " exists already", e);
@@ -162,10 +253,10 @@ final class MongoTarget implements BenchTarget {
     public Order update(Order order) {
         int expected = Math.toIntExact(order.version());
         Date at = new Date();
-        long matched = orders.updateOne(
-                Filters.and(Filters.eq("_id", order.orderId()), Filters.eq("version", expected)),
-                Updates.combine(Updates.set("version", expected + 1), Updates.set("lastUpdatedAt", at),
-                        Updates.set("payload", payload(order)))).getMatchedCount();
+        Bson filter = Filters.and(Filters.eq("_id", order.orderId()), Filters.eq("version", expected));
+        Bson change = Updates.combine(Updates.set("version", expected + 1), Updates.set("lastUpdatedAt", at),
+                Updates.set("payload", payload(order)));
+        long matched = write(() -> orders.updateOne(filter, change)).getMatchedCount();
         if (matched != 1) {
             throw new IllegalStateException("version " + expected + " of " + order.orderId() + " is not the stored one");
         }
@@ -174,7 +265,7 @@ final class MongoTarget implements BenchTarget {
 
     @Override
     public boolean delete(UUID orderId) {
-        return orders.deleteOne(Filters.eq("_id", orderId)).getDeletedCount() == 1;
+        return write(() -> orders.deleteOne(Filters.eq("_id", orderId))).getDeletedCount() == 1;
     }
 
     /** As in Postgres: the newest by lastUpdatedAt of the type that is not cancelled. */
@@ -203,7 +294,7 @@ final class MongoTarget implements BenchTarget {
     @Override
     public OptionalInt latestOrderPerUser(String userIdPrefix) {
         List<Document> newest = orders.aggregate(List.of(
-                Aggregates.match(Filters.regex("payload.userId", "^" + Pattern.quote(userIdPrefix))),
+                Aggregates.match(Filters.regex("payload.userId", startsWith(userIdPrefix))),
                 Aggregates.sort(Sorts.orderBy(Sorts.ascending("payload.userId"), Sorts.descending("lastUpdatedAt"))),
                 Aggregates.group("$payload.userId", Accumulators.first("id", "$_id"))
         )).into(new ArrayList<>());
@@ -213,7 +304,7 @@ final class MongoTarget implements BenchTarget {
     /** Orders of the users with the prefix that an earlier run left behind (it died half-way). */
     int deleteByUserPrefix(String userIdPrefix) {
         return Math.toIntExact(orders.deleteMany(
-                Filters.regex("payload.userId", "^" + Pattern.quote(userIdPrefix))).getDeletedCount());
+                Filters.regex("payload.userId", startsWith(userIdPrefix))).getDeletedCount());
     }
 
     @Override
@@ -224,6 +315,48 @@ final class MongoTarget implements BenchTarget {
             if (mongod != null) {
                 mongod.close();
             }
+        }
+    }
+
+    /** Quoted only when it has to be: every MongoDB finds the range of an index from a plain prefix. */
+    private static String startsWith(String prefix) {
+        return "^" + (prefix.matches("[A-Za-z0-9-]+") ? prefix : Pattern.quote(prefix));
+    }
+
+    /**
+     * One write; in Firestore sent again when it was refused because of contention, after a short
+     * random pause that doubles. An update that lost the race then finds another version, as anywhere.
+     */
+    private <T> T write(Supplier<T> operation) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return operation.get();
+            } catch (MongoException e) {
+                if (!firestore || e.getCode() != WRITE_CONFLICT || attempt == WRITE_ATTEMPTS) {
+                    throw e;
+                }
+                conflicts.increment();
+                try {
+                    Thread.sleep(ThreadLocalRandom.current().nextLong(5, 10L << Math.min(attempt, 7)));
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /**
+     * How Firestore finds a document by its {@code _id}: it makes no index on {@code _id} by itself,
+     * and a scan of the table for every order would be slow and dear. For the log, never a failure.
+     */
+    private String planOfLoad() {
+        try {
+            return db.runCommand(new Document("explain",
+                    new Document("find", COLLECTION).append("filter", new Document("_id", ids.next(0))))
+                    .append("verbosity", "queryPlanner")).toJson(RELAXED);
+        } catch (MongoException e) {
+            return "not available (" + e.getMessage() + ")";
         }
     }
 

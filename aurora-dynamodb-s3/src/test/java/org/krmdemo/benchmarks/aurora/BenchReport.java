@@ -277,7 +277,8 @@ final class BenchReport {
             SQL targets; autovacuum would do it a little later by itself). Then a **cell** for every number
             of threads K, each operation as one step of K threads that start together:
             0. *ping*: the cheapest request (`SELECT 1`; in DynamoDB a read of a key that does not exist;
-               in S3 and S3 Express a HEAD of a key that does not exist; in MongoDB the `ping` command):
+               in S3 and S3 Express a HEAD of a key that does not exist; in MongoDB the `ping` command,
+               in Firestore `hello`):
                the round trip alone. Every other line minus *ping* is the database itself;
             1. *create*: new orders, ten per user, of random types (the cell's own users);
             2. *load by id*: random orders of the table;
@@ -287,7 +288,7 @@ final class BenchReport {
                that is not cancelled), *orders of a user*, *active orders of a user*, *orders of an account*;
             5. *newest order per user*: one query over all users of the table, ten times per cell:
                `DISTINCT ON` in Postgres, `ROW_NUMBER() OVER (PARTITION BY …)` in H2 and MySQL,
-               `$sort` + `$group` with `$first` in MongoDB;
+               `$sort` + `$group` with `$first` in MongoDB and Firestore, `ANY_VALUE(… HAVING MAX …)` in Spanner;
             6. *delete*: the orders that this cell created, so the table keeps its size.
 
             **Warm-up**: before the first cell, one cell of 8 threads that is not counted (JIT, connection
@@ -295,7 +296,7 @@ final class BenchReport {
             **How many**: each operation max(100, 20 × K) times per cell, shared out evenly among the K
             threads (*newest order per user*: ten). **Threads**: up to 32 for the local targets (they share
             the runner's 4 vCPUs with the test), 128 for Aurora PostgreSQL, 64 for Aurora MySQL (about a
-            hundred connections at 2 ACU), 100 for MongoDB Atlas, 256 for DynamoDB, S3 and S3 Express (only
+            hundred connections at 2 ACU), 100 for MongoDB Atlas, Firestore and Spanner, 256 for DynamoDB, S3 and S3 Express (only
             the network limits them). Each thread has its own connection: a JDBC pool of that size, the
             driver's pool (MongoDB), the SDK's HTTP pool.
 
@@ -329,12 +330,26 @@ final class BenchReport {
             Postgres migration on the paths inside the payload. *update* is one `updateOne`
             whose filter has both the id and the expected version (the optimistic lock).
 
+            **Firestore** (Google's, Enterprise edition) speaks the protocol of MongoDB, so it runs the
+            same code as MongoDB Atlas: the same documents, indexes, queries and updates, the same
+            driver and as many threads. It has no cluster: every operation is billed by the size of what
+            it reads and writes, as in DynamoDB. A write that Firestore refuses because of contention
+            (error 112, nothing was written) is sent again, inside the time of its operation; how many
+            there were stands in the line about the target.
+
+            **Spanner** (Google's) is SQL over data that is replicated and split between machines. The
+            table has the shape of the Postgres row, with generated columns and their indexes as in
+            MySQL. *create* is one commit, one round trip; *update* and *delete* are a statement and a
+            commit, two round trips, so they cannot be faster than twice the *ping*. It runs with 100
+            processing units, a tenth of a node: where the speedup stops, that size has met its limit.
+
             **The numbers**
             - *p50* (median): half of the operations were faster than this;
             - *p99*: 1 in 100 was slower; the first cells also carry the warm-up (JIT, caches, a database waking up);
             - *ops/s*: the operations of a step / its time on the clock.
 
-            The cloud numbers include the round trip from the GitHub runner (Azure) to AWS. Where
+            The cloud numbers include the round trip from the GitHub runner (Azure) to AWS,
+            for Firestore and Spanner to Google Cloud (us-east4, Northern Virginia, next to AWS us-east-1). Where
             the runner is changes from run to run, and with it *ping*: compare the cloud lines
             with the *ping* of the same run. The local targets cost nothing and need no network, but
             only the embedded Postgres runs the same code as Aurora (JSONB, the same schema.sql);

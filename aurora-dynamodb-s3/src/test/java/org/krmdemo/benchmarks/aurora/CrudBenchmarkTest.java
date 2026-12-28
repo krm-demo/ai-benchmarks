@@ -69,7 +69,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * when {@code BENCH_MYSQL_URL}, {@code BENCH_MYSQL_USER} and {@code BENCH_MYSQL_PASSWORD} are set,
  * DynamoDB when {@code BENCH_DDB_TABLE} is set, S3 when {@code BENCH_S3_BUCKET} is set, S3 Express
  * when {@code BENCH_S3X_BUCKET} is set (all with AWS credentials and region in the environment),
- * MongoDB Atlas when {@code BENCH_MONGO_URL} is set.
+ * MongoDB Atlas when {@code BENCH_MONGO_URL} is set, Firestore when {@code BENCH_FIRESTORE_URL} is
+ * set and Spanner when {@code BENCH_SPANNER_DATABASE} is set (both with Google's Application Default
+ * Credentials).
  *
  * <p>The test explains its own numbers: {@link BenchReport} writes
  * {@code target/benchmark/summary.md} and {@code results.json}.
@@ -86,7 +88,7 @@ class CrudBenchmarkTest {
     static final List<Integer> SIZES = sizes(System.getProperty("bench.sizes", String.valueOf(MAX_TABLE)));
     /**
      * The ladder of threads; each target adds its own most (32 locally, 64 for Aurora MySQL, 100
-     * for Atlas, 128 for Aurora PostgreSQL). The full ladder 1, 2, 4 … 256 of the first matrix
+     * for Atlas, Firestore and Spanner, 128 for Aurora PostgreSQL). The full ladder 1, 2, 4 … 256 of the first matrix
      * showed the cloud targets in proportion all the way (ops/s ≈ K ÷ ping): every fourth step
      * says the same.
      */
@@ -188,7 +190,7 @@ class CrudBenchmarkTest {
         }
     }
 
-    // ---------------------------------------------------------------- cloud: AWS
+    // ---------------------------------------------------------------- cloud: AWS, Atlas, Google
     // The threads mostly wait for the network: as many as the database allows connections.
 
     /** Aurora PostgreSQL at 2 ACU at most allows a few hundred connections: up to 128 threads. */
@@ -263,6 +265,31 @@ class CrudBenchmarkTest {
         }
     }
 
+    /** Firestore (Enterprise edition) through its MongoDB API: the code, the driver's pool and the threads of Atlas. */
+    @Test
+    @org.junit.jupiter.api.Order(12)
+    void firestore() throws Exception {
+        String url = System.getenv("BENCH_FIRESTORE_URL");
+        assumeTrue(url != null && !url.isBlank(), "BENCH_FIRESTORE_URL is not set");
+        try (MongoTarget firestore = MongoTarget.firestore(url)) {
+            run(firestore, null, firestore::deleteByUserPrefix, 100);
+        }
+    }
+
+    /**
+     * Spanner with 100 processing units, the least there is: up to 100 threads. A tenth of a node has a
+     * tenth of its processor, so the limit in the report is that of this size, not of Spanner.
+     */
+    @Test
+    @org.junit.jupiter.api.Order(13)
+    void spanner() throws Exception {
+        String database = System.getenv("BENCH_SPANNER_DATABASE");
+        assumeTrue(database != null && !database.isBlank(), "BENCH_SPANNER_DATABASE is not set");
+        try (SpannerTarget spanner = SpannerTarget.remote(database)) {
+            run(spanner, null, prefix -> 0, 100);
+        }
+    }
+
     // ---------------------------------------------------------------- the matrix
 
     private interface Cleaner {
@@ -305,13 +332,21 @@ class CrudBenchmarkTest {
             race = race(db, runPrefix + "r", alive);
         } finally {
             pool.shutdownNow();
-            for (UUID id : alive) {
-                db.delete(id);
-            }
+            deleteAll(db, Math.min(most, RACE_THREADS), alive);
             REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, race));
             REPORT.write(REPORTS);
         }
         assertTrue(race.ok(), db.name() + ": the optimistic lock let more or fewer than one update win: " + race);
+    }
+
+    /** What the run left in the table, by a few threads at once: one after the other takes minutes over the network. */
+    private static void deleteAll(BenchTarget db, int threads, Set<UUID> alive) throws Exception {
+        try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
+            List<Future<Boolean>> deletes = alive.stream().map(id -> pool.submit(() -> db.delete(id))).toList();
+            for (Future<Boolean> d : deletes) {
+                d.get();
+            }
+        }
     }
 
     private static BenchReport.Result result(BenchTarget db, Duration firstConnect, int removed, List<Integer> ladder,
