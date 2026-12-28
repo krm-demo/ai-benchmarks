@@ -5,7 +5,7 @@ import java.util.Currency;
 import java.util.Set;
 
 /**
- * Filters of {@code OrderJdbcClient.search}. Every field is optional; the given ones are
+ * Filters of {@code OrderTable.search}. Every field is optional; the given ones are
  * combined with AND. Results are ordered by creation time, newest first.
  *
  * @param createdFrom created at or after (inclusive, UTC)

@@ -179,6 +179,11 @@ final class SpannerTarget implements BenchTarget {
     }
 
     @Override
+    public List<OrderPoller> pollers() {
+        return List.of(new OrderPoller.Spanner(db, COLUMNS, this::toOrder));
+    }
+
+    @Override
     public void close() {
         spanner.close();
     }

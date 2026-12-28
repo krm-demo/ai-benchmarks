@@ -48,7 +48,8 @@ import java.util.concurrent.ConcurrentHashMap;
 final class S3Target implements BenchTarget {
 
     private static final String PREFIX = "orders/";
-    private static final String PING_KEY = PREFIX + "ping-no-such-key.json";
+    private static final String SUFFIX = ".json";
+    private static final String PING_KEY = PREFIX + "ping-no-such-key" + SUFFIX;
 
     private final S3Client s3;
     private final String bucket;
@@ -60,7 +61,7 @@ final class S3Target implements BenchTarget {
 
     private record Tag(long version, String etag) {}
 
-    private S3Target(S3Client s3, String bucket, boolean express) {
+    S3Target(S3Client s3, String bucket, boolean express) {
         this.s3 = s3;
         this.bucket = bucket;
         this.express = express;
@@ -131,12 +132,9 @@ final class S3Target implements BenchTarget {
         } catch (NoSuchKeyException e) {
             return Optional.empty();
         }
-        Map<String, String> m = r.response().metadata();
-        long version = Long.parseLong(m.get("version"));
-        etags.put(orderId, new Tag(version, r.response().eTag()));
-        Order p = json.readValue(r.asUtf8String(), Body.class).order();
-        return Optional.of(withSystemFields(p, orderId,
-                Instant.parse(m.get("created-at")), Instant.parse(m.get("last-updated-at")), version));
+        Order order = toOrder(orderId, r);
+        etags.put(orderId, new Tag(order.version(), r.response().eTag()));
+        return Optional.of(order);
     }
 
     @Override
@@ -195,6 +193,12 @@ final class S3Target implements BenchTarget {
     }
 
     @Override
+    public List<OrderPoller> pollers() {
+        return List.of(new OrderPoller.S3(s3, bucket, PREFIX, (key, object) ->
+                toOrder(UUID.fromString(key.substring(PREFIX.length(), key.length() - SUFFIX.length())), object)));
+    }
+
+    @Override
     public void close() {
         s3.close();
     }
@@ -202,7 +206,7 @@ final class S3Target implements BenchTarget {
     // ---------------------------------------------------------------- mapping
 
     private static String key(UUID id) {
-        return PREFIX + id + ".json";
+        return PREFIX + id + SUFFIX;
     }
 
     private static Map<String, String> meta(long version, Instant created, Instant updated) {
@@ -216,6 +220,13 @@ final class S3Target implements BenchTarget {
 
     private String body(Order p, long version) {
         return json.writeValueAsString(new Body(version, p.payload()));
+    }
+
+    private Order toOrder(UUID id, ResponseBytes<GetObjectResponse> object) {
+        Map<String, String> m = object.response().metadata();
+        return withSystemFields(json.readValue(object.asUtf8String(), Body.class).order(), id,
+                Instant.parse(m.get("created-at")), Instant.parse(m.get("last-updated-at")),
+                Long.parseLong(m.get("version")));
     }
 
     private static Order withSystemFields(Order p, UUID id, Instant created, Instant updated,

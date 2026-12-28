@@ -9,8 +9,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +18,7 @@ import java.util.regex.Pattern;
 
 /**
  * Reads and writes {@link VersionedEntity} rows of one table with Spring's {@link JdbcClient}.
- * Every store of this project is built on it, so all tables share the envelope columns:
+ * Every SQL store of this project is built on it, so all tables share the envelope columns, in Postgres:
  *
  * <pre>
  * id                  UUID        PRIMARY KEY,
@@ -30,19 +28,22 @@ import java.util.regex.Pattern;
  * payload             JSONB       NOT NULL
  * </pre>
  *
+ * <p>The types of the other databases, and the few places where their SQL differs, are in {@link SqlDialect}.
+ *
  * <p>A table may have more columns, for example copies of payload fields to index or poll on.
  * {@code insert} and {@code update} write them from the {@code extraColumns} map (column name to
- * value); an {@link Instant} value is written as a UTC timestamp.
+ * value); an {@link Instant} value is written as the dialect's UTC timestamp.
  *
  * @param <T> type of the payload
  */
-public final class VersionedEntityJdbcClient<T> {
+public final class EntityTable<T> {
 
-    /** The envelope columns, in the order {@link #mapRow} reads them. */
-    public static final String COLUMNS = "id, version, last_updated_at, last_updated_reason, payload";
+    private static final String ENVELOPE = "id, version, last_updated_at, last_updated_reason, payload";
 
     private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_]*");
 
+    private final SqlDialect dialect;
+    private final String columns;
     private final JdbcClient jdbc;
     private final JsonMapper json;
     private final Clock clock;
@@ -51,16 +52,25 @@ public final class VersionedEntityJdbcClient<T> {
     private final UuidV7Generator ids = new UuidV7Generator();
 
     /**
-     * @param json  mapper for the payload
-     * @param clock source of {@code last_updated_at} and of the time inside new ids
-     * @param table table name: lower case letters, digits and underscores
+     * @param dialect the database behind {@code jdbc}
+     * @param json    mapper for the payload
+     * @param clock   source of {@code last_updated_at} and of the time inside new ids
+     * @param table   table name: lower case letters, digits and underscores
      */
-    public VersionedEntityJdbcClient(JdbcClient jdbc, JsonMapper json, Clock clock, String table, Class<T> payloadType) {
+    public EntityTable(SqlDialect dialect, JdbcClient jdbc, JsonMapper json, Clock clock, String table,
+                       Class<T> payloadType) {
+        this.dialect = dialect;
+        this.columns = ENVELOPE.replace("payload", dialect.payloadColumn());
         this.jdbc = jdbc;
         this.json = json;
         this.clock = clock;
         this.table = checkedName(table);
         this.payloadType = payloadType;
+    }
+
+    /** What {@link #mapRow} reads, for the SELECT or RETURNING of a statement that a store writes itself. */
+    public String columns() {
+        return columns;
     }
 
     /** A new time-ordered id (UUIDv7) for the current time of the clock. */
@@ -80,9 +90,9 @@ public final class VersionedEntityJdbcClient<T> {
      */
     public VersionedEntity<T> insert(UUID id, T payload, String reason, Map<String, ?> extraColumns) {
         VersionedEntity<T> entity = new VersionedEntity<>(id, 1, now(), reason, payload);
-        StringBuilder columns = new StringBuilder(COLUMNS);
+        StringBuilder columns = new StringBuilder(ENVELOPE);
         StringBuilder values = new StringBuilder(
-                ":id, :version, :lastUpdatedAt, :lastUpdatedReason, CAST(:payload AS jsonb)");
+                ":id, :version, :lastUpdatedAt, :lastUpdatedReason, " + dialect.payloadParameter());
         for (String column : extraColumns.keySet()) {
             columns.append(", ").append(checkedName(column));
             values.append(", :x_").append(column);
@@ -103,7 +113,7 @@ public final class VersionedEntityJdbcClient<T> {
                                      Map<String, ?> extraColumns) {
         VersionedEntity<T> entity = new VersionedEntity<>(id, expectedVersion + 1, now(), reason, payload);
         StringBuilder set = new StringBuilder("version = :version, last_updated_at = :lastUpdatedAt, "
-                + "last_updated_reason = :lastUpdatedReason, payload = CAST(:payload AS jsonb)");
+                + "last_updated_reason = :lastUpdatedReason, payload = " + dialect.payloadParameter());
         for (String column : extraColumns.keySet()) {
             set.append(", ").append(checkedName(column)).append(" = :x_").append(column);
         }
@@ -119,8 +129,8 @@ public final class VersionedEntityJdbcClient<T> {
     }
 
     public Optional<VersionedEntity<T>> findById(UUID id) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM " + table + " WHERE id = :id")
-                .param("id", id)
+        return jdbc.sql("SELECT " + columns + " FROM " + table + " WHERE id = :id")
+                .param("id", dialect.id(id))
                 .query(this::mapRow)
                 .optional();
     }
@@ -132,7 +142,7 @@ public final class VersionedEntityJdbcClient<T> {
      *                {@code LIMIT …}; values go in as named parameters, never as text
      */
     public List<VersionedEntity<T>> find(String clauses, Map<String, ?> params) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM " + table + " " + clauses)
+        return jdbc.sql("SELECT " + columns + " FROM " + table + " " + clauses)
                 .params(params)
                 .query(this::mapRow)
                 .list();
@@ -140,15 +150,15 @@ public final class VersionedEntityJdbcClient<T> {
 
     /** @return false when there was no such row */
     public boolean deleteById(UUID id) {
-        return jdbc.sql("DELETE FROM " + table + " WHERE id = :id").param("id", id).update() > 0;
+        return jdbc.sql("DELETE FROM " + table + " WHERE id = :id").param("id", dialect.id(id)).update() > 0;
     }
 
-    /** Maps a row that has the {@link #COLUMNS}; for statements a store writes itself. */
+    /** Maps a row that has the {@link #columns()}; for statements a store writes itself. */
     public VersionedEntity<T> mapRow(ResultSet rs, int rowNum) throws SQLException {
         return new VersionedEntity<>(
-                rs.getObject("id", UUID.class),
+                dialect.id(rs, "id"),
                 rs.getInt("version"),
-                rs.getObject("last_updated_at", OffsetDateTime.class).toInstant(),
+                dialect.time(rs, "last_updated_at"),
                 rs.getString("last_updated_reason"),
                 json.readValue(rs.getString("payload"), payloadType));
     }
@@ -161,15 +171,15 @@ public final class VersionedEntityJdbcClient<T> {
     private JdbcClient.StatementSpec bind(JdbcClient.StatementSpec statement, VersionedEntity<T> entity,
                                           Map<String, ?> extraColumns) {
         JdbcClient.StatementSpec bound = statement
-                .param("id", entity.id())
+                .param("id", dialect.id(entity.id()))
                 .param("version", entity.version())
-                .param("lastUpdatedAt", entity.lastUpdatedAt().atOffset(ZoneOffset.UTC))
+                .param("lastUpdatedAt", dialect.time(entity.lastUpdatedAt()))
                 .param("lastUpdatedReason", entity.lastUpdatedReason())
                 .param("payload", json.writeValueAsString(entity.payload()));
         for (Map.Entry<String, ?> column : extraColumns.entrySet()) {
             Object value = column.getValue();
             bound = bound.param("x_" + column.getKey(),
-                    value instanceof Instant instant ? instant.atOffset(ZoneOffset.UTC) : value);
+                    value instanceof Instant instant ? dialect.time(instant) : value);
         }
         return bound;
     }

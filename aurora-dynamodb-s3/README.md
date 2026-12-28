@@ -8,8 +8,8 @@ summary page of every run.
 
 | kind | target | what it is |
 |---|---|---|
-| local | `h2` | H2 in memory, in the JVM. Its own table (columns + JSON): H2 cannot run the Postgres schema (JSONB, `->>`) |
-| local | `embedded-postgres` | a real PostgreSQL 17 started by [Zonky](https://github.com/zonkyio/embedded-postgres) in the test; the same code as on Aurora (`OrderJdbcClient`, `schema.sql`) |
+| local | `h2` | H2 in memory, in the JVM. The same `OrderTable` as Postgres, on its own table (columns + JSON): H2 cannot run the Postgres schema (JSONB, `->>`) |
+| local | `embedded-postgres` | a real PostgreSQL 17 started by [Zonky](https://github.com/zonkyio/embedded-postgres) in the test; the same table as on Aurora (`schema.sql`) |
 | local | `embedded-dynamodb` | AWS's DynamoDB Local in-process (`software.amazon.dynamodb:DynamoDBLocal`), in memory, no Docker |
 | local | `embedded-mongo` | a real `mongod` (8.0) started by [Flapdoodle](https://github.com/flapdoodle-oss/de.flapdoodle.embed.mongo) in the test, no Docker; the binary is downloaded once into `~/.embedmongo` |
 | local | `docker-mysql` | MySQL 8.0 in Docker ([Testcontainers](https://java.testcontainers.org/modules/databases/mysql/)), the twin of Aurora MySQL; skipped where there is no Docker |
@@ -40,13 +40,14 @@ last_updated_reason TEXT
 payload             JSONB       NOT NULL      -- the order, without the envelope fields
 ```
 
-`VersionedEntity` and `VersionedEntityJdbcClient` (`src/main/java/.../persistence/jdbc`) are the
-envelope of every Postgres table of the project they come from; `OrderJdbcClient` is the store
-of orders built on it.
+`VersionedEntity` and `EntityTable` (`src/main/java/.../persistence/jdbc`) are the envelope and the table
+of any entity; `OrderTable` is the store of orders built on them. PostgreSQL, MySQL and H2 run the same
+`OrderTable`: what differs (the types of the id and the time, how JSON goes in and out, how a field inside it is
+searched by) is in the sealed `SqlDialect`, a record for each of the three.
 
 ## The scenario
 
-On every target a matrix of **table size × threads**, then the race:
+On every target a matrix of **table size × threads**, then the two races:
 
 1. **The table** is filled to N orders (`-Dbench.orders`: 10 000 by default, 1 000 in the build;
    `-Dbench.sizes=1000,10000` for more than one size), ten orders per user, with all threads of
@@ -84,6 +85,8 @@ On every target a matrix of **table size × threads**, then the race:
 3. **The race**: 20 rounds of 16 threads that update the same new order from version 1 at the
    same moment. Exactly one may win and the version must grow by one; otherwise the test fails.
    A check of the optimistic lock on every target, not a measurement.
+4. **The pollers**: the table is full and every order in it is ready; all pollers of the target empty it
+   at once. See [below](#the-pollers).
 
 **Why this matrix.** The first full one (2026-12-07: tables of 1 000 and 10 000, threads 1, 2,
 4 … 256) showed which rows and columns say the same. In the cloud the throughput grew in
@@ -94,6 +97,73 @@ of the table changed nothing but that query. `-Dbench.threads=1,2,4,8,16,32,64,1
 
 For every operation the report gives *count*, *time*, *ops/s*, and the percentiles:
 *p50* (median: half were faster), *p95* (1 in 20 was slower), *p99* (1 in 100 was slower), *max*.
+
+## The pollers
+
+The greatest demand there can be on a queue: every order of the full table is ready, and all pollers start at the
+same moment, each with its own connection from a pool that was opened before. `PollerRace` runs it and is the same for every
+storage; how a storage hands out its orders is a record of the sealed interface `OrderPoller`:
+
+```java
+sealed interface OrderPoller {
+    Session open(int me, int all);                      // poller number me of all, with its connection
+
+    interface Session extends AutoCloseable {
+        List<Order> poll(int batch, Tally tally);       // takes the next orders, batch at most
+    }
+
+    record Postgres(DataSource pool, JsonMapper json, Locking locking) implements OrderPoller { … }
+    record SqlTransaction(DataSource pool, SqlDialect dialect, JsonMapper json, Locking locking) implements OrderPoller { … }
+    record Mongo(…) … record DynamoDb(…) … record S3(…) … record Spanner(…)
+}
+```
+
+| storage | how a poller takes orders | orders per poll | round trips per poll |
+|---|---|--:|--:|
+| PostgreSQL | `SELECT … ORDER BY id LIMIT 10 FOR UPDATE SKIP LOCKED` inside a `DELETE … RETURNING` | 10 | 1 |
+| MySQL, H2 | the same `SELECT`, then `DELETE`, then the commit: they have no `DELETE … RETURNING` | 10 | 3 |
+| MongoDB, Firestore | `findOneAndDelete`; there is no such call for several documents | 1 | 1 |
+| DynamoDB | a `Scan` for the keys, then `DeleteItem` with `attribute_exists(id)`, which returns the item | 1 | 1 |
+| S3, S3 Express | a `LIST` for the keys, then `GET`, then `DELETE` with `If-Match` | 1 | 2 |
+| Spanner | a read for the ids, then `DELETE … THEN RETURN` of ten of them, then the commit | up to 10 | 2 |
+
+- **To take is to delete.** The delete returns the order, or says that another poller was faster, in one atomic step.
+  That needs no new status, column or index in any storage, S3 can take part, and the orders have to be deleted at
+  the end of a run anyway. A queue that must survive the death of a worker would mark the order with a lease instead
+  and delete it when the work is done: one more write of the same kind.
+- **Ten orders per poll** at most (`-Dbench.poll.batch`): what Amazon SQS allows in one receive. Where the
+  storage can give only one at a time, that is what is measured.
+- **`SKIP LOCKED` against waiting.** The SQL targets run the race twice, on a table filled again: with `SKIP LOCKED`, and
+  with a plain `FOR UPDATE`, where each poller waits for the rows of the one before it. The other storages run it once, because
+  they are billed by the request.
+- **Without `SKIP LOCKED`** (DynamoDB, S3, Spanner) pollers that all began at the same end would mostly refuse each
+  other. So each begins with its own share of the table (a segment of the scan, a remainder of a hash), and when that is
+  empty it helps with the rest. Spanner has a plain `FOR UPDATE`, but no `SKIP LOCKED`.
+- **Oldest first** in PostgreSQL, MySQL, H2 and MongoDB. Not in DynamoDB, which spreads its keys by their hash, nor in the shares of S3
+  and Spanner, nor in Firestore, which has no index on `_id` by itself.
+- **How many pollers**: the most threads that suit the target (32 locally, 64 to 256 in the cloud). Before them one poller
+  alone takes a tenth of the table, for 3 seconds at most: the measure for the speedup.
+- **The proof.** Every order must be taken exactly once: a ledger of all ids finds an order that was handed out twice, and one
+  that nobody got when the storage says that it is empty. Either fails the test. A race that is not over after two minutes
+  is stopped and reported as slow, not as wrong.
+
+It found something on its first run: in DynamoDB Local a plain `DeleteItem` that returns the old item gave the same
+order to two pollers (20 of 1 000). With the condition `attribute_exists(id)` it does not. Whether the real DynamoDB needs the
+condition was not tried; the benchmark always sends it.
+
+**On the local targets** ([a run of 2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52243554068): 10 000 orders,
+32 pollers, everything on the 4 vCPUs of one GitHub runner):
+
+| target | `SKIP LOCKED`, orders/s | waiting, orders/s | gain |
+|---|--:|--:|--:|
+| docker-mysql | 9,889 | 4,319 | 2.3× |
+| embedded-postgres | 42,762 | 31,305 | 1.4× |
+| h2 | 5,744 | 1,659 | 3.5× |
+
+embedded-mongo, one order per request: 4,743. embedded-dynamodb: 1,439, which says nothing about DynamoDB (it is SQLite
+inside). PostgreSQL gains least because it holds its locks for one short statement; MySQL holds them for two round trips,
+so over a network waiting should cost it much more. One run on a shared runner: take the ratios, not the digits. Nothing has been measured in the
+cloud yet.
 
 **MongoDB** stores an order as one document of the shape of the Postgres row (`_id`, `version`,
 timestamps, `payload` as a sub-document), with the indexes of the Postgres migration on the
@@ -139,7 +209,7 @@ changes the bytes.
   MongoDB Atlas when `BENCH_MONGO_URL` is set; Firestore (`BENCH_FIRESTORE_URL`) and Spanner
   (`BENCH_SPANNER_DATABASE`, the full name `projects/…/instances/…/databases/…`) with Google's Application Default
   Credentials. `mvn test` also tries the Spanner code on Google's emulator in Docker, and the Firestore way of
-  working on the embedded `mongod`: tests, not targets. The first local run downloads `mongod` once
+  working on the embedded `mongod`, and the pollers of S3 on a small stand-in for it: tests, not targets. The first local run downloads `mongod` once
   (about 100 MB): the only local target that needs the internet, and only that once.
 - **Every push** (workflow **build**): the local targets with 1 000 orders. Free.
 - **The full benchmark**: Actions → **aurora-benchmark** → *Run workflow*, by hand only. It
@@ -158,6 +228,10 @@ changes the bytes.
 **Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.35–0.45** in AWS plus **$0.08–0.16** for the Atlas cluster of that run, **$0.07–0.15** for Firestore and **$0.09–0.18** for Spanner, and the stack costs
 about **$8 a month** while it exists, run or not. The report of each run works out what that run
 cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
+
+The race of the pollers adds about **$0.05–0.07** to a run: DynamoDB $0.02 (the deletes; they were made before too, but not
+counted), S3 $0.02 (the `LIST`s and `GET`s), S3 Express and Firestore less than $0.01 each, the rest a few more
+minutes of Aurora, Atlas and Spanner.
 
 | what | per run (a table of 10 000, threads up to 256) | while the stack exists |
 |---|--:|--:|

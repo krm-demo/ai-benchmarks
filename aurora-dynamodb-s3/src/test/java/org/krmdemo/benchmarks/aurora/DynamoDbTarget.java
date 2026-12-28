@@ -187,6 +187,11 @@ final class DynamoDbTarget implements BenchTarget {
     }
 
     @Override
+    public List<OrderPoller> pollers() {
+        return List.of(new OrderPoller.DynamoDb(ddb, table, this::toOrder));
+    }
+
+    @Override
     public void close() {
         ddb.close();
         if (local != null) {

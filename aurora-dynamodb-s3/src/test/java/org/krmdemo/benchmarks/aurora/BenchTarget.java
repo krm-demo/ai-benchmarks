@@ -81,6 +81,13 @@ interface BenchTarget extends AutoCloseable {
         return OptionalInt.empty();
     }
 
+    /**
+     * How the target hands out its orders to many pollers at once ({@link PollerRace}): its best way first.
+     * Each further way costs one more fill of the table, so only a target that is not billed by the
+     * request has any.
+     */
+    List<OrderPoller> pollers();
+
     @Override
     void close();
 }

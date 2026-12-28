@@ -45,10 +45,10 @@ final class BenchReport {
         }
     }
 
-    /** What one target measured: the fills of the table, the cells, the race. */
+    /** What one target measured: the fills of the table, the cells, the race, the pollers. */
     record Result(BenchTarget.Kind kind, String name, String about, Duration firstConnect,
                   int removedLeftovers, List<Integer> threads, List<OpStats> fills, List<Cell> cells,
-                  Race race) {
+                  Race race, List<PollerRace.Result> polls) {
 
         Optional<Cell> cell(int tableSize, int k) {
             return cells.stream().filter(c -> c.tableSize == tableSize && c.threads == k).findFirst();
@@ -177,12 +177,39 @@ final class BenchReport {
         }
         md.append("\n");
 
+        pollers(md, ordered);
         md.append(HOW_TO_READ);
         md.append(BenchCost.markdown(ordered));
 
         section(md, "Local databases (on the runner)", BenchTarget.Kind.LOCAL);
         section(md, "Cloud databases", BenchTarget.Kind.CLOUD);
         return md.toString();
+    }
+
+    private static void pollers(StringBuilder md, List<Result> ordered) {
+        md.append("### 5. The pollers: a full table of orders, emptied by all pollers at once\n\n");
+        md.append(String.format(Locale.ROOT, "Every order is ready when they start, and each may be taken by one poller only. "
+                + "Higher is better: *orders/s*, of one poller alone and of all together; S is the speedup. "
+                + "*Orders per poll*: what one request can hand out, %d at most. *Lost*: attempts to take an order "
+                + "that another poller already had. The test fails when an order is taken twice or gets lost.%n%n", PollerRace.BATCH));
+        md.append("| target | how an order is taken | pollers | one alone, orders/s | all, orders/s (S×) | orders per poll "
+                + "| poll p50 / p99, ms | lost | the table was empty after | each order once |\n");
+        md.append("|---|---|--:|--:|--:|--:|--:|--:|--:|---|\n");
+        for (Result r : ordered) {
+            if (r.polls.isEmpty()) {
+                md.append("| ").append(r.name).append(" | (did not get that far) | | | | | | | | |\n");
+            }
+            for (PollerRace.Result p : r.polls) {
+                md.append(String.format(Locale.ROOT, "| %s | %s | %d | %,.0f | %,.0f (%.1f×) | %.1f | %.1f / %.1f | %,d | %s | %s |%n",
+                        r.name, p.how(), p.pollers(), p.alonePerSecond(), p.perSecond(),
+                        p.alonePerSecond() == 0 ? 0 : p.perSecond() / p.alonePerSecond(), p.perPoll(),
+                        p.polls().p(50), p.polls().p(99), p.lost(),
+                        p.stopped() ? String.format(Locale.ROOT, "stopped at %.0f s, %,d of %,d taken", p.seconds(), p.orders(), p.table())
+                                : String.format(Locale.ROOT, "%.2f s", p.seconds()),
+                        p.ok() ? "✅" : "❌ " + p.twice() + " twice, " + p.missing() + " lost"));
+            }
+        }
+        md.append("\n");
     }
 
     /** The best cell of every operation on a table size: the most ops/s. */
@@ -308,6 +335,16 @@ final class BenchReport {
             connections, or the runner that makes the load has reached its limit.
 
             **The race**: a new order, then 16 threads at the same moment update it from version 1.
+
+            **The pollers** come last, when the table is full and every order in it is ready. First one poller
+            alone takes a tenth of it (for 3 seconds at most), then all of them at once take the rest, as many
+            as the target has threads, each with its own connection. To *take* an order is to delete it and get
+            it back in one atomic step. SQL targets hand out ten orders per request and let a
+            poller pass the rows that another one holds (`SKIP LOCKED`); their second line is the same without
+            `SKIP LOCKED`: each poller waits for the rows of the one before it. MongoDB and Firestore take one order
+            per request. DynamoDB, S3 and Spanner can only refuse a poller that comes too late, so each poller
+            starts with its own share of the table and then helps the others.
+            The time is from the start to the last order.
 
             **S3** stores each order as one JSON object (`orders/<id>.json`): `{"version": n, "order": …}`,
             the version and the timestamps also in its metadata. The version has to be *in the body*:

@@ -62,9 +62,8 @@ already done. Remove a step from it when it is done; delete the file when nothin
   Spanner instances `aurora-benchmark-*` of the project `krm-demo-519005`, which holds other things too.
 - Which storages take part: the rule in `aurora-dynamodb-s3/README.md` ("Who gets in"); the article on krm-demo.org
   states the same one, so change both.
-- `VersionedEntity` and `VersionedEntityJdbcClient` (`aurora-dynamodb-s3/src/main/java/.../persistence/jdbc`)
-  are kept identical in code to their originals in another project: change them only when the
-  owner asks.
+- `VersionedEntity`, `EntityTable`, `SqlDialect` and `UuidV7Generator` (`aurora-dynamodb-s3/src/main/java/.../persistence`)
+  know nothing about orders (that is `OrderTable`), so that they can become a library later.
 - No names of the earlier project (its business objects, its repository) in code, docs or
   commit messages: this repository is public, that one is closing.
 - Results are not committed to `main`. Every run of `aurora-benchmark` shows `summary.md` on its
@@ -85,6 +84,7 @@ which is what the workflows do.
 ```
 cd aurora-dynamodb-s3
 mvn -B verify -Dbench.orders=1000     # the local targets only; the same as the workflow "build"
+gh workflow run build.yml --ref <branch> -f orders=10000     # the same with a full table, on GitHub, free
 ```
 
 Java 21. The report of a run: `aurora-dynamodb-s3/target/benchmark/summary.md` (for people) and
