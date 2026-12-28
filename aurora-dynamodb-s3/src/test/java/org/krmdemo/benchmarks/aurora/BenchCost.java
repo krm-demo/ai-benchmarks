@@ -22,6 +22,10 @@ import java.util.Set;
  * pauses are a part of their own. Atlas and Spanner are paid from their creation to their deletion, while all the other
  * targets run too: they stay one sum.
  *
+ * <p>Checked against the counters of AWS (CloudWatch) for the run of 2026-12-07, 05:06 UTC. DynamoDB: 124,200 write and
+ * 38,950 read units, the same as here to the unit. Aurora: 0.62 (PostgreSQL) and 0.64 (MySQL) ACU-hours, about the upper
+ * end of the range.
+ *
  * <p>Prices: on-demand, us-east-1, from the AWS Price List API on 2026-12-04 (Firestore and Spanner: Google's
  * price pages). Other regions cost about the same or a little more. Free tiers are not subtracted.
  */
@@ -43,8 +47,8 @@ final class BenchCost {
     static final double DDB_READ_PER_MILLION = 0.125;
     /** A write touches the table and both indexes (byUser, byAccount; projection ALL): 3 write units for an item up to 1 KB. */
     static final int DDB_WRU_PER_WRITE = 3;
-    /** A query returns ten orders (about 10 KB), eventually consistent: 3 × 4 KB / 2. */
-    static final double DDB_RRU_PER_QUERY = 1.5;
+    /** A query returns ten orders (5 to 8 KB), eventually consistent: 2 × 4 KB / 2. */
+    static final double DDB_RRU_PER_QUERY = 1;
     /** The pollers find an order by a strongly consistent scan: 4 KB to a unit. */
     static final double DDB_RRU_PER_SCANNED = 0.25;
 

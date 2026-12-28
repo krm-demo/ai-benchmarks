@@ -233,16 +233,27 @@ changes the bytes.
 about **$8 a month** while it exists, run or not. The report of each run works out what that run
 cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
 
-The race of the pollers adds about **$0.05–0.07** to a run: DynamoDB $0.02 (the deletes; they were made before too, but not
-counted), S3 $0.02 (the `LIST`s and `GET`s), S3 Express and Firestore less than $0.01 each, the rest a few more
-minutes of Aurora, Atlas and Spanner.
+**Which part of the run costs what.** The report splits the cost of every target into filling the table, the matrix, the race of the
+updates, the race of the pollers and the rest; every line, with its units and its price, is below the table and in
+`results.json` (`costs`).
+
+- DynamoDB, S3, S3 Express and Firestore bill requests, so each part has the price of its own requests.
+- Aurora bills its capacity by the second, so each part has the price of its measured time, between 0.5 and 2 ACU; the 15
+  idle minutes until it pauses are in *the rest*.
+- MongoDB Atlas and Spanner are paid while they exist, also when the other targets have their turn. A price for each race
+  would be made up, so they stay one sum.
+
+It is an estimate, not a bill. The counters of AWS (CloudWatch) for the run of 2026-12-07 say how good it is: DynamoDB counted
+124,200 write units and 38,950 read units, the same to the unit; Aurora used 0.62 and 0.64 ACU-hours, about the upper end of the range.
+
+The race of the pollers over 10 000 orders: about $0.02 each in DynamoDB and S3, $0.014 in Firestore, $0.004 in S3 Express.
 
 | what | per run (a table of 10 000, threads up to 256) | while the stack exists |
 |---|--:|--:|
 | Aurora Serverless v2, PostgreSQL and MySQL each: 0.5–2 ACU × (the run + 15 idle minutes until it pauses) at $0.12 per ACU-hour, I/O $0.20 per million | ~$0.03–0.10 each | storage $0.10 per GB-month (cents) |
 | the public IPv4 address of each Aurora cluster, $0.005 an hour | — | ~$3.65 a month each |
 | the password of each Aurora cluster in Secrets Manager | — | $0.40 a month each |
-| DynamoDB on demand: ~40 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads ~$0.01 | ~$0.09 | nothing (the benchmark deletes its items) |
+| DynamoDB on demand: ~42 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads ~$0.005 | ~$0.08 | nothing (the benchmark deletes its items) |
 | S3: ~24 000 PUTs at $0.005 per 1 000, ~14 000 GET/HEADs at $0.0004 per 1 000, DELETEs free | ~$0.12 | nothing (the bucket is emptied; leftovers expire after a day) |
 | S3 Express One Zone: ~24 000 PUTs at $0.00113 per 1 000, GETs at $0.00003 per 1 000, $0.0032 per GB uploaded | ~$0.03 | nothing (the same) |
 | MongoDB Atlas M10 (3 nodes, 2 vCPU, 2 GB, AWS us-east-1) at $0.08 an hour, billed by the hour: created at the start of the job, deleted at its end (`.github/actions/atlas`), the job takes 1.5–2 hours | ~$0.08–0.16 | nothing (no cluster between runs) |
