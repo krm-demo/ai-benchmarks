@@ -3,7 +3,7 @@
 The article: [en](https://krm-demo.org/crud-benchmark.en.html) · [ru](https://krm-demo.org/crud-benchmark.ru.html) on krm-demo.org; results on the site of this repository: https://krm-demo.github.io/ai-benchmarks/#crud
 
 One CRUD scenario on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One
-Zone and MongoDB Atlas, and on local twins of them. The test writes a report that explains itself: `target/benchmark/summary.md`, shown on the
+Zone, MongoDB Atlas, Google's Firestore and Spanner, and on local twins of some of them. The test writes a report that explains itself: `target/benchmark/summary.md`, shown on the
 summary page of every run.
 
 | kind | target | what it is |
@@ -19,6 +19,10 @@ summary page of every run.
 | cloud | `s3` | an S3 bucket, one JSON object per order (`orders/<id>.json`); by id only, no search |
 | cloud | `s3-express` | an S3 Express One Zone directory bucket in one availability zone (`use1-az4`): the same code and requests as `s3`, single-digit-millisecond storage |
 | cloud | `mongodb-atlas` | a MongoDB Atlas cluster in AWS us-east-1 (`BENCH_MONGO_URL`); the same code as `embedded-mongo`. AWS's own DocumentDB has no public endpoint, so a GitHub runner cannot reach it |
+| cloud | `firestore` | Google Firestore, Enterprise edition, in us-east4 (Northern Virginia, next to AWS us-east-1), through its MongoDB API (`BENCH_FIRESTORE_URL`): the same code as `mongodb-atlas`, but no cluster, billed per operation like DynamoDB |
+| cloud | `spanner` | Google Spanner, Standard edition, 100 processing units (the least there is, a tenth of a node) in us-east4 (`BENCH_SPANNER_DATABASE`), created for the run and deleted after it |
+
+Firestore and Spanner are new (2026-12-28) and have **not been measured yet**: [REBUILD.md](REBUILD.md#tested-and-not-tested).
 
 *Local* targets are free and need no network: for unit tests and local games. *Cloud* targets
 are the managed services, reached from the GitHub runner over the internet.
@@ -53,14 +57,14 @@ On every target a matrix of **table size × threads**, then the race:
    counted. In a cell every operation is one step: all K threads start together and share
    max(100, 20 × K) operations evenly:
    - ping: `SELECT 1` (DynamoDB: a read of a missing key; S3: a HEAD of a missing key; MongoDB:
-     `ping`) — the round trip alone;
+     `ping`; Firestore: `hello`) — the round trip alone;
    - create (the cell's own users, ten orders each); load random orders of the table by id;
      update the cell's own orders with a version check;
    - random users of the table (not on S3): lookup(user, type), orders of the user, active
      orders of the user, orders of an account;
    - the newest order of every user of the table in one query, ten per cell: `DISTINCT ON` in
      Postgres, `ROW_NUMBER()` in H2 and MySQL (they have no `DISTINCT ON`), `$sort` + `$group` in
-     MongoDB, none in DynamoDB;
+     MongoDB and Firestore, `ANY_VALUE(… HAVING MAX …)` in Spanner, none in DynamoDB;
    - delete the cell's own orders: the table keeps its size.
 
    | target | threads K | connections |
@@ -68,7 +72,8 @@ On every target a matrix of **table size × threads**, then the race:
    | h2, embedded-postgres, embedded-dynamodb, embedded-mongo, docker-mysql | 1, 4, 16, 32 | a JDBC pool / in-process / the driver's pool |
    | aurora-postgres | 1, 4, 16, 64, 128 | a JDBC pool (Aurora PostgreSQL allows a few hundred at 2 ACU) |
    | aurora-mysql | 1, 4, 16, 64 | a JDBC pool (Aurora MySQL allows about a hundred at 2 ACU) |
-   | mongodb-atlas | 1, 4, 16, 64, 100 | the driver's pool |
+   | mongodb-atlas, firestore | 1, 4, 16, 64, 100 | the driver's pool |
+   | spanner | 1, 4, 16, 64, 100 | the client library's gRPC channels |
    | dynamodb, s3, s3-express | 1, 4, 16, 64, 256 | the SDK's HTTP pool |
 
    K = 1 is the **latency** of one request. Every cell gives the **throughput** (ops/s on the
@@ -93,6 +98,18 @@ For every operation the report gives *count*, *time*, *ops/s*, and the percentil
 **MongoDB** stores an order as one document of the shape of the Postgres row (`_id`, `version`,
 timestamps, `payload` as a sub-document), with the indexes of the Postgres migration on the
 paths inside the payload. Update is one `updateOne` filtered by id *and* the expected version.
+
+**Firestore** runs the same code. The differences: its database and its indexes exist beforehand
+(`infra/google/bootstrap.sh`: Google builds an index for minutes even in an empty database, and the
+workflow's account may not create one); the ping is the command `hello`, because `ping` is not among
+the commands that Google lists as supported; and a write that Firestore refuses because of contention
+(error 112, nothing was written) is sent again, inside its measured time. The report says how many.
+
+**Spanner** has the shape of the Postgres row too, with the order as `JSON` and stored generated columns
+for the searches (`infra/google/spanner.ddl`). Create is one commit, one round trip. Update
+(`WHERE id = … AND version = …`) and delete are a statement and a commit, two round trips: no faster than
+twice the ping. The ids grow with time, which Google advises against in Spanner; at this size there is
+only one split, so there is no hot spot to avoid, and the ids stay the same as everywhere.
 
 **S3** is a key-value store without indexes, so it takes part in the operations by id only.
 Create is a PUT with `If-None-Match: *` (fails when the key exists), update a PUT with
@@ -119,22 +136,26 @@ changes the bytes.
   Aurora MySQL when `BENCH_MYSQL_URL`, `BENCH_MYSQL_USER`, `BENCH_MYSQL_PASSWORD` are set, and
   `BENCH_DDB_TABLE` / `BENCH_S3_BUCKET` / `BENCH_S3X_BUCKET` with AWS credentials (DynamoDB / S3 /
   S3 Express) are set;
-  MongoDB Atlas when `BENCH_MONGO_URL` is set. The first local run downloads `mongod` once
+  MongoDB Atlas when `BENCH_MONGO_URL` is set; Firestore (`BENCH_FIRESTORE_URL`) and Spanner
+  (`BENCH_SPANNER_DATABASE`, the full name `projects/…/instances/…/databases/…`) with Google's Application Default
+  Credentials. `mvn test` also tries the Spanner code on Google's emulator in Docker, and the Firestore way of
+  working on the embedded `mongod`: tests, not targets. The first local run downloads `mongod` once
   (about 100 MB): the only local target that needs the internet, and only that once.
 - **Every push** (workflow **build**): the local targets with 1 000 orders. Free.
 - **The full benchmark**: Actions → **aurora-benchmark** → *Run workflow*, by hand only. It
   creates the AWS databases when they are missing (`infra/aurora-benchmark.yaml`), starts a
-  stopped cluster, opens Postgres for the runner's IP only, runs the benchmark and puts
-  `summary.md` on the summary page of the run. Setup: see the [README of the repository](../README.md).
+  stopped cluster, opens Postgres for the runner's IP only, creates a Spanner instance and
+  deletes it at the end, runs the benchmark and puts `summary.md` on the summary page of the run. A cloud that is not
+  set up, or not ticked, is left out. Setup: see the [README of the repository](../README.md).
 - **The databases** without the benchmark: Actions → **aurora**: `status`, `up`, `start`, `stop`,
   `down` (deletes everything with the data; type `down` into *confirm*).
 
 - **After the databases were deleted**, or from nothing: [REBUILD.md](REBUILD.md) has every step for
-  AWS and Atlas.
+  AWS, Atlas and Google Cloud.
 
 ## Cost
 
-**Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.35–0.45** in AWS plus **$0.08–0.16** for the Atlas cluster of that run, and the stack costs
+**Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.35–0.45** in AWS plus **$0.08–0.16** for the Atlas cluster of that run, **$0.07–0.15** for Firestore and **$0.09–0.18** for Spanner, and the stack costs
 about **$8 a month** while it exists, run or not. The report of each run works out what that run
 cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
 
@@ -146,7 +167,9 @@ cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 20
 | DynamoDB on demand: ~40 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads ~$0.01 | ~$0.09 | nothing (the benchmark deletes its items) |
 | S3: ~24 000 PUTs at $0.005 per 1 000, ~14 000 GET/HEADs at $0.0004 per 1 000, DELETEs free | ~$0.12 | nothing (the bucket is emptied; leftovers expire after a day) |
 | S3 Express One Zone: ~24 000 PUTs at $0.00113 per 1 000, GETs at $0.00003 per 1 000, $0.0032 per GB uploaded | ~$0.03 | nothing (the same) |
-| MongoDB Atlas M10 (3 nodes, 2 vCPU, 2 GB, AWS us-east-1) at $0.08 an hour, billed by the hour: created at the start of the job, deleted at its end (`.github/actions/atlas`), the job takes 1–1.5 hours | ~$0.08–0.16 | nothing (no cluster between runs) |
+| MongoDB Atlas M10 (3 nodes, 2 vCPU, 2 GB, AWS us-east-1) at $0.08 an hour, billed by the hour: created at the start of the job, deleted at its end (`.github/actions/atlas`), the job takes 1.5–2 hours | ~$0.08–0.16 | nothing (no cluster between runs) |
+| Firestore Enterprise: ~150 000 write units of 1 KiB at $0.26 per million (an order and its four index entries are five); 0.6–2.2 million read units of 4 KiB at $0.05 per million, most of them for the newest order of every user, which reads the whole table | ~$0.07–0.15 | nothing (the benchmark deletes its orders; an empty database is free) |
+| Spanner Standard, 100 processing units at $0.09 an hour, one hour at least: created just before the tests, deleted after them (`.github/actions/google-cloud`) | ~$0.09–0.18 | nothing (no instance between runs) |
 | data out of AWS to the runner: some tens of MB | ~$0 (first 100 GB a month are free) | — |
 
 Most of it is the cells of many threads (each operation 20 × K times) and the PUTs of S3:
@@ -157,16 +180,42 @@ a shorter ladder (`-Dbench.threads`) or the `orders` input 1 000 costs less; the
 (only the runner's distance to AWS moves *ping*, and every cloud line with it). Run it again
 when something changes: the code, the region, the capacity settings, an AWS release.
 
-## Not measured (yet)
+## Who gets in, and who does not (yet)
 
-Oracle Database, Microsoft SQL Server, SQLite, Apache Cassandra (and Amazon Keyspaces, its serverless twin in AWS)
-and Apache Ignite are **not** in this benchmark. Oracle and SQL Server charge for licences more than everything
-else here together, while the open PostgreSQL and MySQL do the same in the cloud; from Java the embedded database
-here is H2, written in Java itself, while SQLite goes to its native library through a JDBC driver. Not because they cannot store these records (they all can), but because
-we do not expect them to add much to what the eleven storages above already show, and every cloud target costs money
-on every run.
+One rule for every cloud target. It has to be:
+
+1. a managed service;
+2. reachable from a GitHub runner;
+3. cheap or disposable between runs;
+4. able to refuse a stale update (the race checks it);
+5. either a new kind of storage, or another cloud's direct rival to one we have.
+
+The local targets are not under this rule: each is there as a twin of a cloud one, or for unit tests (H2).
+
+| in | why, by point 5 |
+|---|---|
+| Aurora PostgreSQL | the relational database, the one this benchmark began with |
+| DynamoDB | a new kind: key-value and documents without a server to size, billed per request |
+| S3 | a new kind: objects by key |
+| S3 Express One Zone | a new kind, just: objects in one zone, with latencies of a database |
+| MongoDB Atlas | a new kind: a document database with its own query language |
+| Firestore | Google's direct rival to DynamoDB (and it speaks the protocol of Atlas) |
+| Spanner | a new kind: SQL over data spread over many machines |
+| **Aurora MySQL** | **the one exception**: the same cloud and the same kind as Aurora PostgreSQL. It stays as Aurora's other engine, so that the two can be compared side by side |
+
+| not in | which point it fails |
+|---|---|
+| Oracle Database, Microsoft SQL Server | 5: relational databases again, and in AWS again. The licence in their price would also make them the dearest here |
+| SQLite, Apache Ignite | 1: a library in the program and software to run yourself, not a managed service of a cloud |
+| Apache Cassandra | 1 as it is; Amazon Keyspaces, its managed form, fails 5: rows by a partition key without servers, in the cloud where DynamoDB is that already |
+| Amazon DocumentDB | 2: no public endpoint |
+| Google AlloyDB Express | none, but it is a preview, and in the USA only in Oregon: wait |
+| Google Cloud Storage | none, as the rival to S3, but it takes one write a second to the same object, so the race would measure that limit |
+
+The clouds looked at so far are AWS, MongoDB Atlas and Google Cloud. Azure has not been looked at yet: that is a gap,
+not a verdict.
 
 The measurement is easy to repeat and to extend: one more target is one more class next to the others, and the
-workflow runs on any GitHub account with its own AWS account (see the [README of the repository](../README.md)). If you
-want one of them measured, you can do it yourself, or ask us to add it: we will gladly do it with the cloud bill of
+workflow runs on any GitHub account with its own cloud accounts (see the [README of the repository](../README.md)). If you
+want one measured, you can do it yourself, or ask us to add it: we will gladly do it with the cloud bill of
 those runs paid by whoever asks. This is not an advertisement, only a door left open.

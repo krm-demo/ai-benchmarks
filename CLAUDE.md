@@ -51,13 +51,17 @@ already done. Remove a step from it when it is done; delete the file when nothin
 
 ## Rules
 
-- **AWS costs money.** Ask the owner before anything that creates, changes or deletes AWS
-  resources, and before starting the workflow `aurora-benchmark` (one run of 10 000 orders is
-  about $0.45–0.60 and 1–1.5 hours with every cloud target and MongoDB Atlas: the matrix of threads 1, 4, 16, 64 … 256; the Atlas M10 is created for the run and deleted after it). Reading (`describe-*`, `list-*`, `gh run view`) needs no question.
+- **The clouds cost money.** Ask the owner before anything that creates, changes or deletes resources in
+  AWS, Atlas or Google Cloud, and before starting the workflow `aurora-benchmark` (one run of 10 000 orders is
+  about $0.60–0.95 and 1.5–2 hours with every cloud target: the matrix of threads 1, 4, 16, 64 … 256; the Atlas M10 and the Spanner instance are created for the run and deleted after it). Reading (`describe-*`, `list-*`, `gh run view`) needs no question.
 - AWS account of the benchmarks: **560574854768**, region **us-east-1**. Check
   `aws sts get-caller-identity` before any AWS command; stop if it is another account.
 - The role of the workflows (`infra/github-role.yaml`, stack `ai-benchmarks-github-role`) may
-  touch only `aurora-benchmark*` resources. Never widen it without asking.
+  touch only `aurora-benchmark*` resources. Never widen it without asking. The same holds for the Google account
+  `ai-benchmarks-run` (`aurora-dynamodb-s3/infra/google/bootstrap.sh`): the Firestore database `aurora-benchmark` and the
+  Spanner instances `aurora-benchmark-*` of the project `krm-demo-519005`, which holds other things too.
+- Which storages take part: the rule in `aurora-dynamodb-s3/README.md` ("Who gets in"); the article on krm-demo.org
+  states the same one, so change both.
 - `VersionedEntity` and `VersionedEntityJdbcClient` (`aurora-dynamodb-s3/src/main/java/.../persistence/jdbc`)
   are kept identical in code to their originals in another project: change them only when the
   owner asks.
@@ -92,11 +96,12 @@ against the stack (opens the ports for this IP and closes them again).
 | workflow | when | what |
 |---|---|---|
 | `build` | every push | the local targets, 1 000 orders; free |
-| `aurora-benchmark` | by hand | the full run against AWS (input `orders`, default 10 000) |
+| `aurora-benchmark` | by hand | the full run against AWS, Atlas and Google Cloud (inputs: `orders`, default 10 000, one switch for each target, `publish`) |
 | `aurora` | by hand | `status` / `up` / `start` / `stop` / `down` of the stack `aurora-benchmark` |
 | `json-table`, `native-tests` | pushes to `json-benchmark/` | json-table on the JVM and native; Jackson and Spring Boot in a native image; free |
 | `json-table-bench` | pushes to `json-benchmark/json-table/`, by hand | the start-up benchmark; publishes the release `json-table-bench-N` (N = run number + 9); free |
 | `atlas` | by hand | `status` / `down` of the Atlas project `ATLAS_PROJECT_ID` (service account in the secrets `ATLAS_CLIENT_ID`, `ATLAS_CLIENT_SECRET`) |
+| `google-cloud` | by hand | `status` / `spanner-down` of the Google project `GCP_PROJECT_ID` (no secret: OIDC, the branch `main` only) |
 
 Every step to delete the cloud databases and bring them back: `aurora-dynamodb-s3/REBUILD.md`.
 `gh workflow run aurora-benchmark.yml` starts it; `gh run watch` follows it.

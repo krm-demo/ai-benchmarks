@@ -8,12 +8,12 @@ the root `pom.xml` builds them all together.
 
 | benchmark | the article on krm-demo.org | results |
 |---|---|---|
-| databases: CRUD on Aurora, DynamoDB, S3, MongoDB Atlas | [What does the cruiser Aurora dream of?](https://krm-demo.org/crud-benchmark.en.html) · [Что тебе снится, крейсер Аврора?](https://krm-demo.org/crud-benchmark.ru.html) | [latest run and every run](https://krm-demo.github.io/ai-benchmarks/#crud) |
+| databases: CRUD on Aurora, DynamoDB, S3, MongoDB Atlas (soon Firestore and Spanner) | [What does the cruiser Aurora dream of?](https://krm-demo.org/crud-benchmark.en.html) · [Что тебе снится, крейсер Аврора?](https://krm-demo.org/crud-benchmark.ru.html) | [latest run and every run](https://krm-demo.github.io/ai-benchmarks/#crud) |
 | JSON: Jackson in a GraalVM native image, Jackson vs jq | [How Mr. Jackson beat Ms. jq](https://krm-demo.org/jackson-vs-jq.en.html) · [Как мистер Джексон навалял мисс jq](https://krm-demo.org/jackson-vs-jq.ru.html) | [latest release `json-table-bench-N`](https://github.com/krm-demo/ai-benchmarks/releases/latest) |
 
 | benchmark | what it compares | runs |
 |---|---|---|
-| [aurora-dynamodb-s3](aurora-dynamodb-s3/) «Что тебе снится, крейсер Аврора?» | the same CRUD scenario on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and MongoDB Atlas (and local twins: embedded Postgres, H2, DynamoDB Local, embedded MongoDB, MySQL in Docker): latency of one request, and what a run costs | **build** on every push (local targets); **aurora-benchmark** by hand (AWS, not free) |
+| [aurora-dynamodb-s3](aurora-dynamodb-s3/) «Что тебе снится, крейсер Аврора?» | the same CRUD scenario on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone, MongoDB Atlas, Google's Firestore and Spanner (and local twins: embedded Postgres, H2, DynamoDB Local, embedded MongoDB, MySQL in Docker): latency of one request, and what a run costs | **build** on every push (local targets); **aurora-benchmark** by hand (the clouds, not free) |
 | [json-benchmark](json-benchmark/) (the article «Jackson vs jq») | Jackson in a GraalVM native image, and the start-up of one small JSON-to-table program on four JVMs, as a native executable and in jq, Go, Node.js, Python and th-tool | **json-table**, **native-tests** on pushes to it; **json-table-bench** on pushes to `json-table/` and by hand, its report is a release `json-table-bench-N` (free) |
 
 The results of a run of **aurora-benchmark** are on the summary page of that run (Actions) and in its artifact
@@ -65,9 +65,9 @@ The AWS workflows sign in through GitHub's OIDC: no keys are stored anywhere.
 The role may touch only the resources of the benchmarks (`aurora-benchmark*`), see
 [infra/github-role.yaml](infra/github-role.yaml).
 
-## MongoDB Atlas setup (once), and bringing everything back
+## MongoDB Atlas and Google Cloud setup (once), and bringing everything back
 
-The Atlas project, its service account, and every step to delete the cloud databases and create
+The Atlas project, its service account, the script that prepares a Google project for Firestore and Spanner, and every step to delete the cloud databases and create
 them again: [aurora-dynamodb-s3/REBUILD.md](aurora-dynamodb-s3/REBUILD.md).
 
 ## Security
@@ -75,7 +75,9 @@ them again: [aurora-dynamodb-s3/REBUILD.md](aurora-dynamodb-s3/REBUILD.md).
 - **AWS through OIDC only**: no stored keys. The role trusts only branches of this repository
   (`repo:krm-demo/ai-benchmarks:ref:refs/heads/*`), never pull requests or other repositories, and may touch only
   the resources of the benchmarks.
-- **The AWS token goes only to the jobs that sign in to AWS**: every workflow has `contents: read` at the top level;
+- **Google Cloud in the same way**: no keys, the branch `main` only. The account may use one Firestore database, and create,
+  use and delete Spanner instances with the name of the benchmark ([bootstrap.sh](aurora-dynamodb-s3/infra/google/bootstrap.sh)).
+- **The AWS token goes only to the jobs that sign in to AWS or Google**: every workflow has `contents: read` at the top level;
   `id-token: write` and `contents: write` (gh-pages) sit on the jobs that need them.
 - **Actions are pinned by commit SHA**, with the version in a comment; Dependabot updates both every week.
 - **Library versions are pinned on purpose**, so that results stay comparable between runs and articles: Dependabot

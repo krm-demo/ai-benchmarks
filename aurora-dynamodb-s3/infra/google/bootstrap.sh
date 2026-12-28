@@ -76,7 +76,8 @@ fi
 indexes() {   # one line for each index of the collection: its fields in their order, then its state
   gcloud firestore indexes composite list --database="$DATABASE" --format=json |
     jq -r --arg c "/collectionGroups/$COLLECTION/" '.[] | select(.name | contains($c))
-      | ([.fields[].fieldPath | select(. != "__name__" and . != "_id")] | join(" ")) + " " + .state'
+      | ([.fields[].fieldPath | select(. != "__name__")] | if length > 1 and .[-1] == "_id" then .[:-1] else . end | join(" "))
+        + " " + .state'
 }
 THERE=$(indexes)
 index() {     # the fields of one index
