@@ -53,11 +53,12 @@ public final class EntityTable<T> {
 
     /**
      * @param dialect the database behind {@code jdbc}
-     * @param json  mapper for the payload
-     * @param clock source of {@code last_updated_at} and of the time inside new ids
-     * @param table table name: lower case letters, digits and underscores
+     * @param json    mapper for the payload
+     * @param clock   source of {@code last_updated_at} and of the time inside new ids
+     * @param table   table name: lower case letters, digits and underscores
      */
-    public EntityTable(SqlDialect dialect, JdbcClient jdbc, JsonMapper json, Clock clock, String table, Class<T> payloadType) {
+    public EntityTable(SqlDialect dialect, JdbcClient jdbc, JsonMapper json, Clock clock, String table,
+                       Class<T> payloadType) {
         this.dialect = dialect;
         this.columns = ENVELOPE.replace("payload", dialect.payloadColumn());
         this.jdbc = jdbc;
@@ -145,6 +146,11 @@ public final class EntityTable<T> {
                 .params(params)
                 .query(this::mapRow)
                 .list();
+    }
+
+    /** How many rows {@link #find} would return. @param where {@code WHERE …}, or empty */
+    public long count(String where, Map<String, ?> params) {
+        return jdbc.sql("SELECT count(*) FROM " + table + " " + where).params(params).query(Long.class).single();
     }
 
     /** @return false when there was no such row */

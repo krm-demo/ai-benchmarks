@@ -13,7 +13,7 @@ import java.util.UUID;
  * every kind of payload.
  *
  * <p>The envelope fields live in the columns only. A payload that has fields of its own for
- * them (an order's {@code orderId} or {@code version}) is stored without those values and gets
+ * them (an id or a version of its own) is stored without those values and gets
  * them from the envelope when it is read.
  *
  * @param id                primary key, a UUIDv7: ordering by it is ordering by creation time
