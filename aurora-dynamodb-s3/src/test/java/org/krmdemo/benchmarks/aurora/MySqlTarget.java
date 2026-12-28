@@ -1,24 +1,10 @@
 package org.krmdemo.benchmarks.aurora;
 
-import org.krmdemo.benchmarks.aurora.model.Order;
-import org.krmdemo.benchmarks.aurora.model.OrderStatus;
-import org.krmdemo.benchmarks.aurora.model.OrderType;
-import org.krmdemo.benchmarks.aurora.persistence.UuidV7Generator;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import com.zaxxer.hikari.HikariDataSource;
+import org.krmdemo.benchmarks.aurora.persistence.jdbc.SqlDialect;
 import org.testcontainers.mysql.MySQLContainer;
-import tools.jackson.databind.json.JsonMapper;
 
-import java.nio.ByteBuffer;
 import java.time.Duration;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.Optional;
-import java.util.OptionalInt;
-import java.util.UUID;
 
 /**
  * MySQL: Aurora MySQL in the cloud, a MySQL 8.0 in Docker (Testcontainers) as its local twin.
@@ -29,37 +15,22 @@ import java.util.UUID;
  * indexes of the Postgres migration on them. The id is the UUIDv7 as {@code BINARY(16)}: in
  * that order the bytes sort by creation time, like Postgres' {@code UUID}.
  */
-final class MySqlTarget implements BenchTarget {
+final class MySqlTarget extends SqlTarget {
 
     /** The local twin: MySQL 8.0, what Aurora MySQL 3 is compatible with. */
     static final String DOCKER_IMAGE = "mysql:8.0";
 
-    private static final String COLUMNS = "id, version, created_at, last_updated_at, payload ";
-
-    private final String name;
-    private final Kind kind;
     private final String about;
     private final MySQLContainer container;
-    private final HikariDataSource pool;
-    private final JdbcClient jdbc;
-    private final JsonMapper json = JsonMapper.builder().build();
-    private final UuidV7Generator ids = new UuidV7Generator();
-    /** How long the first connection took (an Aurora that paused itself wakes up for it). */
-    final Duration firstConnect;
 
     private MySqlTarget(String name, Kind kind, String where, MySQLContainer container,
                         HikariDataSource pool, Duration firstConnect) {
-        this.name = name;
-        this.kind = kind;
+        super(name, kind, new SqlDialect.MySql(), pool, firstConnect);
         this.container = container;
-        this.firstConnect = firstConnect;
-        this.pool = pool;
-        this.jdbc = JdbcClient.create(pool);
         jdbc.sql("""
                 CREATE TABLE IF NOT EXISTS orders (
                     id                  BINARY(16)  PRIMARY KEY,
                     version             INT         NOT NULL CHECK (version >= 1),
-                    created_at          DATETIME(3) NOT NULL,
                     last_updated_at     DATETIME(3) NOT NULL,
                     last_updated_reason TEXT,
                     payload             JSON        NOT NULL,
@@ -109,14 +80,7 @@ final class MySqlTarget implements BenchTarget {
                 Pools.jdbc(name, url, user, password, connections), took);
     }
 
-    @Override public String name() { return name; }
-    @Override public Kind kind() { return kind; }
     @Override public String about() { return about; }
-
-    @Override
-    public void ping() {
-        jdbc.sql("SELECT 1").query(Integer.class).single();
-    }
 
     @Override
     public void analyze() {
@@ -124,136 +88,13 @@ final class MySqlTarget implements BenchTarget {
     }
 
     @Override
-    public Order create(Order p) {
-        if (p.orderId() != null || p.version() != null) {
-            throw new IllegalArgumentException("orderId and version must be null when creating a order");
-        }
-        LocalDateTime now = now();
-        UUID id = ids.next(now.toInstant(ZoneOffset.UTC).toEpochMilli());
-        jdbc.sql("""
-                        INSERT INTO orders (id, version, created_at, last_updated_at, last_updated_reason, payload)
-                        VALUES (:id, 1, :now, :now, 'benchmark: create', :payload)""")
-                .param("id", bytes(id)).param("now", now).param("payload", payloadOf(p))
-                .update();
-        return p.withEnvelope(id, now, now, 1);
-    }
-
-    @Override
-    public Optional<Order> load(UUID orderId) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM orders WHERE id = :id")
-                .param("id", bytes(orderId)).query(rows()).optional();
-    }
-
-    @Override
-    public Order update(Order p) {
-        LocalDateTime now = now();
-        int n = jdbc.sql("""
-                        UPDATE orders
-                           SET version = version + 1, last_updated_at = :now,
-                               last_updated_reason = 'benchmark: update', payload = :payload
-                         WHERE id = :id AND version = :version""")
-                .param("now", now).param("payload", payloadOf(p))
-                .param("id", bytes(p.orderId())).param("version", p.version())
-                .update();
-        if (n != 1) {
-            throw new IllegalStateException("version " + p.version() + " of " + p.orderId() + " is not the stored one");
-        }
-        return p.withEnvelope(p.orderId(), p.createdAt(), now, p.version() + 1);
-    }
-
-    @Override
-    public boolean delete(UUID orderId) {
-        return jdbc.sql("DELETE FROM orders WHERE id = :id").param("id", bytes(orderId)).update() > 0;
-    }
-
-    @Override
-    public Optional<Order> lookup(String userId, OrderType orderType) {
-        return jdbc.sql("SELECT " + COLUMNS + """
-                         FROM orders
-                        WHERE user_id = :user AND order_type = :type AND order_status <> 'CANCELLED'
-                        ORDER BY last_updated_at DESC LIMIT 1""")
-                .param("user", userId).param("type", orderType.name())
-                .query(rows()).optional();
-    }
-
-    @Override
-    public List<Order> byUser(String userId, OrderStatus status) {
-        String where = status == null ? "" : " AND order_status = :status";
-        var q = jdbc.sql("SELECT " + COLUMNS + " FROM orders WHERE user_id = :user" + where
-                + " ORDER BY id DESC LIMIT 50").param("user", userId);
-        if (status != null) {
-            q = q.param("status", status.name());
-        }
-        return q.query(rows()).list();
-    }
-
-    @Override
-    public List<Order> byAccount(String accountId) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM orders WHERE account_id = :acc ORDER BY id DESC LIMIT 50")
-                .param("acc", accountId).query(rows()).list();
-    }
-
-    /** MySQL has no DISTINCT ON; a window function, as in H2. */
-    @Override
-    public OptionalInt latestOrderPerUser(String userIdPrefix) {
-        return OptionalInt.of(jdbc.sql("""
-                        SELECT id FROM (
-                            SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY last_updated_at DESC) AS n
-                              FROM orders
-                             WHERE user_id LIKE :prefix
-                        ) AS ranked WHERE n = 1""")
-                .param("prefix", userIdPrefix + "%")
-                .query((rs, i) -> rs.getBytes(1)).list().size());
-    }
-
-    @Override
-    public List<OrderPoller> pollers() {
-        return List.of(new OrderPoller.SqlTransaction(pool, COLUMNS, rows(), MySqlTarget::bytes, OrderPoller.Locking.SKIP_LOCKED),
-                new OrderPoller.SqlTransaction(pool, COLUMNS, rows(), MySqlTarget::bytes, OrderPoller.Locking.WAIT));
-    }
-
-    /** Orders of the users with the prefix that an earlier run left behind (it died half-way). */
-    int deleteByUserPrefix(String userIdPrefix) {
-        return jdbc.sql("DELETE FROM orders WHERE user_id LIKE :prefix")
-                .param("prefix", userIdPrefix + "%").update();
-    }
-
-    @Override
     public void close() {
         try {
-            pool.close();
+            super.close();
         } finally {
             if (container != null) {
                 container.stop();
             }
         }
-    }
-
-    // ---------------------------------------------------------------- mapping
-
-    /** DATETIME(3) keeps milliseconds: round here, so the returned order equals the stored one. */
-    private static LocalDateTime now() {
-        return LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MILLIS);
-    }
-
-    private String payloadOf(Order p) {
-        return json.writeValueAsString(p.payload());
-    }
-
-    private RowMapper<Order> rows() {
-        return (rs, i) -> json.readValue(rs.getString("payload"), Order.class).withEnvelope(
-                uuid(rs.getBytes("id")),
-                rs.getObject("created_at", LocalDateTime.class),
-                rs.getObject("last_updated_at", LocalDateTime.class),
-                rs.getLong("version"));
-    }
-
-    private static byte[] bytes(UUID id) {
-        return ByteBuffer.allocate(16).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits()).array();
-    }
-
-    private static UUID uuid(byte[] b) {
-        ByteBuffer bb = ByteBuffer.wrap(b);
-        return new UUID(bb.getLong(), bb.getLong());
     }
 }

@@ -10,10 +10,10 @@ import com.mongodb.client.model.FindOneAndDeleteOptions;
 import com.mongodb.client.model.Sorts;
 import org.bson.Document;
 import org.krmdemo.benchmarks.aurora.model.Order;
-import org.krmdemo.benchmarks.aurora.persistence.jdbc.OrderTable;
 import org.krmdemo.benchmarks.aurora.persistence.jdbc.EntityTable;
+import org.krmdemo.benchmarks.aurora.persistence.jdbc.OrderTable;
+import org.krmdemo.benchmarks.aurora.persistence.jdbc.SqlDialect;
 import org.springframework.dao.TransientDataAccessException;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import software.amazon.awssdk.core.ResponseBytes;
@@ -38,7 +38,6 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -116,11 +115,11 @@ sealed interface OrderPoller {
         public Session open(int me, int all) throws SQLException {
             Connection connection = pool.getConnection();
             JdbcClient jdbc = JdbcClient.create(new SingleConnectionDataSource(connection, true));
-            var entities = new EntityTable<>(jdbc, json, Clock.systemUTC(), OrderTable.TABLE, Order.class);
+            var entities = new EntityTable<>(new SqlDialect.Postgres(), jdbc, json, Clock.systemUTC(), OrderTable.TABLE, Order.class);
             // a CTE with FOR UPDATE is never merged into the DELETE, so LIMIT is counted once
             String sql = "WITH next AS (SELECT id AS next_id FROM orders ORDER BY id LIMIT :batch " + locking.sql + ")"
                     + " DELETE FROM orders USING next WHERE id = next_id"
-                    + " RETURNING " + EntityTable.COLUMNS;
+                    + " RETURNING " + entities.columns();
             return new Session() {
                 @Override
                 public List<Order> poll(int batch, Tally tally) {
@@ -144,12 +143,8 @@ sealed interface OrderPoller {
     /**
      * MySQL and H2 have no {@code DELETE … RETURNING}: a transaction of three round trips, the locking
      * {@code SELECT}, the {@code DELETE} and the commit. The rows stay locked for two of them.
-     *
-     * @param columns what {@code rows} reads
-     * @param key     an order's id as the value of the column {@code id}
      */
-    record SqlTransaction(DataSource pool, String columns, RowMapper<Order> rows, Function<UUID, Object> key,
-                          Locking locking) implements OrderPoller {
+    record SqlTransaction(DataSource pool, SqlDialect dialect, JsonMapper json, Locking locking) implements OrderPoller {
 
         @Override
         public String how() {
@@ -163,18 +158,18 @@ sealed interface OrderPoller {
             connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
             connection.setAutoCommit(false);
             JdbcClient jdbc = JdbcClient.create(new SingleConnectionDataSource(connection, true));
-            String select = "SELECT " + columns + " FROM orders ORDER BY id LIMIT :batch " + locking.sql;
+            var entities = new EntityTable<>(dialect, jdbc, json, Clock.systemUTC(), OrderTable.TABLE, Order.class);
             return new Session() {
                 @Override
                 public List<Order> poll(int batch, Tally tally) throws SQLException {
                     try {
-                        List<Order> next = jdbc.sql(select).param("batch", batch).query(rows).list();
+                        var next = entities.find("ORDER BY id LIMIT :batch " + locking.sql, Map.of("batch", batch));
                         if (!next.isEmpty()) {
                             jdbc.sql("DELETE FROM orders WHERE id IN (:ids)")
-                                    .param("ids", next.stream().map(o -> key.apply(o.orderId())).toList()).update();
+                                    .param("ids", next.stream().map(e -> dialect.id(e.id())).toList()).update();
                         }
                         connection.commit();
-                        return next;
+                        return next.stream().map(OrderTable::toOrder).toList();
                     } catch (TransientDataAccessException lockedTooLong) {
                         connection.rollback();
                         tally.lost++;

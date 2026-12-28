@@ -8,8 +8,8 @@ summary page of every run.
 
 | kind | target | what it is |
 |---|---|---|
-| local | `h2` | H2 in memory, in the JVM. Its own table (columns + JSON): H2 cannot run the Postgres schema (JSONB, `->>`) |
-| local | `embedded-postgres` | a real PostgreSQL 17 started by [Zonky](https://github.com/zonkyio/embedded-postgres) in the test; the same code as on Aurora (`OrderTable`, `schema.sql`) |
+| local | `h2` | H2 in memory, in the JVM. The same `OrderTable` as Postgres, on its own table (columns + JSON): H2 cannot run the Postgres schema (JSONB, `->>`) |
+| local | `embedded-postgres` | a real PostgreSQL 17 started by [Zonky](https://github.com/zonkyio/embedded-postgres) in the test; the same table as on Aurora (`schema.sql`) |
 | local | `embedded-dynamodb` | AWS's DynamoDB Local in-process (`software.amazon.dynamodb:DynamoDBLocal`), in memory, no Docker |
 | local | `embedded-mongo` | a real `mongod` (8.0) started by [Flapdoodle](https://github.com/flapdoodle-oss/de.flapdoodle.embed.mongo) in the test, no Docker; the binary is downloaded once into `~/.embedmongo` |
 | local | `docker-mysql` | MySQL 8.0 in Docker ([Testcontainers](https://java.testcontainers.org/modules/databases/mysql/)), the twin of Aurora MySQL; skipped where there is no Docker |
@@ -40,9 +40,10 @@ last_updated_reason TEXT
 payload             JSONB       NOT NULL      -- the order, without the envelope fields
 ```
 
-`VersionedEntity` and `EntityTable` (`src/main/java/.../persistence/jdbc`) are the
-envelope of every Postgres table of the project they come from; `OrderTable` is the store
-of orders built on it.
+`VersionedEntity` and `EntityTable` (`src/main/java/.../persistence/jdbc`) are the envelope and the table
+of any entity; `OrderTable` is the store of orders built on them. PostgreSQL, MySQL and H2 run the same
+`OrderTable`: what differs (the types of the id and the time, how JSON goes in and out, how a field inside it is
+searched by) is in the sealed `SqlDialect`, a record for each of the three.
 
 ## The scenario
 

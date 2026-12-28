@@ -19,8 +19,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * All persistence of {@link Order} in Postgres: the table {@code orders} holds one
- * {@link VersionedEntity} per order, with the order as its JSONB payload.
+ * All persistence of {@link Order} in an SQL database: the table {@code orders} holds one
+ * {@link VersionedEntity} per order, with the order as its JSON payload.
  *
  * <p>{@code orderId}, {@code createdAt}, {@code updatedAt} and {@code version} of an order are
  * the envelope's {@code id}, creation time, {@code lastUpdatedAt} and {@code version}. They are
@@ -31,9 +31,24 @@ public class OrderTable {
     public static final String TABLE = "orders";
 
     private final EntityTable<Order> entities;
+    private final SqlDialect dialect;
+    // the fields that a search can ask for, as the dialect writes them; MySQL and H2 need a column for each
+    private final String userId;
+    private final String orderType;
+    private final String orderStatus;
+    private final String currency;
+    private final String accountId;
+    private final String addressId;
 
-    public OrderTable(JdbcClient jdbc, JsonMapper json, Clock clock) {
-        this.entities = new EntityTable<>(jdbc, json, clock, TABLE, Order.class);
+    public OrderTable(SqlDialect dialect, JdbcClient jdbc, JsonMapper json, Clock clock) {
+        this.entities = new EntityTable<>(dialect, jdbc, json, clock, TABLE, Order.class);
+        this.dialect = dialect;
+        this.userId = dialect.field("user_id", "userId");
+        this.orderType = dialect.field("order_type", "orderType");
+        this.orderStatus = dialect.field("order_status", "orderStatus");
+        this.currency = dialect.field("currency", "currency");
+        this.accountId = dialect.field("account_id", "accountInfo", "accountId");
+        this.addressId = dialect.field("address_id", "shippingInfo", "addressId");
     }
 
     public Optional<Order> load(UUID orderId) {
@@ -62,7 +77,7 @@ public class OrderTable {
         if (order.orderId() != null) {
             throw new IllegalArgumentException("orderId is generated; it must be null when creating an order");
         }
-        return toOrder(entities.insert(order.payload(), reason));
+        return toOrder(entities.insert(entities.nextId(), order.payload(), reason, copies(order)));
     }
 
     private Order update(Order order, String reason) {
@@ -71,7 +86,7 @@ public class OrderTable {
         }
         try {
             return toOrder(entities.update(order.orderId(), Math.toIntExact(order.version()), order.payload(),
-                    reason, Map.of()));
+                    reason, copies(order)));
         } catch (OptimisticLockingFailureException e) {
             if (entities.findById(order.orderId()).isEmpty()) {
                 throw new OrderNotFoundException(order.orderId());
@@ -80,14 +95,17 @@ public class OrderTable {
         }
     }
 
+    private Map<String, String> copies(Order order) {
+        return dialect.copiesFields()
+                ? Map.of("user_id", order.userId(), "order_type", order.orderType().name(),
+                        "order_status", order.orderStatus().name(), "account_id", order.accountInfo().accountId())
+                : Map.of();
+    }
+
     /** The most recently updated order of a user of a type that is not cancelled. */
     public Optional<Order> lookup(String userId, OrderType orderType) {
-        return entities.find("""
-                        WHERE payload ->> 'userId' = :userId
-                          AND payload ->> 'orderType' = :orderType
-                          AND payload ->> 'orderStatus' <> 'CANCELLED'
-                        ORDER BY last_updated_at DESC
-                        LIMIT 1""",
+        return entities.find("WHERE " + this.userId + " = :userId AND " + this.orderType + " = :orderType AND "
+                                + orderStatus + " <> 'CANCELLED' ORDER BY last_updated_at DESC LIMIT 1",
                         Map.of("userId", userId, "orderType", orderType.name()))
                 .stream()
                 .findFirst()
@@ -100,37 +118,37 @@ public class OrderTable {
         Map<String, Object> p = new HashMap<>();
 
         if (c.userId() != null) {
-            sql.append(" AND payload ->> 'userId' = :userId");
+            sql.append(" AND " + userId + " = :userId");
             p.put("userId", c.userId());
         }
         if (!c.orderTypes().isEmpty()) {
-            sql.append(" AND payload ->> 'orderType' IN (:orderTypes)");
+            sql.append(" AND " + orderType + " IN (:orderTypes)");
             p.put("orderTypes", c.orderTypes().stream().map(Enum::name).toList());
         }
         if (!c.orderStatuses().isEmpty()) {
-            sql.append(" AND payload ->> 'orderStatus' IN (:orderStatuses)");
+            sql.append(" AND " + orderStatus + " IN (:orderStatuses)");
             p.put("orderStatuses", c.orderStatuses().stream().map(Enum::name).toList());
         }
         if (c.currency() != null) {
-            sql.append(" AND payload ->> 'currency' = :currency");
+            sql.append(" AND " + currency + " = :currency");
             p.put("currency", c.currency().getCurrencyCode());
         }
         if (c.accountId() != null) {
-            sql.append(" AND payload -> 'accountInfo' ->> 'accountId' = :accountId");
+            sql.append(" AND " + accountId + " = :accountId");
             p.put("accountId", c.accountId());
         }
         if (c.addressId() != null) {
-            sql.append(" AND payload -> 'shippingInfo' ->> 'addressId' = :addressId");
+            sql.append(" AND " + addressId + " = :addressId");
             p.put("addressId", c.addressId());
         }
         // the creation time is inside the UUIDv7 id, so a range of creation times is a range of ids
         if (c.createdFrom() != null) {
             sql.append(" AND id >= :createdFromId");
-            p.put("createdFromId", firstIdOf(c.createdFrom()));
+            p.put("createdFromId", dialect.id(firstIdOf(c.createdFrom())));
         }
         if (c.createdTo() != null) {
             sql.append(" AND id < :createdToId");
-            p.put("createdToId", firstIdOf(c.createdTo()));
+            p.put("createdToId", dialect.id(firstIdOf(c.createdTo())));
         }
         // for the same reason this is newest first by creation time
         sql.append(" ORDER BY id DESC LIMIT :limit OFFSET :offset");
