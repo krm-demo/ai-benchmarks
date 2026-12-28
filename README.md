@@ -8,12 +8,12 @@ the root `pom.xml` builds them all together.
 
 | benchmark | the article on krm-demo.org | results |
 |---|---|---|
-| databases: CRUD on Aurora, DynamoDB, S3, MongoDB Atlas (soon Firestore and Spanner) | [What does the cruiser Aurora dream of?](https://krm-demo.org/crud-benchmark.en.html) · [Что тебе снится, крейсер Аврора?](https://krm-demo.org/crud-benchmark.ru.html) | [latest run and every run](https://krm-demo.github.io/ai-benchmarks/#crud) |
+| databases: CRUD and a queue on Aurora, DynamoDB, S3, MongoDB Atlas, Firestore and Spanner | [What does the cruiser Aurora dream of?](https://krm-demo.org/crud-benchmark.en.html) · [Что тебе снится, крейсер Аврора?](https://krm-demo.org/crud-benchmark.ru.html) | [latest run and every run](https://krm-demo.github.io/ai-benchmarks/#crud) |
 | JSON: Jackson in a GraalVM native image, Jackson vs jq | [How Mr. Jackson beat Ms. jq](https://krm-demo.org/jackson-vs-jq.en.html) · [Как мистер Джексон навалял мисс jq](https://krm-demo.org/jackson-vs-jq.ru.html) | [latest release `json-table-bench-N`](https://github.com/krm-demo/ai-benchmarks/releases/latest) |
 
 | benchmark | what it compares | runs |
 |---|---|---|
-| [aurora-dynamodb-s3](aurora-dynamodb-s3/) «Что тебе снится, крейсер Аврора?» | the same CRUD scenario on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone, MongoDB Atlas, Google's Firestore and Spanner (and local twins: embedded Postgres, H2, DynamoDB Local, embedded MongoDB, MySQL in Docker): latency of one request, and what a run costs | **build** on every push (local targets); **aurora-benchmark** by hand (the clouds, not free) |
+| [aurora-dynamodb-s3](aurora-dynamodb-s3/) «Что тебе снится, крейсер Аврора?» | the same scenario, CRUD and taking orders from a queue, on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone, MongoDB Atlas, Google's Firestore and Spanner (and local twins: embedded Postgres, H2, DynamoDB Local, embedded MongoDB, MySQL in Docker): latency of one request, throughput up to 256 threads, a race of pollers, and what a run costs. [One run, step by step](aurora-dynamodb-s3/README.md#one-run-step-by-step) | **build** on every push (local targets); **aurora-benchmark** by hand (the clouds, not free) |
 | [json-benchmark](json-benchmark/) (the article «Jackson vs jq») | Jackson in a GraalVM native image, and the start-up of one small JSON-to-table program on four JVMs, as a native executable and in jq, Go, Node.js, Python and th-tool | **json-table**, **native-tests** on pushes to it; **json-table-bench** on pushes to `json-table/` and by hand, its report is a release `json-table-bench-N` (free) |
 
 The results of a run of **aurora-benchmark** are on the summary page of that run (Actions) and in its artifact

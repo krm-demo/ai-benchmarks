@@ -2,7 +2,7 @@
 
 The article: [en](https://krm-demo.org/crud-benchmark.en.html) · [ru](https://krm-demo.org/crud-benchmark.ru.html) on krm-demo.org; results on the site of this repository: https://krm-demo.github.io/ai-benchmarks/#crud
 
-One CRUD scenario on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One
+One scenario, CRUD and taking orders from a queue, on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One
 Zone, MongoDB Atlas, Google's Firestore and Spanner, and on local twins of some of them. The test writes a report that explains itself: `target/benchmark/summary.md`, shown on the
 summary page of every run.
 
@@ -22,7 +22,7 @@ summary page of every run.
 | cloud | `firestore` | Google Firestore, Enterprise edition, in us-east4 (Northern Virginia, next to AWS us-east-1), through its MongoDB API (`BENCH_FIRESTORE_URL`): the same code as `mongodb-atlas` with an update in a transaction, but no cluster, billed per operation like DynamoDB |
 | cloud | `spanner` | Google Spanner, Standard edition, 100 processing units (the least there is, a tenth of a node) in us-east4 (`BENCH_SPANNER_DATABASE`), created for the run and deleted after it |
 
-Firestore and Spanner are new (2026-12-28): tried once on 1 000 orders, **not measured in a full run yet**: [REBUILD.md](REBUILD.md#tested-and-not-tested).
+All thirteen took part in the [full run of 2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52305879391).
 
 *Local* targets are free and need no network: for unit tests and local games. *Cloud* targets
 are the managed services, reached from the GitHub runner over the internet.
@@ -46,6 +46,11 @@ of any entity; `OrderTable` is the store of orders built on them. PostgreSQL, My
 searched by) is in the sealed `SqlDialect`, a record for each of the three.
 
 ## The scenario
+
+The operations: *create*, *load by id*, *update* with a version check, *delete*, five *searches*, and *take*, the next orders
+of the queue for nobody else. Not every storage has all of them: S3 cannot search, DynamoDB has no query for the newest
+order of every user, and only SQL databases have a *take* of several orders in one atomic step ([below](#taking-orders-a-table-as-a-queue)).
+A dash in the report means "this storage has no such operation", never "too slow".
 
 On every target a matrix of **table size × threads**, then the two races:
 
@@ -85,8 +90,8 @@ On every target a matrix of **table size × threads**, then the two races:
 3. **The race**: 20 rounds of 16 threads that update the same new order from version 1 at the
    same moment. Exactly one may win and the version must grow by one; otherwise the test fails.
    A check of the optimistic lock on every target, not a measurement.
-4. **The pollers**: the table is full and every order in it is ready; all pollers of the target empty it
-   at once. See [below](#the-pollers).
+4. **Taking orders**: the table is full and every order in it is ready; all pollers of the target empty it
+   at once. See [below](#taking-orders-a-table-as-a-queue).
 
 **Why this matrix.** The first full one (2026-12-07: tables of 1 000 and 10 000, threads 1, 2,
 4 … 256) showed which rows and columns say the same. In the cloud the throughput grew in
@@ -98,9 +103,103 @@ of the table changed nothing but that query. `-Dbench.threads=1,2,4,8,16,32,64,1
 For every operation the report gives *count*, *time*, *ops/s*, and the percentiles:
 *p50* (median: half were faster), *p95* (1 in 20 was slower), *p99* (1 in 100 was slower), *max*.
 
-## The pollers
+## One run, step by step
 
-The greatest demand there can be on a queue: every order of the full table is ready, and all pollers start at the
+```mermaid
+sequenceDiagram
+    actor You
+    participant R as GitHub runner
+    participant AWS
+    participant Atlas as MongoDB Atlas
+    participant G as Google Cloud
+    participant P as Archive (GitHub Pages)
+    You->>R: Run workflow aurora-benchmark
+    R->>G: are Firestore and its indexes ready? (free)
+    R->>Atlas: ask for an M10 cluster (about 10 minutes)
+    R->>AWS: create what is missing, open the ports for this runner
+    R->>G: create a Spanner instance
+    loop every target in turn: cells of 1 to 256 threads, the race, the pollers
+        R->>AWS: Aurora PostgreSQL, Aurora MySQL, DynamoDB, S3, S3 Express
+        R->>Atlas: MongoDB
+        R->>G: Firestore, Spanner
+    end
+    R->>G: delete the Spanner instance
+    R->>AWS: close the ports
+    R->>Atlas: delete the cluster
+    R->>P: summary.md, results.json
+    Note over You,P: the AWS stack stays until the workflow "aurora" deletes it (down)
+```
+
+The deletions run even when the benchmark fails. A run needs no AI and no tokens: 49 minutes and about 290 000 measured
+operations in the clouds are the work of a script, and only its report (65 KB, the log is 557 KB) is worth reading afterwards.
+
+<details><summary>What the AI spent on writing it</summary>
+
+Two sessions of 2026-12-28 with Claude Code, by their own usage records. They added Firestore, Spanner and the pollers, started the full run
+and went through its results:
+
+| session | output | cache writes | cache reads | API-equivalent |
+|---|--:|--:|--:|--:|
+| Firestore and Spanner | 151 k | 1.29 M | 42.0 M | $22.5 |
+| the pollers, the full run, its results | 160 k | 1.32 M | 42.0 M | $22.7 |
+
+A subscription is not billed per token. Not counted: the first version of early December, the conversations around it, the article.
+Almost everything is the conversation read again at every step. The saving comes from the script and not from GitHub: it would
+be the same on a laptop. GitHub adds a clean machine, a public log and, for a public repository, free minutes.
+
+</details>
+
+## Where the runner stands, and why trips matter
+
+GitHub places every run anew, and a standard runner cannot choose where. The first lines of the job's log name the place
+(`Region`, `Cloud`). The databases always stand in Northern Virginia:
+
+| run | runner | ping to AWS, ms |
+|---|---|--:|
+| [2026-12-06](https://github.com/krm-demo/ai-benchmarks/actions/runs/47711756319) (1 000 orders) | Azure East US 2, Virginia | 5–16 |
+| [2026-12-07](https://github.com/krm-demo/ai-benchmarks/actions/runs/47731741070) | Azure Central US, Iowa | 24–43 |
+| [2026-12-07](https://github.com/krm-demo/ai-benchmarks/actions/runs/47753846452) | Azure West US 3, Arizona | 56–66 |
+| [2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52305879391) | Azure West US, California | 65–77 |
+| [2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52286906936), Google only | **AWS** us-west-2, Oregon | — |
+
+GitHub runs Linux jobs [in Azure and in AWS](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners). So no cloud
+is at home here, and a storage in Azure would be next to the runner only when the regions happen to match. Compare the
+lines *above the ping*, never the raw milliseconds of two runs.
+
+What grows with the distance is the number of trips. One operation takes:
+
+| | create | load | update | delete | search | take |
+|---|--:|--:|--:|--:|--:|--:|
+| Aurora PostgreSQL | 1 | 1 | 1 | 1 | 1 | 1 |
+| Aurora MySQL | 1 | 1 | 1 | 1 | 1 | 3 |
+| DynamoDB, MongoDB Atlas | 1 | 1 | 1 | 1 | 1 | 1 |
+| Firestore | 1 | 1 | 2 | 1 | 1 | 1 |
+| Spanner | 1 | 1 | 2 | 2 | 1 | 2 |
+| S3, S3 Express | 2 | 1 | 2 | 1 | — | 2 |
+
+**The second trip of a write to S3 is the client's.** The AWS SDK for Java with its Apache HTTP client sends
+`Expect: 100-continue` with every `PUT` and waits for the answer before it sends the body. A create in S3 Express took 17, 53, 118 and 143 ms
+at a ping of 7, 25, 59 and 70 ms: twice the ping and about 3 ms. `ApacheHttpClient.builder().expectContinueEnabled(false)`, together
+with the same setting of `S3Configuration`, should save that trip. **Not tried yet**: a candidate for the next run.
+
+## Taking orders: a table as a queue
+
+A poller is a worker that comes to the table again and again: give me the next orders. The difficulty is that all of
+them want the same ones.
+
+- `SELECT`, then `UPDATE` "taken": two pollers read the same orders, and an order is carried out twice.
+- `SELECT … FOR UPDATE`: nobody gets an order twice, but every poller waits for the one before it.
+- `SELECT … FOR UPDATE SKIP LOCKED`: a poller steps over the rows that another one holds and takes the next ones.
+
+This is the statement of the benchmark in PostgreSQL:
+
+```sql
+WITH next AS (SELECT id AS next_id FROM orders ORDER BY id LIMIT 10 FOR UPDATE SKIP LOCKED)
+DELETE FROM orders USING next WHERE id = next_id
+RETURNING *;
+```
+
+**The race.** The greatest demand there can be on a queue: every order of the full table is ready, and all pollers start at the
 same moment, each with its own connection from a pool that was opened before. `PollerRace` runs it and is the same for every
 storage; how a storage hands out its orders is a record of the sealed interface `OrderPoller`:
 
@@ -151,6 +250,23 @@ It found something on its first run: in DynamoDB Local a plain `DeleteItem` that
 order to two pollers (20 of 1 000). With the condition `attribute_exists(id)` it does not. Whether the real DynamoDB needs the
 condition was not tried; the benchmark always sends it.
 
+**In the cloud** (the [full run of 2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52305879391), 10 000 orders):
+
+| target | pollers | one alone, orders/s | all, orders/s | empty in |
+|---|--:|--:|--:|--:|
+| aurora-postgres | 128 | 147 | 1,607 | 5.9 s |
+| aurora-postgres, waiting | 128 | 147 | 789 | 12 s |
+| aurora-mysql | 64 | 47 | 2,361 | 4.2 s |
+| aurora-mysql, waiting | 64 | 48 | 71 | stopped at 129 s with 9,210 taken |
+| dynamodb | 256 | 14 | 2,862 | 3.5 s |
+| mongodb-atlas | 100 | 14 | 788 | 13 s |
+| spanner | 100 | 72 | 509 | 19 s |
+| firestore | 100 | 13 | 65 | stopped at 120 s with 7,775 taken |
+| s3 | 256 | 5 | 406 | 25 s |
+| s3-express | 256 | 7 | 371 | 27 s |
+
+No order was taken twice, none was lost.
+
 **On the local targets** ([a run of 2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52243554068): 10 000 orders,
 32 pollers, everything on the 4 vCPUs of one GitHub runner):
 
@@ -162,8 +278,31 @@ condition was not tried; the benchmark always sends it.
 
 embedded-mongo, one order per request: 4,743. embedded-dynamodb: 1,439, which says nothing about DynamoDB (it is SQLite
 inside). PostgreSQL gains least because it holds its locks for one short statement; MySQL holds them for two round trips,
-so over a network waiting should cost it much more. One run on a shared runner: take the ratios, not the digits. Nothing has been measured in the
-cloud yet.
+so over a network waiting costs it much more: 33 times in the table above. One run on a shared runner: take the ratios, not the digits.
+
+**What the race does not show.**
+
+- *A dead poller.* Here an order that was taken is gone. A real queue gives it out on lease: a column `visible_at`, an `UPDATE` in place of the
+  `DELETE`, and the order comes back by itself when nobody reports it done.
+- *An emptied table.* Deleted rows are only marked as dead at first, and a poller that asks for the oldest orders starts exactly
+  where the dead ones lie. So a table that was full and is now empty can be slower than a new one: the *high-water mark* of
+  Oracle, *bloat* in PostgreSQL. Autovacuum, `TRUNCATE`, `REINDEX` and partitions by day help. The benchmark empties its table once, in seconds, and does not
+  measure this; a fair test would fill and empty it many times.
+- *An even flow.* All orders are ready at the same instant on purpose. When orders have a time slot, spread them over it: 10 000 orders in
+  two hours are 1.4 a second, less than one poller takes from any storage here. Random times clump, halving and golden points do not:
+  [How to spread tasks over time without peaks](https://krm-demo.org/golden-frogs.en.html#s4).
+
+**Queues proper are not targets here.** They take orders better than any table, but most of the other operations they do not have:
+
+| | what it is | load by id | update | delete |
+|---|---|---|---|---|
+| Apache Kafka | an append-only log in partitions, read by consumer groups; since 4.2 also by share groups, record by record | no | no | by age |
+| Amazon SQS | a queue as a service: up to ten messages a request, hidden for 30 seconds by default | no | no | what was received |
+| Google Cloud Pub/Sub | the same in Google Cloud; what is not acknowledged in time comes again | no | no | acknowledge |
+| PGMQ | a queue inside PostgreSQL: ordinary tables and functions, `read` uses `FOR UPDATE SKIP LOCKED` and a lease | no function for it | no function for it | by id |
+
+A message is written once and never changed, while an order has a status that people ask for and change. They deserve a benchmark of their
+own, with its own questions: messages a second, the time from sending to taking, how many come twice.
 
 **MongoDB** stores an order as one document of the shape of the Postgres row (`_id`, `version`,
 timestamps, `payload` as a sub-document), with the indexes of the Postgres migration on the
@@ -229,7 +368,8 @@ changes the bytes.
 
 ## Cost
 
-**Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.35–0.45** in AWS plus **$0.08–0.16** for the Atlas cluster of that run, **$0.07–0.15** for Firestore and **$0.09–0.18** for Spanner, and the stack costs
+**Not free.** Every run of the matrix with a table of 10 000 orders costs about **$0.80**: **$0.45** in AWS, **$0.08** for the Atlas cluster, **$0.07–0.16** for Firestore and **$0.09** for Spanner
+([2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52305879391): $0.78, 49 minutes). Deleting the AWS stack wakes Aurora once more, about $0.06, and the stack costs
 about **$8 a month** while it exists, run or not. The report of each run works out what that run
 cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
 
@@ -244,9 +384,11 @@ updates, the race of the pollers, the clean-up and the rest; every line, with it
   would be made up, so they stay one sum.
 
 It is an estimate, not a bill. The counters of AWS (CloudWatch) for the run of 2026-12-07 say how good it is: DynamoDB counted
-124,200 write units and 38,950 read units, the same to the unit; Aurora used 0.62 and 0.64 ACU-hours, about the upper end of the range.
+124,200 write units and 38,950 read units, the same to the unit; Aurora used 0.62 and 0.64 ACU-hours, about the upper end of the range. For the run of 2026-12-28: 125,336 write
+units, 64,570 read units, 0.71 and 0.86 ACU-hours. The report said $0.75: it is written before the last idle minutes, and it does not see the minutes
+of Aurora before the tests nor the orders that a DynamoDB poller reads in vain.
 
-The race of the pollers over 10 000 orders: about $0.02 each in DynamoDB and S3, $0.014 in Firestore, $0.004 in S3 Express.
+The race of the pollers over 10 000 orders: about $0.02 each in DynamoDB and S3, $0.01 in Firestore and Aurora MySQL, less than half a cent in Aurora PostgreSQL and S3 Express.
 
 | what | per run (a table of 10 000, threads up to 256) | while the stack exists |
 |---|--:|--:|
@@ -256,7 +398,7 @@ The race of the pollers over 10 000 orders: about $0.02 each in DynamoDB and S3,
 | DynamoDB on demand: ~42 000 writes × 3 write units (table + 2 indexes) at $0.625 per million; reads ~$0.005 | ~$0.08 | nothing (the benchmark deletes its items) |
 | S3: ~24 000 PUTs at $0.005 per 1 000, ~14 000 GET/HEADs at $0.0004 per 1 000, DELETEs free | ~$0.12 | nothing (the bucket is emptied; leftovers expire after a day) |
 | S3 Express One Zone: ~24 000 PUTs at $0.00113 per 1 000, GETs at $0.00003 per 1 000, $0.0032 per GB uploaded | ~$0.03 | nothing (the same) |
-| MongoDB Atlas M10 (3 nodes, 2 vCPU, 2 GB, AWS us-east-1) at $0.08 an hour, billed by the hour: created at the start of the job, deleted at its end (`.github/actions/atlas`), the job takes 1.5–2 hours | ~$0.08–0.16 | nothing (no cluster between runs) |
+| MongoDB Atlas M10 (3 nodes, 2 vCPU, 2 GB, AWS us-east-1) at $0.08 an hour, billed by the hour: created at the start of the job, deleted at its end (`.github/actions/atlas`), the job takes about an hour | ~$0.08–0.16 | nothing (no cluster between runs) |
 | Firestore Enterprise: ~150 000 write units of 1 KiB at $0.26 per million (an order and its four index entries are five); 0.6–2.2 million read units of 4 KiB at $0.05 per million, most of them for the newest order of every user, which reads the whole table | ~$0.07–0.15 | nothing (the benchmark deletes its orders; an empty database is free) |
 | Spanner Standard, 100 processing units at $0.09 an hour, one hour at least: created just before the tests, deleted after them (`.github/actions/google-cloud`) | ~$0.09–0.18 | nothing (no instance between runs) |
 | data out of AWS to the runner: some tens of MB | ~$0 (first 100 GB a month are free) | — |
@@ -294,8 +436,8 @@ the JVM.
 | S3 | a new kind: objects by key |
 | S3 Express One Zone | another storage class of that kind |
 | MongoDB Atlas | a new kind: documents with a query language of their own |
-| Firestore (new, no full run yet) | Google's direct rival to DynamoDB, with the protocol of MongoDB |
-| Spanner (new, no full run yet) | a new kind: SQL over data spread over many machines |
+| Firestore | Google's direct rival to DynamoDB, with the protocol of MongoDB |
+| Spanner | a new kind: SQL over data spread over many machines |
 
 | does not pass | condition |
 |---|---|
@@ -306,11 +448,22 @@ the JVM.
 
 | passes, but is not here yet | |
 |---|---|
+| Cloud SQL for PostgreSQL | Google's plain counterpart of Aurora PostgreSQL, see below |
 | Azure Cosmos DB | Microsoft's rival to DynamoDB |
 | Azure SQL Database | SQL Server as a service |
+| Azure Database for PostgreSQL, Azure Blob Storage | Microsoft's counterparts of Aurora PostgreSQL and S3 |
 | Amazon Keyspaces | Cassandra as a service |
 | Google AlloyDB Express | the closest rival to Aurora PostgreSQL, still a preview |
 | Google Cloud Storage | a rival to S3, but it takes about one write a second to the same object: the race would measure that limit |
+
+**Google against Amazon.** In this run Google's two are behind on updates and on the queue. The reasons are the second trip of their
+transactions, the smallest size of Spanner (a tenth of a node) and pollers that crowd at the first orders of Firestore, not the distance: the ping of
+Firestore is the shortest of all. Reads are on a par, and the heavy query over the whole table is fastest in Firestore. They are also not direct
+counterparts of Aurora.
+
+**Cloud SQL for PostgreSQL** would run the code of `aurora-postgres` unchanged, with the same number of trips, so from afar the numbers
+should be close. Not identical: Aurora keeps the upper half of PostgreSQL and replaces its storage, sending only the log to six copies in three zones, while Cloud SQL is an
+ordinary PostgreSQL on a network disk. A forecast, not a measurement.
 
 SQLite would be a local storage, and that place is taken by H2: H2 is Java itself, SQLite goes to its native library
 through a JDBC driver.
