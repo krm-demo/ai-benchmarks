@@ -63,8 +63,7 @@ already done. Remove a step from it when it is done; delete the file when nothin
 - Which storages take part: the rule in `aurora-dynamodb-s3/README.md` ("Who gets in"); the article on krm-demo.org
   states the same one, so change both.
 - `VersionedEntity`, `EntityTable`, `SqlDialect` and `UuidV7Generator` (`aurora-dynamodb-s3/src/main/java/.../persistence`)
-  are copies that the owner keeps the same in two repositories until there is a library: only the package name may
-  differ. Nothing about orders goes into them (that is `OrderTable`), and a change here is made there too.
+  know nothing about orders (that is `OrderTable`), so that they can become a library later.
 - No names of the earlier project (its business objects, its repository) in code, docs or
   commit messages: this repository is public, that one is closing.
 - Results are not committed to `main`. Every run of `aurora-benchmark` shows `summary.md` on its

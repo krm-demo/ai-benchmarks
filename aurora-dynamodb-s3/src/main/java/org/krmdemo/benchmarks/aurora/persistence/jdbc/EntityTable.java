@@ -148,11 +148,6 @@ public final class EntityTable<T> {
                 .list();
     }
 
-    /** How many rows {@link #find} would return. @param where {@code WHERE …}, or empty */
-    public long count(String where, Map<String, ?> params) {
-        return jdbc.sql("SELECT count(*) FROM " + table + " " + where).params(params).query(Long.class).single();
-    }
-
     /** @return false when there was no such row */
     public boolean deleteById(UUID id) {
         return jdbc.sql("DELETE FROM " + table + " WHERE id = :id").param("id", dialect.id(id)).update() > 0;
