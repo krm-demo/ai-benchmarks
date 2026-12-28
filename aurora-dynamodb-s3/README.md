@@ -182,38 +182,48 @@ when something changes: the code, the region, the capacity settings, an AWS rele
 
 ## Who gets in, and who does not (yet)
 
-One rule for every cloud target. It has to be:
+The same rule as in the [article](https://krm-demo.org/crud-benchmark.en.html). A cloud storage may take part when it
+meets all six conditions:
 
-1. a managed service;
-2. reachable from a GitHub runner;
-3. cheap or disposable between runs;
-4. able to refuse a stale update (the race checks it);
-5. either a new kind of storage, or another cloud's direct rival to one we have.
+1. **Managed.** It is a service: there is no server of ours to install and look after.
+2. **Reachable.** A GitHub runner gets to it over the internet.
+3. **Cheap.** A run costs cents, and between runs the storage costs little or can be deleted.
+4. **Refuses a stale update itself.** The condition on the version travels with the write (the race checks it).
+5. **Open to publishing.** Its terms of use let us show the numbers.
+6. **Adds a comparison.** It is a new kind of storage, another engine or storage class of a kind that is already here, or
+   a direct rival from another cloud.
 
-The local targets are not under this rule: each is there as a twin of a cloud one, or for unit tests (H2).
+The local targets are not under this rule: each is the twin of a cloud one, and H2 is the simplest SQL database inside
+the JVM.
 
-| in | why, by point 5 |
+| in | what it adds (condition 6) |
 |---|---|
 | Aurora PostgreSQL | the relational database, the one this benchmark began with |
-| DynamoDB | a new kind: key-value and documents without a server to size, billed per request |
+| Aurora MySQL | another engine of that kind |
+| DynamoDB | a new kind: key-value, billed per request |
 | S3 | a new kind: objects by key |
-| S3 Express One Zone | a new kind, just: objects in one zone, with latencies of a database |
-| MongoDB Atlas | a new kind: a document database with its own query language |
-| Firestore | Google's direct rival to DynamoDB (and it speaks the protocol of Atlas) |
-| Spanner | a new kind: SQL over data spread over many machines |
-| **Aurora MySQL** | **the one exception**: the same cloud and the same kind as Aurora PostgreSQL. It stays as Aurora's other engine, so that the two can be compared side by side |
+| S3 Express One Zone | another storage class of that kind |
+| MongoDB Atlas | a new kind: documents with a query language of their own |
+| Firestore (new, not measured yet) | Google's direct rival to DynamoDB, with the protocol of MongoDB |
+| Spanner (new, not measured yet) | a new kind: SQL over data spread over many machines |
 
-| not in | which point it fails |
+| does not pass | condition |
 |---|---|
-| Oracle Database, Microsoft SQL Server | 5: relational databases again, and in AWS again. The licence in their price would also make them the dearest here |
-| SQLite, Apache Ignite | 1: a library in the program and software to run yourself, not a managed service of a cloud |
-| Apache Cassandra | 1 as it is; Amazon Keyspaces, its managed form, fails 5: rows by a partition key without servers, in the cloud where DynamoDB is that already |
-| Amazon DocumentDB | 2: no public endpoint |
-| Google AlloyDB Express | none, but it is a preview, and in the USA only in Oregon: wait |
-| Google Cloud Storage | none, as the rival to S3, but it takes one write a second to the same object, so the race would measure that limit |
+| Amazon DocumentDB | 2: reachable only from inside a VPC |
+| Oracle Database | 5: its terms do not let us publish the results, neither Oracle's own nor those for Oracle in Amazon RDS |
+| Microsoft SQL Server on a server of our own | 1; and 5: its licence asks for Microsoft's approval before results are published |
+| Apache Cassandra, Apache Ignite | 1: programs for one's own servers. Ignite as a service (GridGain Nebula) fails 3: about $2 an hour |
 
-The clouds looked at so far are AWS, MongoDB Atlas and Google Cloud. Azure has not been looked at yet: that is a gap,
-not a verdict.
+| passes, but is not here yet | |
+|---|---|
+| Azure Cosmos DB | Microsoft's rival to DynamoDB |
+| Azure SQL Database | SQL Server as a service |
+| Amazon Keyspaces | Cassandra as a service |
+| Google AlloyDB Express | the closest rival to Aurora PostgreSQL, still a preview |
+| Google Cloud Storage | a rival to S3, but it takes about one write a second to the same object: the race would measure that limit |
+
+SQLite would be a local storage, and that place is taken by H2: H2 is Java itself, SQLite goes to its native library
+through a JDBC driver.
 
 The measurement is easy to repeat and to extend: one more target is one more class next to the others, and the
 workflow runs on any GitHub account with its own cloud accounts (see the [README of the repository](../README.md)). If you
