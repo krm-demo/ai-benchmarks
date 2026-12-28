@@ -1,0 +1,6804 @@
+{
+  "format" : 2,
+  "benchmark" : "aurora-dynamodb-s3",
+  "title" : "Что тебе снится, крейсер Аврора?",
+  "writtenAt" : "2026-12-28T14:21:42Z",
+  "region" : "us-east-1",
+  "github" : {
+    "repository" : "krm-demo/ai-benchmarks",
+    "runId" : "52305879391",
+    "url" : "https://github.com/krm-demo/ai-benchmarks/actions/runs/52305879391",
+    "sha" : "f3c75638f1734b04ef7999648473a94a10a15526",
+    "ref" : "main"
+  },
+  "tableSizes" : [ 10000 ],
+  "threads" : [ 1, 4, 16, 64, 256 ],
+  "opsMin" : 100,
+  "opsPerThread" : 20,
+  "ordersPerUser" : 10,
+  "raceRounds" : 20,
+  "raceThreads" : 16,
+  "pollBatch" : 10,
+  "pricesOf" : "us-east-1 on-demand prices of 2026-12-04 and 2026-12-06 (Firestore, Spanner: Google's price pages, 2026-12-28)",
+  "estimatedCostUsd" : 0.7485,
+  "targets" : [ {
+    "name" : "h2",
+    "kind" : "local",
+    "about" : "H2 2.4.240 in memory, in the JVM of the test; its own table (columns + JSON), not the Postgres schema",
+    "firstConnectSeconds" : 0.2,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 32 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 1.361,
+        "opsPerSecond" : 7345.7,
+        "speedup" : null,
+        "p50" : 0.214,
+        "p95" : 17.016,
+        "p99" : 93.54,
+        "max" : 156.571
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.011,
+        "opsPerSecond" : 9365.6,
+        "speedup" : 1.0,
+        "p50" : 0.032,
+        "p95" : 0.071,
+        "p99" : 2.675,
+        "max" : 3.125
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.016,
+        "opsPerSecond" : 6326.6,
+        "speedup" : 1.0,
+        "p50" : 0.136,
+        "p95" : 0.176,
+        "p99" : 0.253,
+        "max" : 0.49
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.023,
+        "opsPerSecond" : 4302.2,
+        "speedup" : 1.0,
+        "p50" : 0.186,
+        "p95" : 0.233,
+        "p99" : 0.699,
+        "max" : 3.227
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.024,
+        "opsPerSecond" : 4206.9,
+        "speedup" : 1.0,
+        "p50" : 0.229,
+        "p95" : 0.279,
+        "p99" : 0.331,
+        "max" : 0.7
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.024,
+        "opsPerSecond" : 4223.7,
+        "speedup" : 1.0,
+        "p50" : 0.217,
+        "p95" : 0.301,
+        "p99" : 0.365,
+        "max" : 1.053
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.096,
+        "opsPerSecond" : 1040.2,
+        "speedup" : 1.0,
+        "p50" : 0.919,
+        "p95" : 1.16,
+        "p99" : 1.238,
+        "max" : 1.588
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.091,
+        "opsPerSecond" : 1094.6,
+        "speedup" : 1.0,
+        "p50" : 0.848,
+        "p95" : 1.257,
+        "p99" : 1.751,
+        "max" : 1.774
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.083,
+        "opsPerSecond" : 1207.4,
+        "speedup" : 1.0,
+        "p50" : 0.798,
+        "p95" : 0.977,
+        "p99" : 1.005,
+        "max" : 1.106
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 10,
+        "timeSeconds" : 0.205,
+        "opsPerSecond" : 48.7,
+        "speedup" : 1.0,
+        "p50" : 16.2,
+        "p95" : 33.007,
+        "p99" : 33.007,
+        "max" : 33.007
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.006,
+        "opsPerSecond" : 15414.1,
+        "speedup" : 1.0,
+        "p50" : 0.049,
+        "p95" : 0.098,
+        "p99" : 0.123,
+        "max" : 0.444
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.002,
+        "opsPerSecond" : 47829.1,
+        "speedup" : 5.11,
+        "p50" : 0.026,
+        "p95" : 0.071,
+        "p99" : 0.552,
+        "max" : 0.697
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.012,
+        "opsPerSecond" : 8460.3,
+        "speedup" : 1.34,
+        "p50" : 0.186,
+        "p95" : 1.077,
+        "p99" : 2.233,
+        "max" : 3.199
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.008,
+        "opsPerSecond" : 11823.1,
+        "speedup" : 2.75,
+        "p50" : 0.129,
+        "p95" : 0.279,
+        "p99" : 2.335,
+        "max" : 3.97
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.015,
+        "opsPerSecond" : 6599.0,
+        "speedup" : 1.57,
+        "p50" : 0.194,
+        "p95" : 2.257,
+        "p99" : 5.398,
+        "max" : 6.23
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.009,
+        "opsPerSecond" : 11075.8,
+        "speedup" : 2.62,
+        "p50" : 0.16,
+        "p95" : 1.443,
+        "p99" : 3.204,
+        "max" : 3.578
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.035,
+        "opsPerSecond" : 2874.6,
+        "speedup" : 2.76,
+        "p50" : 0.611,
+        "p95" : 3.708,
+        "p99" : 6.594,
+        "max" : 12.662
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.032,
+        "opsPerSecond" : 3143.6,
+        "speedup" : 2.87,
+        "p50" : 0.672,
+        "p95" : 3.684,
+        "p99" : 3.773,
+        "max" : 4.57
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.032,
+        "opsPerSecond" : 3105.5,
+        "speedup" : 2.57,
+        "p50" : 0.627,
+        "p95" : 3.609,
+        "p99" : 5.098,
+        "max" : 5.136
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 12,
+        "timeSeconds" : 0.137,
+        "opsPerSecond" : 87.8,
+        "speedup" : 1.8,
+        "p50" : 41.404,
+        "p95" : 58.312,
+        "p99" : 58.312,
+        "max" : 58.312
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.006,
+        "opsPerSecond" : 15491.3,
+        "speedup" : 1.01,
+        "p50" : 0.087,
+        "p95" : 0.252,
+        "p99" : 0.67,
+        "max" : 2.628
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 0.004,
+        "opsPerSecond" : 74296.4,
+        "speedup" : 7.93,
+        "p50" : 0.023,
+        "p95" : 0.033,
+        "p99" : 0.064,
+        "max" : 2.106
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 0.025,
+        "opsPerSecond" : 12709.6,
+        "speedup" : 2.01,
+        "p50" : 0.157,
+        "p95" : 1.442,
+        "p99" : 5.72,
+        "max" : 9.726
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 0.017,
+        "opsPerSecond" : 19329.0,
+        "speedup" : 4.49,
+        "p50" : 0.109,
+        "p95" : 0.182,
+        "p99" : 4.178,
+        "max" : 7.813
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 0.032,
+        "opsPerSecond" : 10036.4,
+        "speedup" : 2.39,
+        "p50" : 0.183,
+        "p95" : 2.26,
+        "p99" : 6.258,
+        "max" : 8.218
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 0.022,
+        "opsPerSecond" : 14630.6,
+        "speedup" : 3.46,
+        "p50" : 0.134,
+        "p95" : 0.614,
+        "p99" : 6.175,
+        "max" : 7.849
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.067,
+        "opsPerSecond" : 4786.3,
+        "speedup" : 4.6,
+        "p50" : 0.545,
+        "p95" : 9.536,
+        "p99" : 11.566,
+        "max" : 11.628
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.083,
+        "opsPerSecond" : 3875.3,
+        "speedup" : 3.54,
+        "p50" : 0.545,
+        "p95" : 10.62,
+        "p99" : 27.674,
+        "max" : 46.289
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 0.065,
+        "opsPerSecond" : 4889.3,
+        "speedup" : 4.05,
+        "p50" : 0.538,
+        "p95" : 8.999,
+        "p99" : 18.55,
+        "max" : 18.613
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 16,
+        "timeSeconds" : 0.148,
+        "opsPerSecond" : 107.8,
+        "speedup" : 2.21,
+        "p50" : 107.621,
+        "p95" : 136.699,
+        "p99" : 136.699,
+        "max" : 136.699
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 0.02,
+        "opsPerSecond" : 15898.1,
+        "speedup" : 1.03,
+        "p50" : 0.072,
+        "p95" : 0.147,
+        "p99" : 5.546,
+        "max" : 9.118
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 640,
+        "timeSeconds" : 0.009,
+        "opsPerSecond" : 69678.3,
+        "speedup" : 7.44,
+        "p50" : 0.02,
+        "p95" : 0.056,
+        "p99" : 5.088,
+        "max" : 7.018
+      }, {
+        "op" : "create",
+        "count" : 640,
+        "timeSeconds" : 0.04,
+        "opsPerSecond" : 15826.4,
+        "speedup" : 2.5,
+        "p50" : 0.154,
+        "p95" : 0.259,
+        "p99" : 13.497,
+        "max" : 16.165
+      }, {
+        "op" : "load by id",
+        "count" : 640,
+        "timeSeconds" : 0.036,
+        "opsPerSecond" : 17696.4,
+        "speedup" : 4.11,
+        "p50" : 0.098,
+        "p95" : 0.136,
+        "p99" : 11.726,
+        "max" : 15.157
+      }, {
+        "op" : "update (version check)",
+        "count" : 640,
+        "timeSeconds" : 0.048,
+        "opsPerSecond" : 13223.5,
+        "speedup" : 3.14,
+        "p50" : 0.178,
+        "p95" : 2.557,
+        "p99" : 9.359,
+        "max" : 13.239
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 640,
+        "timeSeconds" : 0.043,
+        "opsPerSecond" : 14884.9,
+        "speedup" : 3.52,
+        "p50" : 0.134,
+        "p95" : 0.38,
+        "p99" : 12.182,
+        "max" : 15.196
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.122,
+        "opsPerSecond" : 5247.5,
+        "speedup" : 5.04,
+        "p50" : 0.562,
+        "p95" : 20.584,
+        "p99" : 31.384,
+        "max" : 54.935
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.151,
+        "opsPerSecond" : 4235.3,
+        "speedup" : 3.87,
+        "p50" : 0.628,
+        "p95" : 19.98,
+        "p99" : 44.361,
+        "max" : 64.919
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 640,
+        "timeSeconds" : 0.122,
+        "opsPerSecond" : 5249.7,
+        "speedup" : 4.35,
+        "p50" : 0.549,
+        "p95" : 14.132,
+        "p99" : 22.567,
+        "max" : 41.51
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 32,
+        "timeSeconds" : 0.263,
+        "opsPerSecond" : 121.7,
+        "speedup" : 2.5,
+        "p50" : 143.675,
+        "p95" : 190.533,
+        "p99" : 200.414,
+        "max" : 200.414
+      }, {
+        "op" : "delete",
+        "count" : 640,
+        "timeSeconds" : 0.023,
+        "opsPerSecond" : 27265.6,
+        "speedup" : 1.77,
+        "p50" : 0.066,
+        "p95" : 0.126,
+        "p99" : 6.243,
+        "max" : 9.478
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "OptimisticLockingFailureException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`FOR UPDATE SKIP LOCKED`, `DELETE`, commit",
+      "pollers" : 32,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 446.7,
+      "orders" : 8970,
+      "timeSeconds" : 1.79,
+      "ordersPerSecond" : 5010.1,
+      "ordersPerPoll" : 9.8,
+      "polls" : 915,
+      "p50" : 38.471,
+      "p95" : 196.439,
+      "p99" : 429.134,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    }, {
+      "how" : "`FOR UPDATE`, `DELETE`, commit",
+      "pollers" : 32,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 649.3,
+      "orders" : 8970,
+      "timeSeconds" : 5.796,
+      "ordersPerSecond" : 1547.5,
+      "ordersPerPoll" : 10.0,
+      "polls" : 897,
+      "p50" : 73.65,
+      "p95" : 609.541,
+      "p99" : 3989.815,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : null,
+    "costs" : [ ]
+  }, {
+    "name" : "embedded-postgres",
+    "kind" : "local",
+    "about" : "Zonky EmbeddedPostgres on the runner, PostgreSQL 17.6 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit",
+    "firstConnectSeconds" : 2.6,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 32 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 1.213,
+        "opsPerSecond" : 8242.2,
+        "speedup" : null,
+        "p50" : 1.584,
+        "p95" : 15.245,
+        "p99" : 29.589,
+        "max" : 99.639
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.01,
+        "opsPerSecond" : 10193.2,
+        "speedup" : 1.0,
+        "p50" : 0.077,
+        "p95" : 0.144,
+        "p99" : 0.323,
+        "max" : 0.361
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.025,
+        "opsPerSecond" : 3928.1,
+        "speedup" : 1.0,
+        "p50" : 0.234,
+        "p95" : 0.288,
+        "p99" : 0.496,
+        "max" : 0.537
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.018,
+        "opsPerSecond" : 5507.1,
+        "speedup" : 1.0,
+        "p50" : 0.165,
+        "p95" : 0.206,
+        "p99" : 0.289,
+        "max" : 0.511
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.025,
+        "opsPerSecond" : 4008.8,
+        "speedup" : 1.0,
+        "p50" : 0.226,
+        "p95" : 0.337,
+        "p99" : 0.394,
+        "max" : 0.944
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.02,
+        "opsPerSecond" : 5126.1,
+        "speedup" : 1.0,
+        "p50" : 0.175,
+        "p95" : 0.262,
+        "p99" : 0.395,
+        "max" : 0.875
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.034,
+        "opsPerSecond" : 2940.3,
+        "speedup" : 1.0,
+        "p50" : 0.318,
+        "p95" : 0.442,
+        "p99" : 0.633,
+        "max" : 0.672
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.038,
+        "opsPerSecond" : 2604.2,
+        "speedup" : 1.0,
+        "p50" : 0.303,
+        "p95" : 0.355,
+        "p99" : 0.4,
+        "max" : 7.366
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.046,
+        "opsPerSecond" : 2181.9,
+        "speedup" : 1.0,
+        "p50" : 0.403,
+        "p95" : 0.64,
+        "p99" : 1.999,
+        "max" : 2.344
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 10,
+        "timeSeconds" : 0.15,
+        "opsPerSecond" : 66.6,
+        "speedup" : 1.0,
+        "p50" : 14.899,
+        "p95" : 15.412,
+        "p99" : 15.412,
+        "max" : 15.412
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.013,
+        "opsPerSecond" : 7813.4,
+        "speedup" : 1.0,
+        "p50" : 0.11,
+        "p95" : 0.167,
+        "p99" : 0.236,
+        "max" : 0.686
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.007,
+        "opsPerSecond" : 13432.0,
+        "speedup" : 1.32,
+        "p50" : 0.156,
+        "p95" : 0.624,
+        "p99" : 3.007,
+        "max" : 3.053
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.013,
+        "opsPerSecond" : 7856.2,
+        "speedup" : 2.0,
+        "p50" : 0.317,
+        "p95" : 0.982,
+        "p99" : 1.495,
+        "max" : 2.183
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.013,
+        "opsPerSecond" : 7672.7,
+        "speedup" : 1.39,
+        "p50" : 0.376,
+        "p95" : 0.94,
+        "p99" : 1.171,
+        "max" : 1.279
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.017,
+        "opsPerSecond" : 5939.3,
+        "speedup" : 1.48,
+        "p50" : 0.306,
+        "p95" : 1.387,
+        "p99" : 1.903,
+        "max" : 2.757
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.011,
+        "opsPerSecond" : 9281.1,
+        "speedup" : 1.81,
+        "p50" : 0.191,
+        "p95" : 0.911,
+        "p99" : 2.042,
+        "max" : 2.938
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.021,
+        "opsPerSecond" : 4691.1,
+        "speedup" : 1.6,
+        "p50" : 0.459,
+        "p95" : 1.553,
+        "p99" : 2.908,
+        "max" : 2.923
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.023,
+        "opsPerSecond" : 4422.8,
+        "speedup" : 1.7,
+        "p50" : 0.631,
+        "p95" : 1.474,
+        "p99" : 1.566,
+        "max" : 1.595
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.018,
+        "opsPerSecond" : 5567.8,
+        "speedup" : 2.55,
+        "p50" : 0.438,
+        "p95" : 1.243,
+        "p99" : 2.502,
+        "max" : 2.605
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 12,
+        "timeSeconds" : 0.09,
+        "opsPerSecond" : 132.8,
+        "speedup" : 1.99,
+        "p50" : 24.065,
+        "p95" : 43.352,
+        "p99" : 43.352,
+        "max" : 43.352
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.009,
+        "opsPerSecond" : 11143.5,
+        "speedup" : 1.43,
+        "p50" : 0.119,
+        "p95" : 0.227,
+        "p99" : 3.173,
+        "max" : 3.266
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 0.012,
+        "opsPerSecond" : 26680.4,
+        "speedup" : 2.62,
+        "p50" : 0.141,
+        "p95" : 0.472,
+        "p99" : 3.161,
+        "max" : 4.573
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 0.032,
+        "opsPerSecond" : 10048.2,
+        "speedup" : 2.56,
+        "p50" : 0.919,
+        "p95" : 2.806,
+        "p99" : 4.755,
+        "max" : 6.27
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 0.021,
+        "opsPerSecond" : 15331.9,
+        "speedup" : 2.78,
+        "p50" : 0.621,
+        "p95" : 2.317,
+        "p99" : 3.035,
+        "max" : 4.291
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 0.034,
+        "opsPerSecond" : 9465.5,
+        "speedup" : 2.36,
+        "p50" : 1.074,
+        "p95" : 3.157,
+        "p99" : 4.79,
+        "max" : 5.323
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 0.028,
+        "opsPerSecond" : 11378.7,
+        "speedup" : 2.22,
+        "p50" : 0.34,
+        "p95" : 2.428,
+        "p99" : 3.701,
+        "max" : 5.202
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.056,
+        "opsPerSecond" : 5709.8,
+        "speedup" : 1.94,
+        "p50" : 1.826,
+        "p95" : 4.809,
+        "p99" : 6.311,
+        "max" : 9.152
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.053,
+        "opsPerSecond" : 6018.1,
+        "speedup" : 2.31,
+        "p50" : 1.759,
+        "p95" : 4.316,
+        "p99" : 5.21,
+        "max" : 6.535
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 0.054,
+        "opsPerSecond" : 5909.1,
+        "speedup" : 2.71,
+        "p50" : 1.573,
+        "p95" : 3.907,
+        "p99" : 5.337,
+        "max" : 5.39
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 16,
+        "timeSeconds" : 0.14,
+        "opsPerSecond" : 114.6,
+        "speedup" : 1.72,
+        "p50" : 91.683,
+        "p95" : 119.441,
+        "p99" : 119.441,
+        "max" : 119.441
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 0.017,
+        "opsPerSecond" : 18312.0,
+        "speedup" : 2.34,
+        "p50" : 0.395,
+        "p95" : 1.13,
+        "p99" : 2.828,
+        "max" : 3.215
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 640,
+        "timeSeconds" : 0.018,
+        "opsPerSecond" : 36233.0,
+        "speedup" : 3.55,
+        "p50" : 0.311,
+        "p95" : 1.647,
+        "p99" : 3.408,
+        "max" : 6.024
+      }, {
+        "op" : "create",
+        "count" : 640,
+        "timeSeconds" : 0.052,
+        "opsPerSecond" : 12216.0,
+        "speedup" : 3.11,
+        "p50" : 0.976,
+        "p95" : 6.574,
+        "p99" : 13.173,
+        "max" : 18.329
+      }, {
+        "op" : "load by id",
+        "count" : 640,
+        "timeSeconds" : 0.036,
+        "opsPerSecond" : 17734.1,
+        "speedup" : 3.22,
+        "p50" : 1.182,
+        "p95" : 3.714,
+        "p99" : 4.71,
+        "max" : 5.784
+      }, {
+        "op" : "update (version check)",
+        "count" : 640,
+        "timeSeconds" : 0.067,
+        "opsPerSecond" : 9554.8,
+        "speedup" : 2.38,
+        "p50" : 1.195,
+        "p95" : 8.902,
+        "p99" : 17.577,
+        "max" : 21.789
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 640,
+        "timeSeconds" : 0.053,
+        "opsPerSecond" : 11992.4,
+        "speedup" : 2.34,
+        "p50" : 0.88,
+        "p95" : 3.655,
+        "p99" : 6.579,
+        "max" : 10.585
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.075,
+        "opsPerSecond" : 8536.5,
+        "speedup" : 2.9,
+        "p50" : 2.915,
+        "p95" : 5.946,
+        "p99" : 6.628,
+        "max" : 8.004
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.085,
+        "opsPerSecond" : 7553.7,
+        "speedup" : 2.9,
+        "p50" : 2.664,
+        "p95" : 5.585,
+        "p99" : 6.972,
+        "max" : 9.494
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 640,
+        "timeSeconds" : 0.087,
+        "opsPerSecond" : 7321.6,
+        "speedup" : 3.36,
+        "p50" : 2.059,
+        "p95" : 4.981,
+        "p99" : 8.863,
+        "max" : 15.408
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 32,
+        "timeSeconds" : 0.223,
+        "opsPerSecond" : 143.7,
+        "speedup" : 2.16,
+        "p50" : 143.368,
+        "p95" : 168.524,
+        "p99" : 170.904,
+        "max" : 170.904
+      }, {
+        "op" : "delete",
+        "count" : 640,
+        "timeSeconds" : 0.025,
+        "opsPerSecond" : 25958.6,
+        "speedup" : 3.32,
+        "p50" : 0.608,
+        "p95" : 2.115,
+        "p99" : 3.991,
+        "max" : 15.533
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "OptimisticLockingFailureException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`FOR UPDATE SKIP LOCKED` + `DELETE … RETURNING`, one statement",
+      "pollers" : 32,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 17249.0,
+      "orders" : 8970,
+      "timeSeconds" : 0.344,
+      "ordersPerSecond" : 26042.2,
+      "ordersPerPoll" : 9.99,
+      "polls" : 898,
+      "p50" : 7.953,
+      "p95" : 26.326,
+      "p99" : 50.337,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    }, {
+      "how" : "`FOR UPDATE` + `DELETE … RETURNING`, one statement",
+      "pollers" : 32,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 15581.8,
+      "orders" : 8970,
+      "timeSeconds" : 0.44,
+      "ordersPerSecond" : 20364.9,
+      "ordersPerPoll" : 10.0,
+      "polls" : 897,
+      "p50" : 9.418,
+      "p95" : 44.315,
+      "p99" : 82.66,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : null,
+    "costs" : [ ]
+  }, {
+    "name" : "embedded-dynamodb",
+    "kind" : "local",
+    "about" : "DynamoDB Local (in-process, in memory) on the runner",
+    "firstConnectSeconds" : null,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 32 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 6.088,
+        "opsPerSecond" : 1642.6,
+        "speedup" : null,
+        "p50" : 14.628,
+        "p95" : 39.808,
+        "p99" : 69.343,
+        "max" : 310.959
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.025,
+        "opsPerSecond" : 3994.8,
+        "speedup" : 1.0,
+        "p50" : 0.218,
+        "p95" : 0.352,
+        "p99" : 0.884,
+        "max" : 1.451
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.063,
+        "opsPerSecond" : 1584.3,
+        "speedup" : 1.0,
+        "p50" : 0.577,
+        "p95" : 0.663,
+        "p99" : 2.001,
+        "max" : 3.388
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.037,
+        "opsPerSecond" : 2671.8,
+        "speedup" : 1.0,
+        "p50" : 0.295,
+        "p95" : 0.664,
+        "p99" : 2.011,
+        "max" : 2.129
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.067,
+        "opsPerSecond" : 1487.2,
+        "speedup" : 1.0,
+        "p50" : 0.66,
+        "p95" : 0.751,
+        "p99" : 0.952,
+        "max" : 0.968
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.108,
+        "opsPerSecond" : 927.2,
+        "speedup" : 1.0,
+        "p50" : 0.836,
+        "p95" : 1.63,
+        "p99" : 3.628,
+        "max" : 7.482
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.076,
+        "opsPerSecond" : 1315.9,
+        "speedup" : 1.0,
+        "p50" : 0.748,
+        "p95" : 0.816,
+        "p99" : 0.863,
+        "max" : 0.969
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.084,
+        "opsPerSecond" : 1187.0,
+        "speedup" : 1.0,
+        "p50" : 0.79,
+        "p95" : 0.895,
+        "p99" : 1.338,
+        "max" : 4.016
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.075,
+        "opsPerSecond" : 1331.8,
+        "speedup" : 1.0,
+        "p50" : 0.736,
+        "p95" : 0.808,
+        "p99" : 0.892,
+        "max" : 1.27
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.052,
+        "opsPerSecond" : 1925.9,
+        "speedup" : 1.0,
+        "p50" : 0.484,
+        "p95" : 0.605,
+        "p99" : 1.237,
+        "max" : 2.185
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.017,
+        "opsPerSecond" : 5993.0,
+        "speedup" : 1.5,
+        "p50" : 0.606,
+        "p95" : 0.678,
+        "p99" : 1.444,
+        "max" : 1.727
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.049,
+        "opsPerSecond" : 2021.1,
+        "speedup" : 1.28,
+        "p50" : 1.957,
+        "p95" : 2.136,
+        "p99" : 2.239,
+        "max" : 2.286
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.019,
+        "opsPerSecond" : 5131.2,
+        "speedup" : 1.92,
+        "p50" : 0.576,
+        "p95" : 1.989,
+        "p99" : 2.121,
+        "max" : 2.248
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.06,
+        "opsPerSecond" : 1663.8,
+        "speedup" : 1.12,
+        "p50" : 2.181,
+        "p95" : 3.025,
+        "p99" : 8.183,
+        "max" : 8.251
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.067,
+        "opsPerSecond" : 1495.4,
+        "speedup" : 1.61,
+        "p50" : 2.344,
+        "p95" : 3.943,
+        "p99" : 4.081,
+        "max" : 4.21
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.069,
+        "opsPerSecond" : 1443.8,
+        "speedup" : 1.1,
+        "p50" : 2.85,
+        "p95" : 3.422,
+        "p99" : 3.919,
+        "max" : 4.086
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.07,
+        "opsPerSecond" : 1427.7,
+        "speedup" : 1.2,
+        "p50" : 2.349,
+        "p95" : 4.051,
+        "p99" : 7.11,
+        "max" : 7.805
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.056,
+        "opsPerSecond" : 1774.3,
+        "speedup" : 1.33,
+        "p50" : 2.258,
+        "p95" : 2.819,
+        "p99" : 3.533,
+        "max" : 3.783
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.027,
+        "opsPerSecond" : 3680.5,
+        "speedup" : 1.91,
+        "p50" : 1.062,
+        "p95" : 1.265,
+        "p99" : 1.389,
+        "max" : 1.484
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 0.054,
+        "opsPerSecond" : 5892.9,
+        "speedup" : 1.48,
+        "p50" : 2.554,
+        "p95" : 3.387,
+        "p99" : 3.43,
+        "max" : 3.453
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 0.179,
+        "opsPerSecond" : 1785.4,
+        "speedup" : 1.13,
+        "p50" : 6.714,
+        "p95" : 20.654,
+        "p99" : 39.463,
+        "max" : 39.503
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 0.059,
+        "opsPerSecond" : 5453.1,
+        "speedup" : 2.04,
+        "p50" : 2.719,
+        "p95" : 4.002,
+        "p99" : 5.081,
+        "max" : 5.308
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 0.185,
+        "opsPerSecond" : 1731.9,
+        "speedup" : 1.16,
+        "p50" : 7.679,
+        "p95" : 17.874,
+        "p99" : 21.176,
+        "max" : 21.588
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 0.189,
+        "opsPerSecond" : 1696.5,
+        "speedup" : 1.83,
+        "p50" : 7.779,
+        "p95" : 15.743,
+        "p99" : 17.894,
+        "max" : 19.799
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.189,
+        "opsPerSecond" : 1688.9,
+        "speedup" : 1.28,
+        "p50" : 8.601,
+        "p95" : 14.024,
+        "p99" : 14.85,
+        "max" : 17.016
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.177,
+        "opsPerSecond" : 1803.4,
+        "speedup" : 1.52,
+        "p50" : 8.244,
+        "p95" : 12.439,
+        "p99" : 14.837,
+        "max" : 16.926
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 0.178,
+        "opsPerSecond" : 1793.9,
+        "speedup" : 1.35,
+        "p50" : 7.919,
+        "p95" : 13.158,
+        "p99" : 15.992,
+        "max" : 16.599
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 0.135,
+        "opsPerSecond" : 2378.1,
+        "speedup" : 1.23,
+        "p50" : 6.36,
+        "p95" : 8.816,
+        "p99" : 11.515,
+        "max" : 11.533
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 640,
+        "timeSeconds" : 0.098,
+        "opsPerSecond" : 6497.9,
+        "speedup" : 1.63,
+        "p50" : 4.897,
+        "p95" : 5.711,
+        "p99" : 5.971,
+        "max" : 5.984
+      }, {
+        "op" : "create",
+        "count" : 640,
+        "timeSeconds" : 0.363,
+        "opsPerSecond" : 1765.5,
+        "speedup" : 1.11,
+        "p50" : 16.211,
+        "p95" : 35.636,
+        "p99" : 45.755,
+        "max" : 48.711
+      }, {
+        "op" : "load by id",
+        "count" : 640,
+        "timeSeconds" : 0.113,
+        "opsPerSecond" : 5686.3,
+        "speedup" : 2.13,
+        "p50" : 5.237,
+        "p95" : 8.234,
+        "p99" : 10.351,
+        "max" : 10.994
+      }, {
+        "op" : "update (version check)",
+        "count" : 640,
+        "timeSeconds" : 0.33,
+        "opsPerSecond" : 1940.8,
+        "speedup" : 1.3,
+        "p50" : 15.406,
+        "p95" : 24.25,
+        "p99" : 40.538,
+        "max" : 40.683
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 640,
+        "timeSeconds" : 0.393,
+        "opsPerSecond" : 1629.3,
+        "speedup" : 1.76,
+        "p50" : 18.945,
+        "p95" : 24.278,
+        "p99" : 28.106,
+        "max" : 29.339
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.36,
+        "opsPerSecond" : 1780.0,
+        "speedup" : 1.35,
+        "p50" : 15.859,
+        "p95" : 27.154,
+        "p99" : 30.274,
+        "max" : 35.694
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.258,
+        "opsPerSecond" : 2478.9,
+        "speedup" : 2.09,
+        "p50" : 12.145,
+        "p95" : 15.724,
+        "p99" : 16.854,
+        "max" : 17.993
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 640,
+        "timeSeconds" : 0.251,
+        "opsPerSecond" : 2545.4,
+        "speedup" : 1.91,
+        "p50" : 11.93,
+        "p95" : 14.649,
+        "p99" : 15.868,
+        "max" : 16.898
+      }, {
+        "op" : "delete",
+        "count" : 640,
+        "timeSeconds" : 0.212,
+        "opsPerSecond" : 3018.6,
+        "speedup" : 1.57,
+        "p50" : 10.573,
+        "p95" : 10.742,
+        "p99" : 10.846,
+        "max" : 11.054
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "IllegalStateException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`Scan` of its own segment, conditional `DeleteItem`",
+      "pollers" : 32,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 1581.9,
+      "orders" : 8997,
+      "timeSeconds" : 8.608,
+      "ordersPerSecond" : 1045.2,
+      "ordersPerPoll" : 1.0,
+      "polls" : 8997,
+      "p50" : 14.577,
+      "p95" : 117.739,
+      "p99" : 196.845,
+      "looks" : 223,
+      "lost" : 1442,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : null,
+    "costs" : [ ]
+  }, {
+    "name" : "embedded-mongo",
+    "kind" : "local",
+    "about" : "mongod started by Flapdoodle on this machine, MongoDB 8.0.23, one document per order, the payload as a sub-document",
+    "firstConnectSeconds" : null,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 32 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 1.994,
+        "opsPerSecond" : 5013.8,
+        "speedup" : null,
+        "p50" : 4.34,
+        "p95" : 14.023,
+        "p99" : 23.675,
+        "max" : 116.02
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.025,
+        "opsPerSecond" : 4065.5,
+        "speedup" : 1.0,
+        "p50" : 0.215,
+        "p95" : 0.333,
+        "p99" : 0.518,
+        "max" : 1.582
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.041,
+        "opsPerSecond" : 2420.9,
+        "speedup" : 1.0,
+        "p50" : 0.393,
+        "p95" : 0.457,
+        "p99" : 0.535,
+        "max" : 0.869
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.042,
+        "opsPerSecond" : 2379.4,
+        "speedup" : 1.0,
+        "p50" : 0.409,
+        "p95" : 0.483,
+        "p99" : 0.534,
+        "max" : 0.796
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.069,
+        "opsPerSecond" : 1449.8,
+        "speedup" : 1.0,
+        "p50" : 0.626,
+        "p95" : 1.2,
+        "p99" : 1.304,
+        "max" : 2.953
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.06,
+        "opsPerSecond" : 1656.8,
+        "speedup" : 1.0,
+        "p50" : 0.551,
+        "p95" : 0.811,
+        "p99" : 1.172,
+        "max" : 1.285
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.114,
+        "opsPerSecond" : 879.6,
+        "speedup" : 1.0,
+        "p50" : 1.12,
+        "p95" : 1.264,
+        "p99" : 1.304,
+        "max" : 1.577
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.083,
+        "opsPerSecond" : 1210.2,
+        "speedup" : 1.0,
+        "p50" : 0.791,
+        "p95" : 1.077,
+        "p99" : 1.165,
+        "max" : 1.316
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.063,
+        "opsPerSecond" : 1589.3,
+        "speedup" : 1.0,
+        "p50" : 0.619,
+        "p95" : 0.678,
+        "p99" : 0.743,
+        "max" : 0.907
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 10,
+        "timeSeconds" : 0.328,
+        "opsPerSecond" : 30.5,
+        "speedup" : 1.0,
+        "p50" : 31.108,
+        "p95" : 42.066,
+        "p99" : 42.066,
+        "max" : 42.066
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.03,
+        "opsPerSecond" : 3368.6,
+        "speedup" : 1.0,
+        "p50" : 0.271,
+        "p95" : 0.344,
+        "p99" : 0.535,
+        "max" : 1.144
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.011,
+        "opsPerSecond" : 8786.7,
+        "speedup" : 2.16,
+        "p50" : 0.185,
+        "p95" : 0.614,
+        "p99" : 1.331,
+        "max" : 5.033
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.02,
+        "opsPerSecond" : 4919.2,
+        "speedup" : 2.03,
+        "p50" : 0.553,
+        "p95" : 1.253,
+        "p99" : 1.472,
+        "max" : 1.525
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.019,
+        "opsPerSecond" : 5359.7,
+        "speedup" : 2.25,
+        "p50" : 0.608,
+        "p95" : 1.147,
+        "p99" : 1.258,
+        "max" : 1.36
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.027,
+        "opsPerSecond" : 3680.5,
+        "speedup" : 2.54,
+        "p50" : 0.722,
+        "p95" : 2.344,
+        "p99" : 5.658,
+        "max" : 6.022
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.026,
+        "opsPerSecond" : 3773.9,
+        "speedup" : 2.28,
+        "p50" : 0.945,
+        "p95" : 1.559,
+        "p99" : 2.083,
+        "max" : 2.814
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.044,
+        "opsPerSecond" : 2286.4,
+        "speedup" : 2.6,
+        "p50" : 1.236,
+        "p95" : 3.613,
+        "p99" : 6.065,
+        "max" : 6.336
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.045,
+        "opsPerSecond" : 2207.9,
+        "speedup" : 1.82,
+        "p50" : 1.272,
+        "p95" : 3.026,
+        "p99" : 5.014,
+        "max" : 5.087
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.045,
+        "opsPerSecond" : 2227.1,
+        "speedup" : 1.4,
+        "p50" : 1.5,
+        "p95" : 3.432,
+        "p99" : 4.019,
+        "max" : 4.222
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 12,
+        "timeSeconds" : 0.199,
+        "opsPerSecond" : 60.2,
+        "speedup" : 1.98,
+        "p50" : 46.645,
+        "p95" : 111.945,
+        "p99" : 111.945,
+        "max" : 111.945
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.02,
+        "opsPerSecond" : 5084.2,
+        "speedup" : 1.51,
+        "p50" : 0.346,
+        "p95" : 2.138,
+        "p99" : 3.015,
+        "max" : 5.499
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 0.028,
+        "opsPerSecond" : 11585.9,
+        "speedup" : 2.85,
+        "p50" : 0.648,
+        "p95" : 4.773,
+        "p99" : 5.874,
+        "max" : 6.705
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 0.052,
+        "opsPerSecond" : 6187.7,
+        "speedup" : 2.56,
+        "p50" : 1.753,
+        "p95" : 5.569,
+        "p99" : 7.048,
+        "max" : 7.806
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 0.045,
+        "opsPerSecond" : 7121.3,
+        "speedup" : 2.99,
+        "p50" : 1.96,
+        "p95" : 3.678,
+        "p99" : 6.649,
+        "max" : 6.709
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 0.057,
+        "opsPerSecond" : 5651.5,
+        "speedup" : 3.9,
+        "p50" : 2.478,
+        "p95" : 4.289,
+        "p99" : 5.64,
+        "max" : 7.195
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 0.053,
+        "opsPerSecond" : 5987.4,
+        "speedup" : 3.61,
+        "p50" : 2.386,
+        "p95" : 3.443,
+        "p99" : 4.747,
+        "max" : 10.99
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.122,
+        "opsPerSecond" : 2616.1,
+        "speedup" : 2.97,
+        "p50" : 4.718,
+        "p95" : 11.3,
+        "p99" : 17.226,
+        "max" : 18.669
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.16,
+        "opsPerSecond" : 1998.0,
+        "speedup" : 1.65,
+        "p50" : 6.124,
+        "p95" : 17.391,
+        "p99" : 29.823,
+        "max" : 31.535
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 0.106,
+        "opsPerSecond" : 3015.4,
+        "speedup" : 1.9,
+        "p50" : 4.378,
+        "p95" : 9.411,
+        "p99" : 10.855,
+        "max" : 11.56
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 16,
+        "timeSeconds" : 0.292,
+        "opsPerSecond" : 54.8,
+        "speedup" : 1.8,
+        "p50" : 237.942,
+        "p95" : 286.398,
+        "p99" : 286.398,
+        "max" : 286.398
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 0.052,
+        "opsPerSecond" : 6189.1,
+        "speedup" : 1.84,
+        "p50" : 1.704,
+        "p95" : 4.938,
+        "p99" : 6.121,
+        "max" : 8.017
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 640,
+        "timeSeconds" : 0.039,
+        "opsPerSecond" : 16452.1,
+        "speedup" : 4.05,
+        "p50" : 0.951,
+        "p95" : 5.681,
+        "p99" : 7.769,
+        "max" : 10.176
+      }, {
+        "op" : "create",
+        "count" : 640,
+        "timeSeconds" : 0.074,
+        "opsPerSecond" : 8655.8,
+        "speedup" : 3.58,
+        "p50" : 3.223,
+        "p95" : 5.561,
+        "p99" : 8.331,
+        "max" : 11.009
+      }, {
+        "op" : "load by id",
+        "count" : 640,
+        "timeSeconds" : 0.084,
+        "opsPerSecond" : 7646.7,
+        "speedup" : 3.21,
+        "p50" : 3.141,
+        "p95" : 6.542,
+        "p99" : 10.28,
+        "max" : 12.172
+      }, {
+        "op" : "update (version check)",
+        "count" : 640,
+        "timeSeconds" : 0.137,
+        "opsPerSecond" : 4675.3,
+        "speedup" : 3.22,
+        "p50" : 5.124,
+        "p95" : 10.955,
+        "p99" : 19.522,
+        "max" : 24.55
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 640,
+        "timeSeconds" : 0.149,
+        "opsPerSecond" : 4288.1,
+        "speedup" : 2.59,
+        "p50" : 5.43,
+        "p95" : 13.829,
+        "p99" : 26.86,
+        "max" : 40.943
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.192,
+        "opsPerSecond" : 3325.2,
+        "speedup" : 3.78,
+        "p50" : 7.313,
+        "p95" : 20.625,
+        "p99" : 34.214,
+        "max" : 47.629
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.225,
+        "opsPerSecond" : 2844.6,
+        "speedup" : 2.35,
+        "p50" : 7.648,
+        "p95" : 23.988,
+        "p99" : 34.335,
+        "max" : 40.164
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 640,
+        "timeSeconds" : 0.199,
+        "opsPerSecond" : 3214.0,
+        "speedup" : 2.02,
+        "p50" : 6.55,
+        "p95" : 19.535,
+        "p99" : 32.972,
+        "max" : 38.369
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 32,
+        "timeSeconds" : 0.549,
+        "opsPerSecond" : 58.2,
+        "speedup" : 1.91,
+        "p50" : 489.78,
+        "p95" : 538.243,
+        "p99" : 543.726,
+        "max" : 543.726
+      }, {
+        "op" : "delete",
+        "count" : 640,
+        "timeSeconds" : 0.132,
+        "opsPerSecond" : 4864.0,
+        "speedup" : 1.44,
+        "p50" : 3.206,
+        "p95" : 10.045,
+        "p99" : 11.269,
+        "max" : 14.82
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "IllegalStateException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`findOneAndDelete`, one order at a time",
+      "pollers" : 32,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 2336.5,
+      "orders" : 8997,
+      "timeSeconds" : 3.302,
+      "ordersPerSecond" : 2725.0,
+      "ordersPerPoll" : 1.0,
+      "polls" : 8997,
+      "p50" : 9.679,
+      "p95" : 25.41,
+      "p99" : 50.354,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : null,
+    "costs" : [ ]
+  }, {
+    "name" : "docker-mysql",
+    "kind" : "local",
+    "about" : "MySQL in Docker (Testcontainers) on this machine, MySQL 8.0.46",
+    "firstConnectSeconds" : 17.2,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 32 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 4.029,
+        "opsPerSecond" : 2482.1,
+        "speedup" : null,
+        "p50" : 9.67,
+        "p95" : 28.98,
+        "p99" : 69.31,
+        "max" : 209.814
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.027,
+        "opsPerSecond" : 3768.8,
+        "speedup" : 1.0,
+        "p50" : 0.251,
+        "p95" : 0.327,
+        "p99" : 0.654,
+        "max" : 0.713
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.104,
+        "opsPerSecond" : 958.5,
+        "speedup" : 1.0,
+        "p50" : 0.959,
+        "p95" : 1.292,
+        "p99" : 2.215,
+        "max" : 3.52
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.044,
+        "opsPerSecond" : 2255.5,
+        "speedup" : 1.0,
+        "p50" : 0.413,
+        "p95" : 0.556,
+        "p99" : 0.869,
+        "max" : 1.055
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.118,
+        "opsPerSecond" : 845.4,
+        "speedup" : 1.0,
+        "p50" : 1.077,
+        "p95" : 1.64,
+        "p99" : 2.389,
+        "max" : 4.156
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.05,
+        "opsPerSecond" : 2013.5,
+        "speedup" : 1.0,
+        "p50" : 0.474,
+        "p95" : 0.595,
+        "p99" : 0.618,
+        "max" : 1.154
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.066,
+        "opsPerSecond" : 1518.4,
+        "speedup" : 1.0,
+        "p50" : 0.645,
+        "p95" : 0.714,
+        "p99" : 0.729,
+        "max" : 1.131
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.072,
+        "opsPerSecond" : 1390.6,
+        "speedup" : 1.0,
+        "p50" : 0.667,
+        "p95" : 1.005,
+        "p99" : 1.134,
+        "max" : 1.173
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.064,
+        "opsPerSecond" : 1560.9,
+        "speedup" : 1.0,
+        "p50" : 0.622,
+        "p95" : 0.679,
+        "p99" : 0.865,
+        "max" : 1.906
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 10,
+        "timeSeconds" : 0.281,
+        "opsPerSecond" : 35.6,
+        "speedup" : 1.0,
+        "p50" : 27.862,
+        "p95" : 29.088,
+        "p99" : 29.088,
+        "max" : 29.088
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.096,
+        "opsPerSecond" : 1040.8,
+        "speedup" : 1.0,
+        "p50" : 0.88,
+        "p95" : 1.503,
+        "p99" : 1.981,
+        "max" : 3.566
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 0.016,
+        "opsPerSecond" : 6255.4,
+        "speedup" : 1.66,
+        "p50" : 0.415,
+        "p95" : 1.091,
+        "p99" : 1.62,
+        "max" : 1.998
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 0.05,
+        "opsPerSecond" : 2017.1,
+        "speedup" : 2.1,
+        "p50" : 1.783,
+        "p95" : 3.075,
+        "p99" : 4.083,
+        "max" : 4.208
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 0.015,
+        "opsPerSecond" : 6620.6,
+        "speedup" : 2.94,
+        "p50" : 0.521,
+        "p95" : 0.956,
+        "p99" : 1.29,
+        "max" : 1.317
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 0.045,
+        "opsPerSecond" : 2240.1,
+        "speedup" : 2.65,
+        "p50" : 1.606,
+        "p95" : 2.622,
+        "p99" : 2.789,
+        "max" : 3.068
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 0.027,
+        "opsPerSecond" : 3764.3,
+        "speedup" : 1.87,
+        "p50" : 0.748,
+        "p95" : 2.074,
+        "p99" : 2.202,
+        "max" : 2.258
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.043,
+        "opsPerSecond" : 2300.1,
+        "speedup" : 1.51,
+        "p50" : 1.471,
+        "p95" : 3.006,
+        "p99" : 3.67,
+        "max" : 4.693
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 0.042,
+        "opsPerSecond" : 2387.5,
+        "speedup" : 1.72,
+        "p50" : 1.256,
+        "p95" : 3.117,
+        "p99" : 4.295,
+        "max" : 4.429
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 0.025,
+        "opsPerSecond" : 4075.4,
+        "speedup" : 2.61,
+        "p50" : 0.856,
+        "p95" : 1.401,
+        "p99" : 1.557,
+        "max" : 1.599
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 12,
+        "timeSeconds" : 0.16,
+        "opsPerSecond" : 74.9,
+        "speedup" : 2.1,
+        "p50" : 50.013,
+        "p95" : 59.426,
+        "p99" : 59.426,
+        "max" : 59.426
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 0.048,
+        "opsPerSecond" : 2093.0,
+        "speedup" : 2.01,
+        "p50" : 1.704,
+        "p95" : 2.897,
+        "p99" : 3.189,
+        "max" : 3.212
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 0.04,
+        "opsPerSecond" : 8011.6,
+        "speedup" : 2.13,
+        "p50" : 1.008,
+        "p95" : 2.812,
+        "p99" : 4.376,
+        "max" : 7.731
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 0.108,
+        "opsPerSecond" : 2968.9,
+        "speedup" : 3.1,
+        "p50" : 5.045,
+        "p95" : 7.862,
+        "p99" : 8.695,
+        "max" : 9.047
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 0.036,
+        "opsPerSecond" : 8885.5,
+        "speedup" : 3.94,
+        "p50" : 1.393,
+        "p95" : 2.964,
+        "p99" : 3.9,
+        "max" : 4.499
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 0.083,
+        "opsPerSecond" : 3862.5,
+        "speedup" : 4.57,
+        "p50" : 3.843,
+        "p95" : 5.951,
+        "p99" : 8.548,
+        "max" : 9.234
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 0.055,
+        "opsPerSecond" : 5806.1,
+        "speedup" : 2.88,
+        "p50" : 1.983,
+        "p95" : 4.822,
+        "p99" : 7.269,
+        "max" : 9.354
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.079,
+        "opsPerSecond" : 4045.9,
+        "speedup" : 2.66,
+        "p50" : 2.683,
+        "p95" : 6.018,
+        "p99" : 7.342,
+        "max" : 12.857
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 0.082,
+        "opsPerSecond" : 3886.3,
+        "speedup" : 2.79,
+        "p50" : 3.192,
+        "p95" : 7.627,
+        "p99" : 9.612,
+        "max" : 11.43
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 0.097,
+        "opsPerSecond" : 3315.2,
+        "speedup" : 2.12,
+        "p50" : 3.288,
+        "p95" : 8.494,
+        "p99" : 14.269,
+        "max" : 15.822
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 16,
+        "timeSeconds" : 0.268,
+        "opsPerSecond" : 59.6,
+        "speedup" : 1.67,
+        "p50" : 229.149,
+        "p95" : 266.287,
+        "p99" : 266.287,
+        "max" : 266.287
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 0.078,
+        "opsPerSecond" : 4111.6,
+        "speedup" : 3.95,
+        "p50" : 3.506,
+        "p95" : 6.186,
+        "p99" : 7.393,
+        "max" : 9.815
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 32,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 640,
+        "timeSeconds" : 0.052,
+        "opsPerSecond" : 12276.0,
+        "speedup" : 3.26,
+        "p50" : 1.668,
+        "p95" : 4.069,
+        "p99" : 7.779,
+        "max" : 11.116
+      }, {
+        "op" : "create",
+        "count" : 640,
+        "timeSeconds" : 0.144,
+        "opsPerSecond" : 4455.4,
+        "speedup" : 4.65,
+        "p50" : 6.372,
+        "p95" : 10.485,
+        "p99" : 11.978,
+        "max" : 13.569
+      }, {
+        "op" : "load by id",
+        "count" : 640,
+        "timeSeconds" : 0.068,
+        "opsPerSecond" : 9382.7,
+        "speedup" : 4.16,
+        "p50" : 2.67,
+        "p95" : 5.635,
+        "p99" : 7.328,
+        "max" : 8.481
+      }, {
+        "op" : "update (version check)",
+        "count" : 640,
+        "timeSeconds" : 0.148,
+        "opsPerSecond" : 4312.9,
+        "speedup" : 5.1,
+        "p50" : 6.57,
+        "p95" : 12.404,
+        "p99" : 14.367,
+        "max" : 16.867
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 640,
+        "timeSeconds" : 0.103,
+        "opsPerSecond" : 6242.6,
+        "speedup" : 3.1,
+        "p50" : 3.492,
+        "p95" : 10.202,
+        "p99" : 14.988,
+        "max" : 24.47
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.15,
+        "opsPerSecond" : 4259.2,
+        "speedup" : 2.81,
+        "p50" : 5.003,
+        "p95" : 16.562,
+        "p99" : 25.452,
+        "max" : 33.304
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 640,
+        "timeSeconds" : 0.14,
+        "opsPerSecond" : 4572.1,
+        "speedup" : 3.29,
+        "p50" : 4.589,
+        "p95" : 9.847,
+        "p99" : 12.658,
+        "max" : 14.329
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 640,
+        "timeSeconds" : 0.143,
+        "opsPerSecond" : 4462.9,
+        "speedup" : 2.86,
+        "p50" : 4.648,
+        "p95" : 12.13,
+        "p99" : 24.372,
+        "max" : 28.476
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 32,
+        "timeSeconds" : 0.5,
+        "opsPerSecond" : 64.0,
+        "speedup" : 1.8,
+        "p50" : 432.307,
+        "p95" : 488.089,
+        "p99" : 492.413,
+        "max" : 492.413
+      }, {
+        "op" : "delete",
+        "count" : 640,
+        "timeSeconds" : 0.104,
+        "opsPerSecond" : 6160.5,
+        "speedup" : 5.92,
+        "p50" : 4.716,
+        "p95" : 7.395,
+        "p99" : 8.776,
+        "max" : 9.89
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "OptimisticLockingFailureException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`FOR UPDATE SKIP LOCKED`, `DELETE`, commit",
+      "pollers" : 32,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 3949.3,
+      "orders" : 8970,
+      "timeSeconds" : 1.34,
+      "ordersPerSecond" : 6692.9,
+      "ordersPerPoll" : 10.0,
+      "polls" : 897,
+      "p50" : 43.839,
+      "p95" : 84.585,
+      "p99" : 110.505,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    }, {
+      "how" : "`FOR UPDATE`, `DELETE`, commit",
+      "pollers" : 32,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 4583.6,
+      "orders" : 8970,
+      "timeSeconds" : 2.674,
+      "ordersPerSecond" : 3355.0,
+      "ordersPerPoll" : 10.0,
+      "polls" : 897,
+      "p50" : 71.069,
+      "p95" : 234.562,
+      "p99" : 372.858,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : null,
+    "costs" : [ ]
+  }, {
+    "name" : "aurora-postgres",
+    "kind" : "cloud",
+    "about" : "remote jdbc:postgresql://aurora-benchmark.cluster-cy5m4equeyfg.us-east-1.rds.amazonaws.com:5432/benchdb, PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by aarch64-unknown-linux-gnu-gcc (GCC) 10.5.0, 64-bit",
+    "firstConnectSeconds" : 0.6,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 64, 128 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 128,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 28.116,
+        "opsPerSecond" : 355.7,
+        "speedup" : null,
+        "p50" : 272.146,
+        "p95" : 893.364,
+        "p99" : 1645.642,
+        "max" : 3049.947
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 6.765,
+        "opsPerSecond" : 14.8,
+        "speedup" : 1.0,
+        "p50" : 64.818,
+        "p95" : 98.97,
+        "p99" : 109.072,
+        "max" : 129.631
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 6.929,
+        "opsPerSecond" : 14.4,
+        "speedup" : 1.0,
+        "p50" : 68.451,
+        "p95" : 70.218,
+        "p99" : 74.53,
+        "max" : 134.843
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 6.458,
+        "opsPerSecond" : 15.5,
+        "speedup" : 1.0,
+        "p50" : 63.542,
+        "p95" : 63.855,
+        "p99" : 95.861,
+        "max" : 128.22
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 6.673,
+        "opsPerSecond" : 15.0,
+        "speedup" : 1.0,
+        "p50" : 65.96,
+        "p95" : 67.207,
+        "p99" : 71.558,
+        "max" : 130.566
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 6.89,
+        "opsPerSecond" : 14.5,
+        "speedup" : 1.0,
+        "p50" : 66.108,
+        "p95" : 99.815,
+        "p99" : 104.994,
+        "max" : 133.896
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 6.834,
+        "opsPerSecond" : 14.6,
+        "speedup" : 1.0,
+        "p50" : 66.414,
+        "p95" : 69.614,
+        "p99" : 100.566,
+        "max" : 134.432
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 6.437,
+        "opsPerSecond" : 15.5,
+        "speedup" : 1.0,
+        "p50" : 63.628,
+        "p95" : 63.802,
+        "p99" : 69.469,
+        "max" : 130.448
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 6.535,
+        "opsPerSecond" : 15.3,
+        "speedup" : 1.0,
+        "p50" : 63.659,
+        "p95" : 64.067,
+        "p99" : 100.007,
+        "max" : 127.064
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 10,
+        "timeSeconds" : 1.24,
+        "opsPerSecond" : 8.1,
+        "speedup" : 1.0,
+        "p50" : 99.576,
+        "p95" : 290.135,
+        "p99" : 290.135,
+        "max" : 290.135
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 6.996,
+        "opsPerSecond" : 14.3,
+        "speedup" : 1.0,
+        "p50" : 68.765,
+        "p95" : 71.094,
+        "p99" : 92.355,
+        "max" : 136.629
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 1.764,
+        "opsPerSecond" : 56.7,
+        "speedup" : 3.83,
+        "p50" : 63.051,
+        "p95" : 99.992,
+        "p99" : 159.666,
+        "max" : 159.693
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 1.923,
+        "opsPerSecond" : 52.0,
+        "speedup" : 3.6,
+        "p50" : 67.215,
+        "p95" : 101.237,
+        "p99" : 132.186,
+        "max" : 136.134
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 1.743,
+        "opsPerSecond" : 57.4,
+        "speedup" : 3.71,
+        "p50" : 66.2,
+        "p95" : 67.193,
+        "p99" : 133.464,
+        "max" : 133.798
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 1.731,
+        "opsPerSecond" : 57.8,
+        "speedup" : 3.85,
+        "p50" : 65.743,
+        "p95" : 69.942,
+        "p99" : 141.215,
+        "max" : 141.398
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 1.834,
+        "opsPerSecond" : 54.5,
+        "speedup" : 3.76,
+        "p50" : 66.397,
+        "p95" : 100.265,
+        "p99" : 133.614,
+        "max" : 134.408
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.766,
+        "opsPerSecond" : 56.6,
+        "speedup" : 3.87,
+        "p50" : 64.53,
+        "p95" : 68.812,
+        "p99" : 130.773,
+        "max" : 136.854
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.709,
+        "opsPerSecond" : 58.5,
+        "speedup" : 3.77,
+        "p50" : 65.315,
+        "p95" : 65.774,
+        "p99" : 133.631,
+        "max" : 133.72
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 1.705,
+        "opsPerSecond" : 58.7,
+        "speedup" : 3.83,
+        "p50" : 63.842,
+        "p95" : 66.963,
+        "p99" : 130.776,
+        "max" : 131.856
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 12,
+        "timeSeconds" : 0.827,
+        "opsPerSecond" : 14.5,
+        "speedup" : 1.8,
+        "p50" : 265.897,
+        "p95" : 356.055,
+        "p99" : 356.055,
+        "max" : 356.055
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 1.776,
+        "opsPerSecond" : 56.3,
+        "speedup" : 3.94,
+        "p50" : 65.948,
+        "p95" : 73.018,
+        "p99" : 131.238,
+        "max" : 134.959
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 1.513,
+        "opsPerSecond" : 211.6,
+        "speedup" : 14.31,
+        "p50" : 65.251,
+        "p95" : 100.25,
+        "p99" : 131.973,
+        "max" : 133.76
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 1.396,
+        "opsPerSecond" : 229.3,
+        "speedup" : 15.89,
+        "p50" : 67.333,
+        "p95" : 71.241,
+        "p99" : 73.144,
+        "max" : 73.857
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 1.34,
+        "opsPerSecond" : 238.9,
+        "speedup" : 15.43,
+        "p50" : 64.827,
+        "p95" : 66.93,
+        "p99" : 68.193,
+        "max" : 69.126
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 1.412,
+        "opsPerSecond" : 226.7,
+        "speedup" : 15.12,
+        "p50" : 67.327,
+        "p95" : 73.58,
+        "p99" : 81.596,
+        "max" : 87.296
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 1.392,
+        "opsPerSecond" : 229.8,
+        "speedup" : 15.84,
+        "p50" : 64.903,
+        "p95" : 74.179,
+        "p99" : 130.614,
+        "max" : 133.482
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.413,
+        "opsPerSecond" : 226.4,
+        "speedup" : 15.48,
+        "p50" : 63.935,
+        "p95" : 67.391,
+        "p99" : 133.985,
+        "max" : 135.659
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.422,
+        "opsPerSecond" : 225.0,
+        "speedup" : 14.49,
+        "p50" : 64.581,
+        "p95" : 67.959,
+        "p99" : 133.986,
+        "max" : 135.233
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 1.402,
+        "opsPerSecond" : 228.2,
+        "speedup" : 14.91,
+        "p50" : 64.803,
+        "p95" : 68.299,
+        "p99" : 131.344,
+        "max" : 133.7
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 16,
+        "timeSeconds" : 1.009,
+        "opsPerSecond" : 15.9,
+        "speedup" : 1.97,
+        "p50" : 899.083,
+        "p95" : 1008.157,
+        "p99" : 1008.157,
+        "max" : 1008.157
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 1.375,
+        "opsPerSecond" : 232.6,
+        "speedup" : 16.28,
+        "p50" : 66.505,
+        "p95" : 69.071,
+        "p99" : 70.686,
+        "max" : 77.682
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 64,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 1280,
+        "timeSeconds" : 1.604,
+        "opsPerSecond" : 798.0,
+        "speedup" : 53.98,
+        "p50" : 65.282,
+        "p95" : 106.569,
+        "p99" : 130.418,
+        "max" : 134.586
+      }, {
+        "op" : "create",
+        "count" : 1280,
+        "timeSeconds" : 2.538,
+        "opsPerSecond" : 504.2,
+        "speedup" : 34.94,
+        "p50" : 102.293,
+        "p95" : 202.271,
+        "p99" : 227.586,
+        "max" : 300.85
+      }, {
+        "op" : "load by id",
+        "count" : 1280,
+        "timeSeconds" : 1.363,
+        "opsPerSecond" : 939.2,
+        "speedup" : 60.65,
+        "p50" : 64.394,
+        "p95" : 67.427,
+        "p99" : 74.616,
+        "max" : 77.62
+      }, {
+        "op" : "update (version check)",
+        "count" : 1280,
+        "timeSeconds" : 1.637,
+        "opsPerSecond" : 781.8,
+        "speedup" : 52.17,
+        "p50" : 75.703,
+        "p95" : 96.696,
+        "p99" : 101.782,
+        "max" : 106.963
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 1280,
+        "timeSeconds" : 1.427,
+        "opsPerSecond" : 896.9,
+        "speedup" : 61.8,
+        "p50" : 64.806,
+        "p95" : 92.953,
+        "p99" : 99.578,
+        "max" : 109.25
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.362,
+        "opsPerSecond" : 939.5,
+        "speedup" : 64.21,
+        "p50" : 64.673,
+        "p95" : 67.675,
+        "p99" : 73.285,
+        "max" : 76.98
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.413,
+        "opsPerSecond" : 905.8,
+        "speedup" : 58.3,
+        "p50" : 64.996,
+        "p95" : 91.283,
+        "p99" : 99.086,
+        "max" : 109.588
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 1280,
+        "timeSeconds" : 1.37,
+        "opsPerSecond" : 934.6,
+        "speedup" : 61.07,
+        "p50" : 64.624,
+        "p95" : 67.65,
+        "p99" : 71.364,
+        "max" : 80.721
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 64,
+        "timeSeconds" : 3.377,
+        "opsPerSecond" : 19.0,
+        "speedup" : 2.35,
+        "p50" : 3192.968,
+        "p95" : 3367.625,
+        "p99" : 3375.283,
+        "max" : 3375.283
+      }, {
+        "op" : "delete",
+        "count" : 1280,
+        "timeSeconds" : 1.983,
+        "opsPerSecond" : 645.4,
+        "speedup" : 45.15,
+        "p50" : 69.994,
+        "p95" : 191.272,
+        "p99" : 302.256,
+        "max" : 311.109
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 128,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 2560,
+        "timeSeconds" : 1.502,
+        "opsPerSecond" : 1704.2,
+        "speedup" : 115.28,
+        "p50" : 64.85,
+        "p95" : 108.093,
+        "p99" : 131.256,
+        "max" : 146.555
+      }, {
+        "op" : "create",
+        "count" : 2560,
+        "timeSeconds" : 1.923,
+        "opsPerSecond" : 1331.5,
+        "speedup" : 92.26,
+        "p50" : 89.855,
+        "p95" : 112.785,
+        "p99" : 120.51,
+        "max" : 124.687
+      }, {
+        "op" : "load by id",
+        "count" : 2560,
+        "timeSeconds" : 1.386,
+        "opsPerSecond" : 1847.2,
+        "speedup" : 119.3,
+        "p50" : 64.761,
+        "p95" : 68.733,
+        "p99" : 83.478,
+        "max" : 94.942
+      }, {
+        "op" : "update (version check)",
+        "count" : 2560,
+        "timeSeconds" : 2.719,
+        "opsPerSecond" : 941.4,
+        "speedup" : 62.82,
+        "p50" : 101.196,
+        "p95" : 292.853,
+        "p99" : 387.904,
+        "max" : 407.223
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 2560,
+        "timeSeconds" : 1.402,
+        "opsPerSecond" : 1825.5,
+        "speedup" : 125.78,
+        "p50" : 64.756,
+        "p95" : 68.456,
+        "p99" : 92.586,
+        "max" : 128.162
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 2560,
+        "timeSeconds" : 1.684,
+        "opsPerSecond" : 1519.8,
+        "speedup" : 103.87,
+        "p50" : 66.136,
+        "p95" : 108.343,
+        "p99" : 185.448,
+        "max" : 297.377
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 2560,
+        "timeSeconds" : 1.388,
+        "opsPerSecond" : 1844.0,
+        "speedup" : 118.7,
+        "p50" : 65.046,
+        "p95" : 69.856,
+        "p99" : 81.759,
+        "max" : 87.008
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 2560,
+        "timeSeconds" : 1.711,
+        "opsPerSecond" : 1496.3,
+        "speedup" : 97.78,
+        "p50" : 65.448,
+        "p95" : 141.952,
+        "p99" : 248.962,
+        "max" : 437.388
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 128,
+        "timeSeconds" : 7.462,
+        "opsPerSecond" : 17.2,
+        "speedup" : 2.13,
+        "p50" : 6862.343,
+        "p95" : 7450.871,
+        "p99" : 7458.236,
+        "max" : 7460.565
+      }, {
+        "op" : "delete",
+        "count" : 2560,
+        "timeSeconds" : 1.828,
+        "opsPerSecond" : 1400.4,
+        "speedup" : 97.97,
+        "p50" : 76.995,
+        "p95" : 102.075,
+        "p99" : 147.081,
+        "max" : 271.746
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "OptimisticLockingFailureException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`FOR UPDATE SKIP LOCKED` + `DELETE … RETURNING`, one statement",
+      "pollers" : 128,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 147.4,
+      "orders" : 9520,
+      "timeSeconds" : 5.923,
+      "ordersPerSecond" : 1607.2,
+      "ordersPerPoll" : 9.98,
+      "polls" : 954,
+      "p50" : 529.836,
+      "p95" : 1704.36,
+      "p99" : 2387.013,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    }, {
+      "how" : "`FOR UPDATE` + `DELETE … RETURNING`, one statement",
+      "pollers" : 128,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 146.6,
+      "orders" : 9530,
+      "timeSeconds" : 12.082,
+      "ordersPerSecond" : 788.8,
+      "ordersPerPoll" : 10.0,
+      "polls" : 953,
+      "p50" : 906.816,
+      "p95" : 3994.705,
+      "p99" : 6305.274,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : 0.0746,
+    "costs" : [ {
+      "part" : "fill",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.003963,
+      "units" : 0.015851,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 4.76E-4,
+      "usd" : 0.001902
+    }, {
+      "part" : "matrix",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.020444,
+      "units" : 0.081775,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 0.002453,
+      "usd" : 0.009813
+    }, {
+      "part" : "update-race",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 9.77E-4,
+      "units" : 0.003907,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 1.17E-4,
+      "usd" : 4.69E-4
+    }, {
+      "part" : "poller-race",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.004865,
+      "units" : 0.019459,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 5.84E-4,
+      "usd" : 0.002335
+    }, {
+      "part" : "cleanup",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.0,
+      "units" : 1.0E-6,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 0.0,
+      "usd" : 0.0
+    }, {
+      "part" : "waiting",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.125077,
+      "units" : 0.500308,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 0.015009,
+      "usd" : 0.060037
+    } ]
+  }, {
+    "name" : "aurora-mysql",
+    "kind" : "cloud",
+    "about" : "remote jdbc:mysql://aurora-benchmark-mysql.cluster-cy5m4equeyfg.us-east-1.rds.amazonaws.com:3306/benchdb, MySQL 8.0.42 (Aurora MySQL 3.10.3)",
+    "firstConnectSeconds" : 0.8,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 64 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 64,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 34.415,
+        "opsPerSecond" : 290.6,
+        "speedup" : null,
+        "p50" : 82.01,
+        "p95" : 720.849,
+        "p99" : 1522.194,
+        "max" : 3915.448
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 6.905,
+        "opsPerSecond" : 14.5,
+        "speedup" : 1.0,
+        "p50" : 68.139,
+        "p95" : 68.286,
+        "p99" : 99.692,
+        "max" : 123.199
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 7.655,
+        "opsPerSecond" : 13.1,
+        "speedup" : 1.0,
+        "p50" : 74.752,
+        "p95" : 93.443,
+        "p99" : 117.375,
+        "max" : 134.787
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 6.739,
+        "opsPerSecond" : 14.8,
+        "speedup" : 1.0,
+        "p50" : 66.709,
+        "p95" : 66.878,
+        "p99" : 67.143,
+        "max" : 133.05
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 7.712,
+        "opsPerSecond" : 13.0,
+        "speedup" : 1.0,
+        "p50" : 74.866,
+        "p95" : 99.875,
+        "p99" : 118.439,
+        "max" : 137.089
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 6.906,
+        "opsPerSecond" : 14.5,
+        "speedup" : 1.0,
+        "p50" : 68.308,
+        "p95" : 68.491,
+        "p99" : 71.953,
+        "max" : 136.189
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 7.065,
+        "opsPerSecond" : 14.2,
+        "speedup" : 1.0,
+        "p50" : 68.791,
+        "p95" : 72.217,
+        "p99" : 115.509,
+        "max" : 136.992
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 7.036,
+        "opsPerSecond" : 14.2,
+        "speedup" : 1.0,
+        "p50" : 68.889,
+        "p95" : 69.186,
+        "p99" : 113.115,
+        "max" : 137.061
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 7.218,
+        "opsPerSecond" : 13.9,
+        "speedup" : 1.0,
+        "p50" : 70.091,
+        "p95" : 76.963,
+        "p99" : 109.395,
+        "max" : 139.594
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 10,
+        "timeSeconds" : 1.031,
+        "opsPerSecond" : 9.7,
+        "speedup" : 1.0,
+        "p50" : 88.977,
+        "p95" : 221.454,
+        "p99" : 221.454,
+        "max" : 221.454
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 7.634,
+        "opsPerSecond" : 13.1,
+        "speedup" : 1.0,
+        "p50" : 74.851,
+        "p95" : 82.062,
+        "p99" : 89.211,
+        "max" : 139.826
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 1.751,
+        "opsPerSecond" : 57.1,
+        "speedup" : 3.94,
+        "p50" : 66.623,
+        "p95" : 67.784,
+        "p99" : 133.283,
+        "max" : 134.466
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 2.107,
+        "opsPerSecond" : 47.5,
+        "speedup" : 3.63,
+        "p50" : 76.228,
+        "p95" : 108.524,
+        "p99" : 144.948,
+        "max" : 144.965
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 1.772,
+        "opsPerSecond" : 56.4,
+        "speedup" : 3.8,
+        "p50" : 68.088,
+        "p95" : 68.236,
+        "p99" : 136.032,
+        "max" : 136.186
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 1.946,
+        "opsPerSecond" : 51.4,
+        "speedup" : 3.96,
+        "p50" : 74.313,
+        "p95" : 78.626,
+        "p99" : 149.297,
+        "max" : 149.452
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 1.755,
+        "opsPerSecond" : 57.0,
+        "speedup" : 3.93,
+        "p50" : 66.962,
+        "p95" : 68.069,
+        "p99" : 134.146,
+        "max" : 134.633
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.786,
+        "opsPerSecond" : 56.0,
+        "speedup" : 3.96,
+        "p50" : 68.056,
+        "p95" : 71.629,
+        "p99" : 135.791,
+        "max" : 136.874
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.843,
+        "opsPerSecond" : 54.3,
+        "speedup" : 3.82,
+        "p50" : 67.715,
+        "p95" : 110.871,
+        "p99" : 135.099,
+        "max" : 135.629
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 1.782,
+        "opsPerSecond" : 56.1,
+        "speedup" : 4.05,
+        "p50" : 68.333,
+        "p95" : 68.961,
+        "p99" : 136.375,
+        "max" : 136.509
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 12,
+        "timeSeconds" : 0.479,
+        "opsPerSecond" : 25.0,
+        "speedup" : 2.58,
+        "p50" : 112.853,
+        "p95" : 259.0,
+        "p99" : 259.0,
+        "max" : 259.0
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 1.933,
+        "opsPerSecond" : 51.7,
+        "speedup" : 3.95,
+        "p50" : 74.568,
+        "p95" : 80.504,
+        "p99" : 142.326,
+        "max" : 142.341
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 1.453,
+        "opsPerSecond" : 220.2,
+        "speedup" : 15.21,
+        "p50" : 67.535,
+        "p95" : 100.163,
+        "p99" : 135.712,
+        "max" : 136.442
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 1.704,
+        "opsPerSecond" : 187.8,
+        "speedup" : 14.38,
+        "p50" : 76.402,
+        "p95" : 107.298,
+        "p99" : 152.855,
+        "max" : 153.223
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 1.458,
+        "opsPerSecond" : 219.5,
+        "speedup" : 14.79,
+        "p50" : 67.674,
+        "p95" : 69.583,
+        "p99" : 136.071,
+        "max" : 138.442
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 1.581,
+        "opsPerSecond" : 202.4,
+        "speedup" : 15.61,
+        "p50" : 74.941,
+        "p95" : 81.261,
+        "p99" : 141.096,
+        "max" : 141.667
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 1.444,
+        "opsPerSecond" : 221.7,
+        "speedup" : 15.31,
+        "p50" : 67.05,
+        "p95" : 68.886,
+        "p99" : 135.323,
+        "max" : 136.767
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.484,
+        "opsPerSecond" : 215.6,
+        "speedup" : 15.24,
+        "p50" : 67.64,
+        "p95" : 70.837,
+        "p99" : 136.737,
+        "max" : 139.221
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.52,
+        "opsPerSecond" : 210.5,
+        "speedup" : 14.81,
+        "p50" : 68.22,
+        "p95" : 113.496,
+        "p99" : 136.465,
+        "max" : 139.584
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 1.447,
+        "opsPerSecond" : 221.1,
+        "speedup" : 15.96,
+        "p50" : 67.738,
+        "p95" : 69.951,
+        "p99" : 136.222,
+        "max" : 137.344
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 16,
+        "timeSeconds" : 0.617,
+        "opsPerSecond" : 25.9,
+        "speedup" : 2.67,
+        "p50" : 314.165,
+        "p95" : 616.387,
+        "p99" : 616.387,
+        "max" : 616.387
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 1.62,
+        "opsPerSecond" : 197.6,
+        "speedup" : 15.08,
+        "p50" : 77.101,
+        "p95" : 81.758,
+        "p99" : 146.606,
+        "max" : 146.699
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 64,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 1280,
+        "timeSeconds" : 1.469,
+        "opsPerSecond" : 871.3,
+        "speedup" : 60.16,
+        "p50" : 67.479,
+        "p95" : 72.924,
+        "p99" : 135.91,
+        "max" : 138.749
+      }, {
+        "op" : "create",
+        "count" : 1280,
+        "timeSeconds" : 1.78,
+        "opsPerSecond" : 719.2,
+        "speedup" : 55.06,
+        "p50" : 86.189,
+        "p95" : 110.995,
+        "p99" : 111.741,
+        "max" : 111.965
+      }, {
+        "op" : "load by id",
+        "count" : 1280,
+        "timeSeconds" : 1.44,
+        "opsPerSecond" : 888.9,
+        "speedup" : 59.9,
+        "p50" : 67.582,
+        "p95" : 82.125,
+        "p99" : 100.149,
+        "max" : 100.407
+      }, {
+        "op" : "update (version check)",
+        "count" : 1280,
+        "timeSeconds" : 1.635,
+        "opsPerSecond" : 782.7,
+        "speedup" : 60.36,
+        "p50" : 80.41,
+        "p95" : 92.937,
+        "p99" : 93.424,
+        "max" : 94.061
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 1280,
+        "timeSeconds" : 1.396,
+        "opsPerSecond" : 916.8,
+        "speedup" : 63.32,
+        "p50" : 67.482,
+        "p95" : 69.459,
+        "p99" : 69.728,
+        "max" : 70.869
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.399,
+        "opsPerSecond" : 915.2,
+        "speedup" : 64.66,
+        "p50" : 67.744,
+        "p95" : 69.769,
+        "p99" : 71.458,
+        "max" : 77.667
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.418,
+        "opsPerSecond" : 902.6,
+        "speedup" : 63.51,
+        "p50" : 67.745,
+        "p95" : 71.732,
+        "p99" : 86.232,
+        "max" : 88.03
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 1280,
+        "timeSeconds" : 1.4,
+        "opsPerSecond" : 914.4,
+        "speedup" : 66.0,
+        "p50" : 67.757,
+        "p95" : 69.688,
+        "p99" : 70.495,
+        "max" : 74.179
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 64,
+        "timeSeconds" : 2.779,
+        "opsPerSecond" : 23.0,
+        "speedup" : 2.38,
+        "p50" : 1593.129,
+        "p95" : 2764.5,
+        "p99" : 2775.73,
+        "max" : 2775.73
+      }, {
+        "op" : "delete",
+        "count" : 1280,
+        "timeSeconds" : 2.01,
+        "opsPerSecond" : 636.9,
+        "speedup" : 48.63,
+        "p50" : 87.962,
+        "p95" : 151.186,
+        "p99" : 198.411,
+        "max" : 198.942
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "OptimisticLockingFailureException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`FOR UPDATE SKIP LOCKED`, `DELETE`, commit",
+      "pollers" : 64,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 47.2,
+      "orders" : 9820,
+      "timeSeconds" : 4.16,
+      "ordersPerSecond" : 2360.8,
+      "ordersPerPoll" : 10.0,
+      "polls" : 982,
+      "p50" : 248.318,
+      "p95" : 412.178,
+      "p99" : 576.89,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    }, {
+      "how" : "`FOR UPDATE`, `DELETE`, commit",
+      "pollers" : 64,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 48.1,
+      "orders" : 9210,
+      "timeSeconds" : 128.974,
+      "ordersPerSecond" : 71.4,
+      "ordersPerPoll" : 10.0,
+      "polls" : 921,
+      "p50" : 6231.669,
+      "p95" : 24239.518,
+      "p99" : 38973.789,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : true,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : 0.0821,
+    "costs" : [ {
+      "part" : "fill",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.004804,
+      "units" : 0.019215,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 5.76E-4,
+      "usd" : 0.002306
+    }, {
+      "part" : "matrix",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.017901,
+      "units" : 0.071604,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 0.002148,
+      "usd" : 0.008593
+    }, {
+      "part" : "update-race",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.001013,
+      "units" : 0.004054,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 1.22E-4,
+      "usd" : 4.86E-4
+    }, {
+      "part" : "poller-race",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.021661,
+      "units" : 0.086645,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 0.002599,
+      "usd" : 0.010397
+    }, {
+      "part" : "cleanup",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 4.52E-4,
+      "units" : 0.001809,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 5.4E-5,
+      "usd" : 2.17E-4
+    }, {
+      "part" : "waiting",
+      "billed" : "ACU-hours",
+      "unitsFrom" : 0.125107,
+      "units" : 0.500429,
+      "priceUsd" : 0.12,
+      "pricePer" : 1.0,
+      "usdFrom" : 0.015013,
+      "usd" : 0.060052
+    } ]
+  }, {
+    "name" : "dynamodb",
+    "kind" : "cloud",
+    "about" : "table aurora-benchmark in us-east-1, on demand",
+    "firstConnectSeconds" : null,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 64, 256 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 256,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 5.299,
+        "opsPerSecond" : 1887.0,
+        "speedup" : null,
+        "p50" : 75.598,
+        "p95" : 374.923,
+        "p99" : 573.059,
+        "max" : 1237.946
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 6.943,
+        "opsPerSecond" : 14.4,
+        "speedup" : 1.0,
+        "p50" : 69.316,
+        "p95" : 70.076,
+        "p99" : 71.037,
+        "max" : 72.489
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 7.207,
+        "opsPerSecond" : 13.9,
+        "speedup" : 1.0,
+        "p50" : 71.088,
+        "p95" : 72.7,
+        "p99" : 73.757,
+        "max" : 158.427
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 7.008,
+        "opsPerSecond" : 14.3,
+        "speedup" : 1.0,
+        "p50" : 69.983,
+        "p95" : 70.696,
+        "p99" : 74.862,
+        "max" : 77.685
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 7.128,
+        "opsPerSecond" : 14.0,
+        "speedup" : 1.0,
+        "p50" : 71.131,
+        "p95" : 72.833,
+        "p99" : 73.688,
+        "max" : 75.016
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 7.088,
+        "opsPerSecond" : 14.1,
+        "speedup" : 1.0,
+        "p50" : 70.741,
+        "p95" : 71.601,
+        "p99" : 73.153,
+        "max" : 73.243
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 7.106,
+        "opsPerSecond" : 14.1,
+        "speedup" : 1.0,
+        "p50" : 70.874,
+        "p95" : 72.476,
+        "p99" : 73.622,
+        "max" : 78.099
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 7.111,
+        "opsPerSecond" : 14.1,
+        "speedup" : 1.0,
+        "p50" : 70.871,
+        "p95" : 72.243,
+        "p99" : 73.118,
+        "max" : 77.775
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 7.108,
+        "opsPerSecond" : 14.1,
+        "speedup" : 1.0,
+        "p50" : 70.874,
+        "p95" : 71.745,
+        "p99" : 73.696,
+        "max" : 76.866
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 7.106,
+        "opsPerSecond" : 14.1,
+        "speedup" : 1.0,
+        "p50" : 70.799,
+        "p95" : 72.504,
+        "p99" : 76.141,
+        "max" : 78.463
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 1.924,
+        "opsPerSecond" : 52.0,
+        "speedup" : 3.61,
+        "p50" : 68.983,
+        "p95" : 70.393,
+        "p99" : 245.229,
+        "max" : 246.074
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 1.785,
+        "opsPerSecond" : 56.0,
+        "speedup" : 4.04,
+        "p50" : 70.532,
+        "p95" : 71.811,
+        "p99" : 73.555,
+        "max" : 74.545
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 1.735,
+        "opsPerSecond" : 57.6,
+        "speedup" : 4.04,
+        "p50" : 69.021,
+        "p95" : 69.786,
+        "p99" : 70.682,
+        "max" : 71.114
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 1.78,
+        "opsPerSecond" : 56.2,
+        "speedup" : 4.01,
+        "p50" : 70.381,
+        "p95" : 71.442,
+        "p99" : 71.978,
+        "max" : 73.092
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 1.768,
+        "opsPerSecond" : 56.5,
+        "speedup" : 4.01,
+        "p50" : 70.156,
+        "p95" : 70.981,
+        "p99" : 71.704,
+        "max" : 71.865
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.767,
+        "opsPerSecond" : 56.6,
+        "speedup" : 4.02,
+        "p50" : 70.052,
+        "p95" : 71.107,
+        "p99" : 71.2,
+        "max" : 72.545
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.775,
+        "opsPerSecond" : 56.3,
+        "speedup" : 4.01,
+        "p50" : 70.206,
+        "p95" : 71.321,
+        "p99" : 76.074,
+        "max" : 77.37
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 1.772,
+        "opsPerSecond" : 56.4,
+        "speedup" : 4.01,
+        "p50" : 70.028,
+        "p95" : 71.478,
+        "p99" : 73.576,
+        "max" : 75.12
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 1.777,
+        "opsPerSecond" : 56.3,
+        "speedup" : 4.0,
+        "p50" : 70.05,
+        "p95" : 71.092,
+        "p99" : 71.362,
+        "max" : 75.131
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 1.794,
+        "opsPerSecond" : 178.3,
+        "speedup" : 12.38,
+        "p50" : 68.816,
+        "p95" : 74.373,
+        "p99" : 223.308,
+        "max" : 324.479
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 1.45,
+        "opsPerSecond" : 220.7,
+        "speedup" : 15.9,
+        "p50" : 70.206,
+        "p95" : 72.648,
+        "p99" : 74.805,
+        "max" : 85.756
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 1.412,
+        "opsPerSecond" : 226.6,
+        "speedup" : 15.88,
+        "p50" : 68.303,
+        "p95" : 70.542,
+        "p99" : 70.996,
+        "max" : 72.223
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 1.451,
+        "opsPerSecond" : 220.5,
+        "speedup" : 15.72,
+        "p50" : 70.421,
+        "p95" : 72.634,
+        "p99" : 74.667,
+        "max" : 83.225
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 1.452,
+        "opsPerSecond" : 220.4,
+        "speedup" : 15.63,
+        "p50" : 69.843,
+        "p95" : 72.503,
+        "p99" : 74.921,
+        "max" : 85.441
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.439,
+        "opsPerSecond" : 222.3,
+        "speedup" : 15.8,
+        "p50" : 69.787,
+        "p95" : 72.087,
+        "p99" : 74.815,
+        "max" : 76.452
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.446,
+        "opsPerSecond" : 221.3,
+        "speedup" : 15.74,
+        "p50" : 70.134,
+        "p95" : 72.596,
+        "p99" : 79.482,
+        "max" : 95.785
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 1.45,
+        "opsPerSecond" : 220.7,
+        "speedup" : 15.69,
+        "p50" : 69.945,
+        "p95" : 72.407,
+        "p99" : 75.313,
+        "max" : 83.907
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 1.44,
+        "opsPerSecond" : 222.2,
+        "speedup" : 15.79,
+        "p50" : 69.891,
+        "p95" : 72.162,
+        "p99" : 73.01,
+        "max" : 76.409
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 64,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 1280,
+        "timeSeconds" : 1.581,
+        "opsPerSecond" : 809.4,
+        "speedup" : 56.2,
+        "p50" : 69.424,
+        "p95" : 71.939,
+        "p99" : 228.626,
+        "max" : 247.237
+      }, {
+        "op" : "create",
+        "count" : 1280,
+        "timeSeconds" : 1.456,
+        "opsPerSecond" : 879.1,
+        "speedup" : 63.36,
+        "p50" : 70.89,
+        "p95" : 73.129,
+        "p99" : 76.698,
+        "max" : 82.37
+      }, {
+        "op" : "load by id",
+        "count" : 1280,
+        "timeSeconds" : 1.416,
+        "opsPerSecond" : 904.2,
+        "speedup" : 63.36,
+        "p50" : 69.147,
+        "p95" : 71.253,
+        "p99" : 73.982,
+        "max" : 78.29
+      }, {
+        "op" : "update (version check)",
+        "count" : 1280,
+        "timeSeconds" : 1.472,
+        "opsPerSecond" : 869.8,
+        "speedup" : 62.0,
+        "p50" : 70.98,
+        "p95" : 73.018,
+        "p99" : 75.693,
+        "max" : 98.891
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 1280,
+        "timeSeconds" : 1.629,
+        "opsPerSecond" : 785.9,
+        "speedup" : 55.71,
+        "p50" : 70.607,
+        "p95" : 77.169,
+        "p99" : 84.804,
+        "max" : 278.711
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.463,
+        "opsPerSecond" : 874.6,
+        "speedup" : 62.15,
+        "p50" : 70.449,
+        "p95" : 74.819,
+        "p99" : 87.443,
+        "max" : 97.969
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.462,
+        "opsPerSecond" : 875.8,
+        "speedup" : 62.28,
+        "p50" : 70.688,
+        "p95" : 76.876,
+        "p99" : 83.86,
+        "max" : 93.993
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 1280,
+        "timeSeconds" : 1.455,
+        "opsPerSecond" : 879.6,
+        "speedup" : 62.52,
+        "p50" : 70.505,
+        "p95" : 74.37,
+        "p99" : 81.734,
+        "max" : 87.434
+      }, {
+        "op" : "delete",
+        "count" : 1280,
+        "timeSeconds" : 1.446,
+        "opsPerSecond" : 885.1,
+        "speedup" : 62.89,
+        "p50" : 70.539,
+        "p95" : 72.304,
+        "p99" : 73.969,
+        "max" : 91.656
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 256,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 5120,
+        "timeSeconds" : 1.785,
+        "opsPerSecond" : 2869.0,
+        "speedup" : 199.19,
+        "p50" : 68.617,
+        "p95" : 81.869,
+        "p99" : 269.993,
+        "max" : 301.478
+      }, {
+        "op" : "create",
+        "count" : 5120,
+        "timeSeconds" : 1.471,
+        "opsPerSecond" : 3481.1,
+        "speedup" : 250.88,
+        "p50" : 70.23,
+        "p95" : 74.76,
+        "p99" : 80.009,
+        "max" : 90.371
+      }, {
+        "op" : "load by id",
+        "count" : 5120,
+        "timeSeconds" : 1.438,
+        "opsPerSecond" : 3561.4,
+        "speedup" : 249.57,
+        "p50" : 68.952,
+        "p95" : 74.158,
+        "p99" : 79.621,
+        "max" : 88.494
+      }, {
+        "op" : "update (version check)",
+        "count" : 5120,
+        "timeSeconds" : 1.549,
+        "opsPerSecond" : 3305.8,
+        "speedup" : 235.65,
+        "p50" : 70.329,
+        "p95" : 73.277,
+        "p99" : 80.683,
+        "max" : 193.889
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 5120,
+        "timeSeconds" : 2.104,
+        "opsPerSecond" : 2433.9,
+        "speedup" : 172.53,
+        "p50" : 82.918,
+        "p95" : 127.588,
+        "p99" : 153.742,
+        "max" : 464.474
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 5120,
+        "timeSeconds" : 1.886,
+        "opsPerSecond" : 2714.6,
+        "speedup" : 192.9,
+        "p50" : 78.092,
+        "p95" : 110.514,
+        "p99" : 145.272,
+        "max" : 229.025
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 5120,
+        "timeSeconds" : 1.797,
+        "opsPerSecond" : 2848.9,
+        "speedup" : 202.59,
+        "p50" : 78.088,
+        "p95" : 110.705,
+        "p99" : 142.462,
+        "max" : 204.73
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 5120,
+        "timeSeconds" : 1.794,
+        "opsPerSecond" : 2853.2,
+        "speedup" : 202.82,
+        "p50" : 77.624,
+        "p95" : 123.808,
+        "p99" : 153.628,
+        "max" : 189.148
+      }, {
+        "op" : "delete",
+        "count" : 5120,
+        "timeSeconds" : 1.709,
+        "opsPerSecond" : 2995.0,
+        "speedup" : 212.82,
+        "p50" : 69.896,
+        "p95" : 72.551,
+        "p99" : 76.033,
+        "max" : 350.23
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "IllegalStateException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`Scan` of its own segment, conditional `DeleteItem`",
+      "pollers" : 256,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 13.9,
+      "orders" : 9955,
+      "timeSeconds" : 3.478,
+      "ordersPerSecond" : 2861.9,
+      "ordersPerPoll" : 1.0,
+      "polls" : 9955,
+      "p50" : 70.256,
+      "p95" : 138.651,
+      "p99" : 297.707,
+      "looks" : 764,
+      "lost" : 1136,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : 0.0836,
+    "costs" : [ {
+      "part" : "fill",
+      "billed" : "write units",
+      "unitsFrom" : 30000.0,
+      "units" : 30000.0,
+      "priceUsd" : 0.625,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 0.01875,
+      "usd" : 0.01875
+    }, {
+      "part" : "matrix",
+      "billed" : "write units",
+      "unitsFrom" : 63720.0,
+      "units" : 63720.0,
+      "priceUsd" : 0.625,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 0.039825,
+      "usd" : 0.039825
+    }, {
+      "part" : "matrix",
+      "billed" : "read units",
+      "unitsFrom" : 38940.0,
+      "units" : 38940.0,
+      "priceUsd" : 0.125,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 0.004868,
+      "usd" : 0.004868
+    }, {
+      "part" : "update-race",
+      "billed" : "write units",
+      "unitsFrom" : 480.0,
+      "units" : 480.0,
+      "priceUsd" : 0.625,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 3.0E-4,
+      "usd" : 3.0E-4
+    }, {
+      "part" : "update-race",
+      "billed" : "read units",
+      "unitsFrom" : 10.0,
+      "units" : 10.0,
+      "priceUsd" : 0.125,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 1.0E-6,
+      "usd" : 1.0E-6
+    }, {
+      "part" : "poller-race",
+      "billed" : "write units",
+      "unitsFrom" : 31136.0,
+      "units" : 31136.0,
+      "priceUsd" : 0.625,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 0.01946,
+      "usd" : 0.01946
+    }, {
+      "part" : "poller-race",
+      "billed" : "read units",
+      "unitsFrom" : 3264.0,
+      "units" : 3264.0,
+      "priceUsd" : 0.125,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 4.08E-4,
+      "usd" : 4.08E-4
+    } ]
+  }, {
+    "name" : "s3",
+    "kind" : "cloud",
+    "about" : "bucket aurora-benchmark-560574854768-us-east-1 in us-east-1 (S3 Standard), one JSON object per order; no search",
+    "firstConnectSeconds" : null,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 64, 256 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 256,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 7.325,
+        "opsPerSecond" : 1365.3,
+        "speedup" : null,
+        "p50" : 163.116,
+        "p95" : 188.325,
+        "p99" : 661.68,
+        "max" : 841.526
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 7.786,
+        "opsPerSecond" : 12.8,
+        "speedup" : 1.0,
+        "p50" : 77.296,
+        "p95" : 80.965,
+        "p99" : 88.545,
+        "max" : 97.827
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 16.231,
+        "opsPerSecond" : 6.2,
+        "speedup" : 1.0,
+        "p50" : 159.557,
+        "p95" : 166.455,
+        "p99" : 190.276,
+        "max" : 326.349
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 9.395,
+        "opsPerSecond" : 10.6,
+        "speedup" : 1.0,
+        "p50" : 91.114,
+        "p95" : 102.432,
+        "p99" : 134.536,
+        "max" : 245.184
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 18.067,
+        "opsPerSecond" : 5.5,
+        "speedup" : 1.0,
+        "p50" : 177.51,
+        "p95" : 191.182,
+        "p99" : 209.533,
+        "max" : 336.849
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 8.705,
+        "opsPerSecond" : 11.5,
+        "speedup" : 1.0,
+        "p50" : 85.178,
+        "p95" : 89.333,
+        "p99" : 96.729,
+        "max" : 240.328
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 2.23,
+        "opsPerSecond" : 44.8,
+        "speedup" : 3.49,
+        "p50" : 76.474,
+        "p95" : 91.055,
+        "p99" : 227.942,
+        "max" : 231.72
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 4.629,
+        "opsPerSecond" : 21.6,
+        "speedup" : 3.51,
+        "p50" : 162.601,
+        "p95" : 191.561,
+        "p99" : 193.299,
+        "max" : 202.035
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 2.274,
+        "opsPerSecond" : 44.0,
+        "speedup" : 4.13,
+        "p50" : 88.874,
+        "p95" : 98.647,
+        "p99" : 100.752,
+        "max" : 118.814
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 5.06,
+        "opsPerSecond" : 19.8,
+        "speedup" : 3.57,
+        "p50" : 175.136,
+        "p95" : 205.678,
+        "p99" : 211.203,
+        "max" : 257.128
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 2.336,
+        "opsPerSecond" : 42.8,
+        "speedup" : 3.73,
+        "p50" : 86.308,
+        "p95" : 95.19,
+        "p99" : 235.71,
+        "max" : 238.683
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 1.748,
+        "opsPerSecond" : 183.1,
+        "speedup" : 14.25,
+        "p50" : 77.029,
+        "p95" : 83.862,
+        "p99" : 231.353,
+        "max" : 244.914
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 3.346,
+        "opsPerSecond" : 95.6,
+        "speedup" : 15.52,
+        "p50" : 162.367,
+        "p95" : 172.488,
+        "p99" : 177.196,
+        "max" : 183.195
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 1.871,
+        "opsPerSecond" : 171.1,
+        "speedup" : 16.07,
+        "p50" : 89.943,
+        "p95" : 101.803,
+        "p99" : 128.866,
+        "max" : 160.26
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 3.801,
+        "opsPerSecond" : 84.2,
+        "speedup" : 15.21,
+        "p50" : 175.642,
+        "p95" : 194.5,
+        "p99" : 262.819,
+        "max" : 352.377
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 1.882,
+        "opsPerSecond" : 170.1,
+        "speedup" : 14.8,
+        "p50" : 85.957,
+        "p95" : 91.627,
+        "p99" : 99.426,
+        "max" : 240.326
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 64,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 1280,
+        "timeSeconds" : 1.784,
+        "opsPerSecond" : 717.3,
+        "speedup" : 55.85,
+        "p50" : 76.82,
+        "p95" : 99.169,
+        "p99" : 265.695,
+        "max" : 279.483
+      }, {
+        "op" : "create",
+        "count" : 1280,
+        "timeSeconds" : 3.588,
+        "opsPerSecond" : 356.8,
+        "speedup" : 57.91,
+        "p50" : 162.791,
+        "p95" : 179.649,
+        "p99" : 203.993,
+        "max" : 235.093
+      }, {
+        "op" : "load by id",
+        "count" : 1280,
+        "timeSeconds" : 1.904,
+        "opsPerSecond" : 672.3,
+        "speedup" : 63.16,
+        "p50" : 90.204,
+        "p95" : 100.228,
+        "p99" : 113.677,
+        "max" : 141.95
+      }, {
+        "op" : "update (version check)",
+        "count" : 1280,
+        "timeSeconds" : 3.727,
+        "opsPerSecond" : 343.5,
+        "speedup" : 62.05,
+        "p50" : 175.87,
+        "p95" : 196.247,
+        "p99" : 227.968,
+        "max" : 322.819
+      }, {
+        "op" : "delete",
+        "count" : 1280,
+        "timeSeconds" : 2.056,
+        "opsPerSecond" : 622.5,
+        "speedup" : 54.19,
+        "p50" : 86.23,
+        "p95" : 95.941,
+        "p99" : 223.448,
+        "max" : 365.342
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 256,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 5120,
+        "timeSeconds" : 2.002,
+        "opsPerSecond" : 2558.1,
+        "speedup" : 199.18,
+        "p50" : 77.23,
+        "p95" : 109.947,
+        "p99" : 393.595,
+        "max" : 506.83
+      }, {
+        "op" : "create",
+        "count" : 5120,
+        "timeSeconds" : 3.49,
+        "opsPerSecond" : 1467.3,
+        "speedup" : 238.15,
+        "p50" : 162.913,
+        "p95" : 180.088,
+        "p99" : 199.438,
+        "max" : 245.702
+      }, {
+        "op" : "load by id",
+        "count" : 5120,
+        "timeSeconds" : 2.3,
+        "opsPerSecond" : 2225.9,
+        "speedup" : 209.13,
+        "p50" : 90.135,
+        "p95" : 101.088,
+        "p99" : 115.669,
+        "max" : 551.669
+      }, {
+        "op" : "update (version check)",
+        "count" : 5120,
+        "timeSeconds" : 3.959,
+        "opsPerSecond" : 1293.3,
+        "speedup" : 233.66,
+        "p50" : 176.225,
+        "p95" : 205.8,
+        "p99" : 238.213,
+        "max" : 315.387
+      }, {
+        "op" : "delete",
+        "count" : 5120,
+        "timeSeconds" : 2.025,
+        "opsPerSecond" : 2528.1,
+        "speedup" : 220.08,
+        "p50" : 86.78,
+        "p95" : 98.112,
+        "p99" : 227.417,
+        "max" : 270.614
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "IllegalStateException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`LIST`, `GET`, `DELETE` with `If-Match`",
+      "pollers" : 256,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 5.3,
+      "orders" : 9981,
+      "timeSeconds" : 24.608,
+      "ordersPerSecond" : 405.6,
+      "ordersPerPoll" : 1.0,
+      "polls" : 9981,
+      "p50" : 374.644,
+      "p95" : 1703.384,
+      "p99" : 5140.674,
+      "looks" : 3039,
+      "lost" : 1794,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : 0.1481,
+    "costs" : [ {
+      "part" : "fill",
+      "billed" : "PUT",
+      "unitsFrom" : 10000.0,
+      "units" : 10000.0,
+      "priceUsd" : 0.005,
+      "pricePer" : 1000.0,
+      "usdFrom" : 0.05,
+      "usd" : 0.05
+    }, {
+      "part" : "matrix",
+      "billed" : "PUT",
+      "unitsFrom" : 14160.0,
+      "units" : 14160.0,
+      "priceUsd" : 0.005,
+      "pricePer" : 1000.0,
+      "usdFrom" : 0.0708,
+      "usd" : 0.0708
+    }, {
+      "part" : "matrix",
+      "billed" : "GET and HEAD",
+      "unitsFrom" : 14160.0,
+      "units" : 14160.0,
+      "priceUsd" : 4.0E-4,
+      "pricePer" : 1000.0,
+      "usdFrom" : 0.005664,
+      "usd" : 0.005664
+    }, {
+      "part" : "update-race",
+      "billed" : "PUT",
+      "unitsFrom" : 340.0,
+      "units" : 340.0,
+      "priceUsd" : 0.005,
+      "pricePer" : 1000.0,
+      "usdFrom" : 0.0017,
+      "usd" : 0.0017
+    }, {
+      "part" : "update-race",
+      "billed" : "GET and HEAD",
+      "unitsFrom" : 20.0,
+      "units" : 20.0,
+      "priceUsd" : 4.0E-4,
+      "pricePer" : 1000.0,
+      "usdFrom" : 8.0E-6,
+      "usd" : 8.0E-6
+    }, {
+      "part" : "poller-race",
+      "billed" : "LIST",
+      "unitsFrom" : 3039.0,
+      "units" : 3039.0,
+      "priceUsd" : 0.005,
+      "pricePer" : 1000.0,
+      "usdFrom" : 0.015195,
+      "usd" : 0.015195
+    }, {
+      "part" : "poller-race",
+      "billed" : "GET and HEAD",
+      "unitsFrom" : 11794.0,
+      "units" : 11794.0,
+      "priceUsd" : 4.0E-4,
+      "pricePer" : 1000.0,
+      "usdFrom" : 0.004718,
+      "usd" : 0.004718
+    } ]
+  }, {
+    "name" : "s3-express",
+    "kind" : "cloud",
+    "about" : "bucket aurora-benchmark-560574854768--use1-az4--x-s3 in us-east-1 (S3 Express One Zone, one availability zone), one JSON object per order; no search",
+    "firstConnectSeconds" : null,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 64, 256 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 256,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 7.799,
+        "opsPerSecond" : 1282.2,
+        "speedup" : null,
+        "p50" : 140.492,
+        "p95" : 538.673,
+        "p99" : 1034.921,
+        "max" : 1472.209
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 7.047,
+        "opsPerSecond" : 14.2,
+        "speedup" : 1.0,
+        "p50" : 70.41,
+        "p95" : 70.957,
+        "p99" : 71.342,
+        "max" : 72.294
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 14.299,
+        "opsPerSecond" : 7.0,
+        "speedup" : 1.0,
+        "p50" : 142.903,
+        "p95" : 143.814,
+        "p99" : 144.273,
+        "max" : 145.521
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 7.331,
+        "opsPerSecond" : 13.6,
+        "speedup" : 1.0,
+        "p50" : 73.199,
+        "p95" : 73.851,
+        "p99" : 75.301,
+        "max" : 79.21
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 14.296,
+        "opsPerSecond" : 7.0,
+        "speedup" : 1.0,
+        "p50" : 142.866,
+        "p95" : 143.745,
+        "p99" : 144.175,
+        "max" : 144.191
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 7.232,
+        "opsPerSecond" : 13.8,
+        "speedup" : 1.0,
+        "p50" : 72.257,
+        "p95" : 72.74,
+        "p99" : 72.95,
+        "max" : 73.837
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 1.923,
+        "opsPerSecond" : 52.0,
+        "speedup" : 3.66,
+        "p50" : 69.718,
+        "p95" : 71.695,
+        "p99" : 224.883,
+        "max" : 234.334
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 3.563,
+        "opsPerSecond" : 28.1,
+        "speedup" : 4.01,
+        "p50" : 139.995,
+        "p95" : 142.814,
+        "p99" : 143.469,
+        "max" : 144.123
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 1.82,
+        "opsPerSecond" : 54.9,
+        "speedup" : 4.03,
+        "p50" : 72.136,
+        "p95" : 73.295,
+        "p99" : 74.08,
+        "max" : 74.416
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 3.588,
+        "opsPerSecond" : 27.9,
+        "speedup" : 3.98,
+        "p50" : 140.879,
+        "p95" : 143.621,
+        "p99" : 153.844,
+        "max" : 159.294
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 1.817,
+        "opsPerSecond" : 55.0,
+        "speedup" : 3.98,
+        "p50" : 70.965,
+        "p95" : 72.704,
+        "p99" : 73.215,
+        "max" : 85.28
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 1.568,
+        "opsPerSecond" : 204.1,
+        "speedup" : 14.39,
+        "p50" : 69.394,
+        "p95" : 71.403,
+        "p99" : 212.133,
+        "max" : 216.002
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 2.882,
+        "opsPerSecond" : 111.0,
+        "speedup" : 15.88,
+        "p50" : 140.415,
+        "p95" : 144.299,
+        "p99" : 148.394,
+        "max" : 171.438
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 1.471,
+        "opsPerSecond" : 217.5,
+        "speedup" : 15.95,
+        "p50" : 71.771,
+        "p95" : 73.659,
+        "p99" : 74.314,
+        "max" : 74.968
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 2.875,
+        "opsPerSecond" : 111.3,
+        "speedup" : 15.91,
+        "p50" : 140.251,
+        "p95" : 143.745,
+        "p99" : 144.26,
+        "max" : 145.68
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 1.456,
+        "opsPerSecond" : 219.9,
+        "speedup" : 15.9,
+        "p50" : 70.991,
+        "p95" : 72.757,
+        "p99" : 73.44,
+        "max" : 74.317
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 64,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 1280,
+        "timeSeconds" : 1.593,
+        "opsPerSecond" : 803.7,
+        "speedup" : 56.63,
+        "p50" : 69.24,
+        "p95" : 71.879,
+        "p99" : 242.842,
+        "max" : 250.837
+      }, {
+        "op" : "create",
+        "count" : 1280,
+        "timeSeconds" : 2.895,
+        "opsPerSecond" : 442.1,
+        "speedup" : 63.22,
+        "p50" : 140.122,
+        "p95" : 144.017,
+        "p99" : 146.598,
+        "max" : 153.182
+      }, {
+        "op" : "load by id",
+        "count" : 1280,
+        "timeSeconds" : 1.485,
+        "opsPerSecond" : 862.2,
+        "speedup" : 63.21,
+        "p50" : 71.835,
+        "p95" : 75.773,
+        "p99" : 80.657,
+        "max" : 82.961
+      }, {
+        "op" : "update (version check)",
+        "count" : 1280,
+        "timeSeconds" : 2.887,
+        "opsPerSecond" : 443.4,
+        "speedup" : 63.38,
+        "p50" : 140.428,
+        "p95" : 143.887,
+        "p99" : 146.358,
+        "max" : 149.716
+      }, {
+        "op" : "delete",
+        "count" : 1280,
+        "timeSeconds" : 1.466,
+        "opsPerSecond" : 873.4,
+        "speedup" : 63.17,
+        "p50" : 71.028,
+        "p95" : 72.925,
+        "p99" : 74.061,
+        "max" : 79.748
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 256,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 5120,
+        "timeSeconds" : 1.717,
+        "opsPerSecond" : 2981.5,
+        "speedup" : 210.1,
+        "p50" : 69.348,
+        "p95" : 84.247,
+        "p99" : 355.327,
+        "max" : 374.365
+      }, {
+        "op" : "create",
+        "count" : 5120,
+        "timeSeconds" : 3.025,
+        "opsPerSecond" : 1692.7,
+        "speedup" : 242.05,
+        "p50" : 140.555,
+        "p95" : 147.227,
+        "p99" : 153.499,
+        "max" : 289.154
+      }, {
+        "op" : "load by id",
+        "count" : 5120,
+        "timeSeconds" : 1.978,
+        "opsPerSecond" : 2588.7,
+        "speedup" : 189.78,
+        "p50" : 74.499,
+        "p95" : 139.565,
+        "p99" : 298.931,
+        "max" : 419.623
+      }, {
+        "op" : "update (version check)",
+        "count" : 5120,
+        "timeSeconds" : 2.953,
+        "opsPerSecond" : 1733.6,
+        "speedup" : 247.84,
+        "p50" : 141.026,
+        "p95" : 149.607,
+        "p99" : 159.683,
+        "max" : 177.665
+      }, {
+        "op" : "delete",
+        "count" : 5120,
+        "timeSeconds" : 1.495,
+        "opsPerSecond" : 3425.0,
+        "speedup" : 247.71,
+        "p50" : 71.08,
+        "p95" : 73.435,
+        "p99" : 79.02,
+        "max" : 90.781
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "IllegalStateException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`LIST`, `GET`, `DELETE` with `If-Match`",
+      "pollers" : 256,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 7.2,
+      "orders" : 9975,
+      "timeSeconds" : 26.888,
+      "ordersPerSecond" : 371.0,
+      "ordersPerPoll" : 1.0,
+      "polls" : 9975,
+      "p50" : 403.226,
+      "p95" : 2086.541,
+      "p99" : 4127.321,
+      "looks" : 2946,
+      "lost" : 1536,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : 0.0318,
+    "costs" : [ {
+      "part" : "fill",
+      "billed" : "PUT",
+      "unitsFrom" : 10000.0,
+      "units" : 10000.0,
+      "priceUsd" : 0.00113,
+      "pricePer" : 1000.0,
+      "usdFrom" : 0.0113,
+      "usd" : 0.0113
+    }, {
+      "part" : "fill",
+      "billed" : "GB uploaded",
+      "unitsFrom" : 0.004768,
+      "units" : 0.004768,
+      "priceUsd" : 0.0032,
+      "pricePer" : 1.0,
+      "usdFrom" : 1.5E-5,
+      "usd" : 1.5E-5
+    }, {
+      "part" : "matrix",
+      "billed" : "PUT",
+      "unitsFrom" : 14160.0,
+      "units" : 14160.0,
+      "priceUsd" : 0.00113,
+      "pricePer" : 1000.0,
+      "usdFrom" : 0.016001,
+      "usd" : 0.016001
+    }, {
+      "part" : "matrix",
+      "billed" : "GET and HEAD",
+      "unitsFrom" : 14160.0,
+      "units" : 14160.0,
+      "priceUsd" : 3.0E-5,
+      "pricePer" : 1000.0,
+      "usdFrom" : 4.25E-4,
+      "usd" : 4.25E-4
+    }, {
+      "part" : "matrix",
+      "billed" : "GB uploaded",
+      "unitsFrom" : 0.006752,
+      "units" : 0.006752,
+      "priceUsd" : 0.0032,
+      "pricePer" : 1.0,
+      "usdFrom" : 2.2E-5,
+      "usd" : 2.2E-5
+    }, {
+      "part" : "update-race",
+      "billed" : "PUT",
+      "unitsFrom" : 340.0,
+      "units" : 340.0,
+      "priceUsd" : 0.00113,
+      "pricePer" : 1000.0,
+      "usdFrom" : 3.84E-4,
+      "usd" : 3.84E-4
+    }, {
+      "part" : "update-race",
+      "billed" : "GET and HEAD",
+      "unitsFrom" : 20.0,
+      "units" : 20.0,
+      "priceUsd" : 3.0E-5,
+      "pricePer" : 1000.0,
+      "usdFrom" : 1.0E-6,
+      "usd" : 1.0E-6
+    }, {
+      "part" : "update-race",
+      "billed" : "GB uploaded",
+      "unitsFrom" : 1.62E-4,
+      "units" : 1.62E-4,
+      "priceUsd" : 0.0032,
+      "pricePer" : 1.0,
+      "usdFrom" : 1.0E-6,
+      "usd" : 1.0E-6
+    }, {
+      "part" : "poller-race",
+      "billed" : "LIST",
+      "unitsFrom" : 2946.0,
+      "units" : 2946.0,
+      "priceUsd" : 0.00113,
+      "pricePer" : 1000.0,
+      "usdFrom" : 0.003329,
+      "usd" : 0.003329
+    }, {
+      "part" : "poller-race",
+      "billed" : "GET and HEAD",
+      "unitsFrom" : 11536.0,
+      "units" : 11536.0,
+      "priceUsd" : 3.0E-5,
+      "pricePer" : 1000.0,
+      "usdFrom" : 3.46E-4,
+      "usd" : 3.46E-4
+    } ]
+  }, {
+    "name" : "mongodb-atlas",
+    "kind" : "cloud",
+    "about" : "bench-52305879391.vrooaa.mongodb.net, MongoDB 9.0.9, one document per order, the payload as a sub-document",
+    "firstConnectSeconds" : null,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 64, 100 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 100,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 14.839,
+        "opsPerSecond" : 673.9,
+        "speedup" : null,
+        "p50" : 97.176,
+        "p95" : 349.905,
+        "p99" : 847.028,
+        "max" : 1887.932
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 6.896,
+        "opsPerSecond" : 14.5,
+        "speedup" : 1.0,
+        "p50" : 68.935,
+        "p95" : 69.086,
+        "p99" : 69.232,
+        "max" : 70.233
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 7.181,
+        "opsPerSecond" : 13.9,
+        "speedup" : 1.0,
+        "p50" : 71.735,
+        "p95" : 72.1,
+        "p99" : 72.606,
+        "max" : 73.006
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 6.922,
+        "opsPerSecond" : 14.4,
+        "speedup" : 1.0,
+        "p50" : 69.207,
+        "p95" : 69.332,
+        "p99" : 69.402,
+        "max" : 69.598
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 7.191,
+        "opsPerSecond" : 13.9,
+        "speedup" : 1.0,
+        "p50" : 71.851,
+        "p95" : 72.254,
+        "p99" : 72.907,
+        "max" : 75.17
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 6.946,
+        "opsPerSecond" : 14.4,
+        "speedup" : 1.0,
+        "p50" : 69.392,
+        "p95" : 69.505,
+        "p99" : 69.569,
+        "max" : 73.544
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 6.969,
+        "opsPerSecond" : 14.3,
+        "speedup" : 1.0,
+        "p50" : 69.645,
+        "p95" : 69.842,
+        "p99" : 70.002,
+        "max" : 70.059
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 6.971,
+        "opsPerSecond" : 14.3,
+        "speedup" : 1.0,
+        "p50" : 69.67,
+        "p95" : 69.863,
+        "p99" : 70.011,
+        "max" : 70.159
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 6.974,
+        "opsPerSecond" : 14.3,
+        "speedup" : 1.0,
+        "p50" : 69.656,
+        "p95" : 70.249,
+        "p99" : 70.885,
+        "max" : 71.469
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 10,
+        "timeSeconds" : 1.749,
+        "opsPerSecond" : 5.7,
+        "speedup" : 1.0,
+        "p50" : 174.514,
+        "p95" : 176.619,
+        "p99" : 176.619,
+        "max" : 176.619
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 7.171,
+        "opsPerSecond" : 13.9,
+        "speedup" : 1.0,
+        "p50" : 71.639,
+        "p95" : 72.141,
+        "p99" : 72.994,
+        "max" : 74.685
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 1.809,
+        "opsPerSecond" : 55.3,
+        "speedup" : 3.81,
+        "p50" : 68.89,
+        "p95" : 72.406,
+        "p99" : 72.446,
+        "max" : 72.516
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 1.877,
+        "opsPerSecond" : 53.3,
+        "speedup" : 3.83,
+        "p50" : 71.581,
+        "p95" : 75.368,
+        "p99" : 75.831,
+        "max" : 75.961
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 1.816,
+        "opsPerSecond" : 55.1,
+        "speedup" : 3.81,
+        "p50" : 69.103,
+        "p95" : 72.76,
+        "p99" : 72.848,
+        "max" : 73.182
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 1.879,
+        "opsPerSecond" : 53.2,
+        "speedup" : 3.83,
+        "p50" : 71.478,
+        "p95" : 75.339,
+        "p99" : 76.002,
+        "max" : 76.662
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 1.821,
+        "opsPerSecond" : 54.9,
+        "speedup" : 3.81,
+        "p50" : 69.232,
+        "p95" : 73.026,
+        "p99" : 73.098,
+        "max" : 73.272
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.831,
+        "opsPerSecond" : 54.6,
+        "speedup" : 3.81,
+        "p50" : 69.564,
+        "p95" : 73.204,
+        "p99" : 73.788,
+        "max" : 75.034
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.812,
+        "opsPerSecond" : 55.2,
+        "speedup" : 3.85,
+        "p50" : 69.636,
+        "p95" : 73.162,
+        "p99" : 73.592,
+        "max" : 73.703
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 1.826,
+        "opsPerSecond" : 54.8,
+        "speedup" : 3.82,
+        "p50" : 69.539,
+        "p95" : 73.112,
+        "p99" : 73.211,
+        "max" : 73.242
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 12,
+        "timeSeconds" : 0.735,
+        "opsPerSecond" : 16.3,
+        "speedup" : 2.86,
+        "p50" : 180.905,
+        "p95" : 359.35,
+        "p99" : 359.35,
+        "max" : 359.35
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 1.876,
+        "opsPerSecond" : 53.3,
+        "speedup" : 3.82,
+        "p50" : 71.319,
+        "p95" : 75.076,
+        "p99" : 76.352,
+        "max" : 78.813
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 1.446,
+        "opsPerSecond" : 221.3,
+        "speedup" : 15.26,
+        "p50" : 67.667,
+        "p95" : 72.139,
+        "p99" : 72.356,
+        "max" : 72.508
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 1.499,
+        "opsPerSecond" : 213.5,
+        "speedup" : 15.33,
+        "p50" : 70.34,
+        "p95" : 74.653,
+        "p99" : 75.073,
+        "max" : 78.625
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 1.45,
+        "opsPerSecond" : 220.7,
+        "speedup" : 15.28,
+        "p50" : 67.978,
+        "p95" : 72.353,
+        "p99" : 72.583,
+        "max" : 72.706
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 1.505,
+        "opsPerSecond" : 212.7,
+        "speedup" : 15.3,
+        "p50" : 70.886,
+        "p95" : 74.75,
+        "p99" : 75.374,
+        "max" : 78.541
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 1.456,
+        "opsPerSecond" : 219.9,
+        "speedup" : 15.27,
+        "p50" : 68.231,
+        "p95" : 72.574,
+        "p99" : 72.866,
+        "max" : 73.98
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.447,
+        "opsPerSecond" : 221.1,
+        "speedup" : 15.41,
+        "p50" : 68.485,
+        "p95" : 72.751,
+        "p99" : 73.092,
+        "max" : 73.766
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.44,
+        "opsPerSecond" : 222.2,
+        "speedup" : 15.49,
+        "p50" : 68.643,
+        "p95" : 72.791,
+        "p99" : 73.143,
+        "max" : 73.994
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 1.46,
+        "opsPerSecond" : 219.2,
+        "speedup" : 15.29,
+        "p50" : 68.595,
+        "p95" : 72.788,
+        "p99" : 73.118,
+        "max" : 73.171
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 16,
+        "timeSeconds" : 0.609,
+        "opsPerSecond" : 26.3,
+        "speedup" : 4.6,
+        "p50" : 576.108,
+        "p95" : 607.618,
+        "p99" : 607.618,
+        "max" : 607.618
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 1.444,
+        "opsPerSecond" : 221.7,
+        "speedup" : 15.9,
+        "p50" : 70.46,
+        "p95" : 74.609,
+        "p99" : 74.964,
+        "max" : 76.905
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 64,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 1280,
+        "timeSeconds" : 1.444,
+        "opsPerSecond" : 886.6,
+        "speedup" : 61.14,
+        "p50" : 67.533,
+        "p95" : 69.44,
+        "p99" : 72.088,
+        "max" : 72.303
+      }, {
+        "op" : "create",
+        "count" : 1280,
+        "timeSeconds" : 1.525,
+        "opsPerSecond" : 839.5,
+        "speedup" : 60.28,
+        "p50" : 74.712,
+        "p95" : 77.529,
+        "p99" : 79.941,
+        "max" : 85.866
+      }, {
+        "op" : "load by id",
+        "count" : 1280,
+        "timeSeconds" : 1.425,
+        "opsPerSecond" : 898.6,
+        "speedup" : 62.2,
+        "p50" : 67.728,
+        "p95" : 69.934,
+        "p99" : 72.383,
+        "max" : 75.561
+      }, {
+        "op" : "update (version check)",
+        "count" : 1280,
+        "timeSeconds" : 1.577,
+        "opsPerSecond" : 811.9,
+        "speedup" : 58.38,
+        "p50" : 76.51,
+        "p95" : 83.275,
+        "p99" : 84.939,
+        "max" : 88.638
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 1280,
+        "timeSeconds" : 1.405,
+        "opsPerSecond" : 910.9,
+        "speedup" : 63.27,
+        "p50" : 67.868,
+        "p95" : 70.437,
+        "p99" : 72.64,
+        "max" : 79.25
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.408,
+        "opsPerSecond" : 908.9,
+        "speedup" : 63.34,
+        "p50" : 68.216,
+        "p95" : 71.229,
+        "p99" : 75.695,
+        "max" : 80.289
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.415,
+        "opsPerSecond" : 904.7,
+        "speedup" : 63.07,
+        "p50" : 68.292,
+        "p95" : 71.438,
+        "p99" : 75.448,
+        "max" : 79.991
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 1280,
+        "timeSeconds" : 1.422,
+        "opsPerSecond" : 900.2,
+        "speedup" : 62.78,
+        "p50" : 68.28,
+        "p95" : 72.202,
+        "p99" : 74.903,
+        "max" : 77.236
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 64,
+        "timeSeconds" : 1.779,
+        "opsPerSecond" : 36.0,
+        "speedup" : 6.29,
+        "p50" : 1606.738,
+        "p95" : 1759.164,
+        "p99" : 1777.811,
+        "max" : 1777.811
+      }, {
+        "op" : "delete",
+        "count" : 1280,
+        "timeSeconds" : 1.515,
+        "opsPerSecond" : 845.1,
+        "speedup" : 60.6,
+        "p50" : 71.555,
+        "p95" : 79.036,
+        "p99" : 82.638,
+        "max" : 90.955
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 100,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 2000,
+        "timeSeconds" : 1.425,
+        "opsPerSecond" : 1403.1,
+        "speedup" : 96.76,
+        "p50" : 67.583,
+        "p95" : 70.382,
+        "p99" : 72.044,
+        "max" : 72.481
+      }, {
+        "op" : "create",
+        "count" : 2000,
+        "timeSeconds" : 1.621,
+        "opsPerSecond" : 1233.9,
+        "speedup" : 88.6,
+        "p50" : 79.534,
+        "p95" : 83.501,
+        "p99" : 86.415,
+        "max" : 89.321
+      }, {
+        "op" : "load by id",
+        "count" : 2000,
+        "timeSeconds" : 1.427,
+        "opsPerSecond" : 1401.8,
+        "speedup" : 97.04,
+        "p50" : 67.723,
+        "p95" : 70.589,
+        "p99" : 72.191,
+        "max" : 90.463
+      }, {
+        "op" : "update (version check)",
+        "count" : 2000,
+        "timeSeconds" : 1.726,
+        "opsPerSecond" : 1158.8,
+        "speedup" : 83.33,
+        "p50" : 83.407,
+        "p95" : 93.24,
+        "p99" : 105.201,
+        "max" : 108.89
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 2000,
+        "timeSeconds" : 1.459,
+        "opsPerSecond" : 1371.2,
+        "speedup" : 95.24,
+        "p50" : 67.951,
+        "p95" : 72.138,
+        "p99" : 75.892,
+        "max" : 82.534
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 2000,
+        "timeSeconds" : 1.424,
+        "opsPerSecond" : 1404.4,
+        "speedup" : 97.87,
+        "p50" : 68.361,
+        "p95" : 72.616,
+        "p99" : 79.53,
+        "max" : 87.967
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 2000,
+        "timeSeconds" : 1.44,
+        "opsPerSecond" : 1388.6,
+        "speedup" : 96.81,
+        "p50" : 68.359,
+        "p95" : 72.515,
+        "p99" : 79.921,
+        "max" : 84.932
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 2000,
+        "timeSeconds" : 1.419,
+        "opsPerSecond" : 1409.0,
+        "speedup" : 98.27,
+        "p50" : 68.3,
+        "p95" : 72.476,
+        "p99" : 78.713,
+        "max" : 82.55
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 100,
+        "timeSeconds" : 2.851,
+        "opsPerSecond" : 35.1,
+        "speedup" : 6.14,
+        "p50" : 2580.887,
+        "p95" : 2816.417,
+        "p99" : 2833.309,
+        "max" : 2845.085
+      }, {
+        "op" : "delete",
+        "count" : 2000,
+        "timeSeconds" : 1.627,
+        "opsPerSecond" : 1229.2,
+        "speedup" : 88.15,
+        "p50" : 79.313,
+        "p95" : 87.171,
+        "p99" : 92.356,
+        "max" : 106.98
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "IllegalStateException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`findOneAndDelete`, one order at a time",
+      "pollers" : 100,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 13.5,
+      "orders" : 9956,
+      "timeSeconds" : 12.634,
+      "ordersPerSecond" : 788.0,
+      "ordersPerPoll" : 1.0,
+      "polls" : 9956,
+      "p50" : 121.93,
+      "p95" : 172.764,
+      "p99" : 286.735,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : 0.08,
+    "costs" : [ {
+      "part" : "whole-run",
+      "billed" : "hours of an M10",
+      "unitsFrom" : 0.703585,
+      "units" : 1.0,
+      "priceUsd" : 0.08,
+      "pricePer" : 1.0,
+      "usdFrom" : 0.056287,
+      "usd" : 0.08
+    } ]
+  }, {
+    "name" : "firestore",
+    "kind" : "cloud",
+    "about" : "Google Firestore, Enterprise edition, 90d5e1a9-483c-4d40-8073-d733b7b0a745.us-east4.firestore.goog:443, the protocol of MongoDB 8.0.0, one document per order, the payload as a sub-document; 300 writes were sent again after the error 112 (contention)",
+    "firstConnectSeconds" : null,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 64, 100 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 100,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 17.825,
+        "opsPerSecond" : 561.0,
+        "speedup" : null,
+        "p50" : 122.388,
+        "p95" : 417.023,
+        "p99" : 1081.103,
+        "max" : 2171.333
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 6.278,
+        "opsPerSecond" : 15.9,
+        "speedup" : 1.0,
+        "p50" : 62.464,
+        "p95" : 64.385,
+        "p99" : 66.55,
+        "max" : 66.873
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 7.149,
+        "opsPerSecond" : 14.0,
+        "speedup" : 1.0,
+        "p50" : 71.266,
+        "p95" : 73.953,
+        "p99" : 75.276,
+        "max" : 76.034
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 6.827,
+        "opsPerSecond" : 14.6,
+        "speedup" : 1.0,
+        "p50" : 68.034,
+        "p95" : 69.619,
+        "p99" : 71.655,
+        "max" : 72.631
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 14.782,
+        "opsPerSecond" : 6.8,
+        "speedup" : 1.0,
+        "p50" : 147.539,
+        "p95" : 151.582,
+        "p99" : 155.075,
+        "max" : 161.978
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 7.259,
+        "opsPerSecond" : 13.8,
+        "speedup" : 1.0,
+        "p50" : 72.314,
+        "p95" : 74.773,
+        "p99" : 75.584,
+        "max" : 82.556
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 7.568,
+        "opsPerSecond" : 13.2,
+        "speedup" : 1.0,
+        "p50" : 75.52,
+        "p95" : 77.591,
+        "p99" : 80.899,
+        "max" : 84.375
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 7.603,
+        "opsPerSecond" : 13.2,
+        "speedup" : 1.0,
+        "p50" : 75.772,
+        "p95" : 78.482,
+        "p99" : 79.94,
+        "max" : 80.377
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 7.56,
+        "opsPerSecond" : 13.2,
+        "speedup" : 1.0,
+        "p50" : 75.247,
+        "p95" : 77.61,
+        "p99" : 80.495,
+        "max" : 80.607
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 10,
+        "timeSeconds" : 3.886,
+        "opsPerSecond" : 2.6,
+        "speedup" : 1.0,
+        "p50" : 382.451,
+        "p95" : 412.208,
+        "p99" : 412.208,
+        "max" : 412.208
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 7.523,
+        "opsPerSecond" : 13.3,
+        "speedup" : 1.0,
+        "p50" : 74.448,
+        "p95" : 77.521,
+        "p99" : 89.698,
+        "max" : 108.978
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 1.572,
+        "opsPerSecond" : 63.6,
+        "speedup" : 3.99,
+        "p50" : 62.067,
+        "p95" : 63.221,
+        "p99" : 64.558,
+        "max" : 77.564
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 1.783,
+        "opsPerSecond" : 56.1,
+        "speedup" : 4.01,
+        "p50" : 69.691,
+        "p95" : 72.675,
+        "p99" : 80.589,
+        "max" : 80.835
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 1.71,
+        "opsPerSecond" : 58.5,
+        "speedup" : 3.99,
+        "p50" : 67.308,
+        "p95" : 69.918,
+        "p99" : 71.091,
+        "max" : 71.673
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 3.666,
+        "opsPerSecond" : 27.3,
+        "speedup" : 4.03,
+        "p50" : 144.396,
+        "p95" : 148.275,
+        "p99" : 150.585,
+        "max" : 157.013
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 1.823,
+        "opsPerSecond" : 54.9,
+        "speedup" : 3.98,
+        "p50" : 70.941,
+        "p95" : 73.901,
+        "p99" : 76.985,
+        "max" : 88.174
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.879,
+        "opsPerSecond" : 53.2,
+        "speedup" : 4.03,
+        "p50" : 74.109,
+        "p95" : 75.957,
+        "p99" : 79.462,
+        "max" : 90.35
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.888,
+        "opsPerSecond" : 53.0,
+        "speedup" : 4.03,
+        "p50" : 74.176,
+        "p95" : 77.341,
+        "p99" : 78.371,
+        "max" : 78.487
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 1.884,
+        "opsPerSecond" : 53.1,
+        "speedup" : 4.01,
+        "p50" : 73.909,
+        "p95" : 76.361,
+        "p99" : 80.135,
+        "max" : 89.62
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 12,
+        "timeSeconds" : 1.175,
+        "opsPerSecond" : 10.2,
+        "speedup" : 3.97,
+        "p50" : 349.803,
+        "p95" : 412.338,
+        "p99" : 412.338,
+        "max" : 412.338
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 1.901,
+        "opsPerSecond" : 52.6,
+        "speedup" : 3.96,
+        "p50" : 73.703,
+        "p95" : 77.725,
+        "p99" : 99.0,
+        "max" : 112.412
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 1.397,
+        "opsPerSecond" : 229.1,
+        "speedup" : 14.38,
+        "p50" : 62.942,
+        "p95" : 65.11,
+        "p99" : 121.037,
+        "max" : 122.355
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 1.606,
+        "opsPerSecond" : 199.2,
+        "speedup" : 14.24,
+        "p50" : 70.389,
+        "p95" : 76.453,
+        "p99" : 89.111,
+        "max" : 272.815
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 1.431,
+        "opsPerSecond" : 223.7,
+        "speedup" : 15.27,
+        "p50" : 67.808,
+        "p95" : 71.529,
+        "p99" : 78.766,
+        "max" : 100.821
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 3.058,
+        "opsPerSecond" : 104.6,
+        "speedup" : 15.47,
+        "p50" : 146.571,
+        "p95" : 154.147,
+        "p99" : 170.193,
+        "max" : 205.353
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 1.701,
+        "opsPerSecond" : 188.1,
+        "speedup" : 13.65,
+        "p50" : 71.347,
+        "p95" : 75.44,
+        "p99" : 102.435,
+        "max" : 178.378
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.696,
+        "opsPerSecond" : 188.7,
+        "speedup" : 14.28,
+        "p50" : 77.645,
+        "p95" : 83.293,
+        "p99" : 85.676,
+        "max" : 125.661
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.7,
+        "opsPerSecond" : 188.2,
+        "speedup" : 14.31,
+        "p50" : 76.749,
+        "p95" : 84.26,
+        "p99" : 87.385,
+        "max" : 139.804
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 1.734,
+        "opsPerSecond" : 184.6,
+        "speedup" : 13.96,
+        "p50" : 77.395,
+        "p95" : 83.87,
+        "p99" : 130.51,
+        "max" : 132.663
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 16,
+        "timeSeconds" : 0.551,
+        "opsPerSecond" : 29.0,
+        "speedup" : 11.29,
+        "p50" : 424.086,
+        "p95" : 550.087,
+        "p99" : 550.087,
+        "max" : 550.087
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 1.55,
+        "opsPerSecond" : 206.5,
+        "speedup" : 15.53,
+        "p50" : 73.513,
+        "p95" : 77.703,
+        "p99" : 88.478,
+        "max" : 97.583
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 64,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 1280,
+        "timeSeconds" : 1.459,
+        "opsPerSecond" : 877.2,
+        "speedup" : 55.07,
+        "p50" : 63.383,
+        "p95" : 73.666,
+        "p99" : 121.958,
+        "max" : 125.29
+      }, {
+        "op" : "create",
+        "count" : 1280,
+        "timeSeconds" : 1.535,
+        "opsPerSecond" : 833.9,
+        "speedup" : 59.62,
+        "p50" : 71.094,
+        "p95" : 78.024,
+        "p99" : 86.014,
+        "max" : 161.593
+      }, {
+        "op" : "load by id",
+        "count" : 1280,
+        "timeSeconds" : 1.478,
+        "opsPerSecond" : 866.1,
+        "speedup" : 59.13,
+        "p50" : 67.933,
+        "p95" : 72.822,
+        "p99" : 84.396,
+        "max" : 117.514
+      }, {
+        "op" : "update (version check)",
+        "count" : 1280,
+        "timeSeconds" : 3.321,
+        "opsPerSecond" : 385.5,
+        "speedup" : 56.98,
+        "p50" : 148.307,
+        "p95" : 155.917,
+        "p99" : 174.872,
+        "max" : 252.816
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 1280,
+        "timeSeconds" : 1.697,
+        "opsPerSecond" : 754.5,
+        "speedup" : 54.76,
+        "p50" : 71.525,
+        "p95" : 78.47,
+        "p99" : 133.883,
+        "max" : 183.365
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 2.394,
+        "opsPerSecond" : 534.7,
+        "speedup" : 40.47,
+        "p50" : 80.348,
+        "p95" : 91.379,
+        "p99" : 124.774,
+        "max" : 271.665
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.736,
+        "opsPerSecond" : 737.3,
+        "speedup" : 56.06,
+        "p50" : 80.451,
+        "p95" : 88.736,
+        "p99" : 125.872,
+        "max" : 187.602
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 1280,
+        "timeSeconds" : 1.68,
+        "opsPerSecond" : 762.0,
+        "speedup" : 57.61,
+        "p50" : 80.35,
+        "p95" : 86.328,
+        "p99" : 90.122,
+        "max" : 131.148
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 64,
+        "timeSeconds" : 0.895,
+        "opsPerSecond" : 71.5,
+        "speedup" : 27.79,
+        "p50" : 542.492,
+        "p95" : 732.918,
+        "p99" : 885.352,
+        "max" : 885.352
+      }, {
+        "op" : "delete",
+        "count" : 1280,
+        "timeSeconds" : 1.56,
+        "opsPerSecond" : 820.3,
+        "speedup" : 61.72,
+        "p50" : 73.153,
+        "p95" : 79.003,
+        "p99" : 96.384,
+        "max" : 122.682
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 100,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 2000,
+        "timeSeconds" : 1.874,
+        "opsPerSecond" : 1067.0,
+        "speedup" : 66.98,
+        "p50" : 65.339,
+        "p95" : 111.336,
+        "p99" : 135.371,
+        "max" : 500.858
+      }, {
+        "op" : "create",
+        "count" : 2000,
+        "timeSeconds" : 1.934,
+        "opsPerSecond" : 1034.0,
+        "speedup" : 73.92,
+        "p50" : 73.765,
+        "p95" : 81.12,
+        "p99" : 117.104,
+        "max" : 508.944
+      }, {
+        "op" : "load by id",
+        "count" : 2000,
+        "timeSeconds" : 1.413,
+        "opsPerSecond" : 1415.8,
+        "speedup" : 96.66,
+        "p50" : 67.212,
+        "p95" : 71.839,
+        "p99" : 77.191,
+        "max" : 110.74
+      }, {
+        "op" : "update (version check)",
+        "count" : 2000,
+        "timeSeconds" : 3.086,
+        "opsPerSecond" : 648.1,
+        "speedup" : 95.79,
+        "p50" : 146.336,
+        "p95" : 155.148,
+        "p99" : 163.287,
+        "max" : 220.477
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 2000,
+        "timeSeconds" : 1.507,
+        "opsPerSecond" : 1326.8,
+        "speedup" : 96.31,
+        "p50" : 70.875,
+        "p95" : 76.325,
+        "p99" : 94.366,
+        "max" : 138.702
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 2000,
+        "timeSeconds" : 1.768,
+        "opsPerSecond" : 1131.3,
+        "speedup" : 85.62,
+        "p50" : 77.28,
+        "p95" : 88.319,
+        "p99" : 97.995,
+        "max" : 234.96
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 2000,
+        "timeSeconds" : 1.648,
+        "opsPerSecond" : 1213.8,
+        "speedup" : 92.28,
+        "p50" : 76.71,
+        "p95" : 84.651,
+        "p99" : 90.819,
+        "max" : 158.186
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 2000,
+        "timeSeconds" : 1.738,
+        "opsPerSecond" : 1150.9,
+        "speedup" : 87.01,
+        "p50" : 76.532,
+        "p95" : 87.598,
+        "p99" : 95.122,
+        "max" : 290.991
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 100,
+        "timeSeconds" : 1.147,
+        "opsPerSecond" : 87.2,
+        "speedup" : 33.89,
+        "p50" : 756.866,
+        "p95" : 1065.316,
+        "p99" : 1133.915,
+        "max" : 1145.28
+      }, {
+        "op" : "delete",
+        "count" : 2000,
+        "timeSeconds" : 1.585,
+        "opsPerSecond" : 1262.1,
+        "speedup" : 94.95,
+        "p50" : 73.665,
+        "p95" : 80.878,
+        "p99" : 99.972,
+        "max" : 110.926
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "IllegalStateException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "`findOneAndDelete`, one order at a time",
+      "pollers" : 100,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 12.8,
+      "orders" : 7775,
+      "timeSeconds" : 120.073,
+      "ordersPerSecond" : 64.8,
+      "ordersPerPoll" : 1.0,
+      "polls" : 7775,
+      "p50" : 80.732,
+      "p95" : 87.201,
+      "p99" : 92.964,
+      "looks" : 0,
+      "lost" : 0,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : true,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : 0.1583,
+    "costs" : [ {
+      "part" : "fill",
+      "billed" : "write units",
+      "unitsFrom" : 50000.0,
+      "units" : 50000.0,
+      "priceUsd" : 0.26,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 0.013,
+      "usd" : 0.013
+    }, {
+      "part" : "matrix",
+      "billed" : "write units",
+      "unitsFrom" : 51480.0,
+      "units" : 51480.0,
+      "priceUsd" : 0.26,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 0.013385,
+      "usd" : 0.013385
+    }, {
+      "part" : "matrix",
+      "billed" : "read units",
+      "unitsFrom" : 622120.0,
+      "units" : 2366120.0,
+      "priceUsd" : 0.05,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 0.031106,
+      "usd" : 0.118306
+    }, {
+      "part" : "update-race",
+      "billed" : "write units",
+      "unitsFrom" : 260.0,
+      "units" : 260.0,
+      "priceUsd" : 0.26,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 6.8E-5,
+      "usd" : 6.8E-5
+    }, {
+      "part" : "update-race",
+      "billed" : "read units",
+      "unitsFrom" : 360.0,
+      "units" : 360.0,
+      "priceUsd" : 0.05,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 1.8E-5,
+      "usd" : 1.8E-5
+    }, {
+      "part" : "poller-race",
+      "billed" : "write units",
+      "unitsFrom" : 39085.0,
+      "units" : 39085.0,
+      "priceUsd" : 0.26,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 0.010162,
+      "usd" : 0.010162
+    }, {
+      "part" : "poller-race",
+      "billed" : "read units",
+      "unitsFrom" : 7817.0,
+      "units" : 7817.0,
+      "priceUsd" : 0.05,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 3.91E-4,
+      "usd" : 3.91E-4
+    }, {
+      "part" : "cleanup",
+      "billed" : "write units",
+      "unitsFrom" : 10915.0,
+      "units" : 10915.0,
+      "priceUsd" : 0.26,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 0.002838,
+      "usd" : 0.002838
+    }, {
+      "part" : "cleanup",
+      "billed" : "read units",
+      "unitsFrom" : 2183.0,
+      "units" : 2183.0,
+      "priceUsd" : 0.05,
+      "pricePer" : 1000000.0,
+      "usdFrom" : 1.09E-4,
+      "usd" : 1.09E-4
+    } ]
+  }, {
+    "name" : "spanner",
+    "kind" : "cloud",
+    "about" : "Google Spanner, Standard edition, 100 processing units (a tenth of a node), us-east4, the order as JSON with generated columns for the searches",
+    "firstConnectSeconds" : null,
+    "removedLeftovers" : 0,
+    "threads" : [ 1, 4, 16, 64, 100 ],
+    "fills" : [ {
+      "tableSize" : 10000,
+      "threads" : 100,
+      "create" : {
+        "op" : "create",
+        "count" : 10000,
+        "timeSeconds" : 27.786,
+        "opsPerSecond" : 359.9,
+        "speedup" : null,
+        "p50" : 218.984,
+        "p95" : 471.666,
+        "p99" : 1534.899,
+        "max" : 2806.569
+      }
+    } ],
+    "cells" : [ {
+      "tableSize" : 10000,
+      "threads" : 1,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 6.691,
+        "opsPerSecond" : 14.9,
+        "speedup" : 1.0,
+        "p50" : 66.671,
+        "p95" : 70.049,
+        "p99" : 74.075,
+        "max" : 77.758
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 7.215,
+        "opsPerSecond" : 13.9,
+        "speedup" : 1.0,
+        "p50" : 71.251,
+        "p95" : 78.329,
+        "p99" : 84.238,
+        "max" : 125.857
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 6.789,
+        "opsPerSecond" : 14.7,
+        "speedup" : 1.0,
+        "p50" : 66.937,
+        "p95" : 70.816,
+        "p99" : 92.915,
+        "max" : 93.493
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 14.034,
+        "opsPerSecond" : 7.1,
+        "speedup" : 1.0,
+        "p50" : 139.855,
+        "p95" : 148.095,
+        "p99" : 148.827,
+        "max" : 148.924
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 6.786,
+        "opsPerSecond" : 14.7,
+        "speedup" : 1.0,
+        "p50" : 67.009,
+        "p95" : 72.802,
+        "p99" : 81.602,
+        "max" : 82.653
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 6.993,
+        "opsPerSecond" : 14.3,
+        "speedup" : 1.0,
+        "p50" : 69.498,
+        "p95" : 77.245,
+        "p99" : 81.526,
+        "max" : 84.186
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 6.978,
+        "opsPerSecond" : 14.3,
+        "speedup" : 1.0,
+        "p50" : 69.614,
+        "p95" : 74.324,
+        "p99" : 75.211,
+        "max" : 81.034
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 7.472,
+        "opsPerSecond" : 13.4,
+        "speedup" : 1.0,
+        "p50" : 70.303,
+        "p95" : 78.397,
+        "p99" : 93.107,
+        "max" : 397.993
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 10,
+        "timeSeconds" : 1.566,
+        "opsPerSecond" : 6.4,
+        "speedup" : 1.0,
+        "p50" : 144.153,
+        "p95" : 231.359,
+        "p99" : 231.359,
+        "max" : 231.359
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 14.177,
+        "opsPerSecond" : 7.1,
+        "speedup" : 1.0,
+        "p50" : 141.108,
+        "p95" : 151.109,
+        "p99" : 166.508,
+        "max" : 180.675
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 4,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 100,
+        "timeSeconds" : 1.69,
+        "opsPerSecond" : 59.2,
+        "speedup" : 3.96,
+        "p50" : 66.887,
+        "p95" : 69.371,
+        "p99" : 75.954,
+        "max" : 79.615
+      }, {
+        "op" : "create",
+        "count" : 100,
+        "timeSeconds" : 1.82,
+        "opsPerSecond" : 55.0,
+        "speedup" : 3.97,
+        "p50" : 72.156,
+        "p95" : 76.687,
+        "p99" : 78.318,
+        "max" : 79.433
+      }, {
+        "op" : "load by id",
+        "count" : 100,
+        "timeSeconds" : 1.7,
+        "opsPerSecond" : 58.8,
+        "speedup" : 3.99,
+        "p50" : 66.799,
+        "p95" : 74.878,
+        "p99" : 78.904,
+        "max" : 89.68
+      }, {
+        "op" : "update (version check)",
+        "count" : 100,
+        "timeSeconds" : 3.605,
+        "opsPerSecond" : 27.7,
+        "speedup" : 3.89,
+        "p50" : 141.1,
+        "p95" : 152.552,
+        "p99" : 157.998,
+        "max" : 160.873
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 100,
+        "timeSeconds" : 1.709,
+        "opsPerSecond" : 58.5,
+        "speedup" : 3.97,
+        "p50" : 67.572,
+        "p95" : 73.013,
+        "p99" : 76.905,
+        "max" : 77.592
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.775,
+        "opsPerSecond" : 56.3,
+        "speedup" : 3.94,
+        "p50" : 69.786,
+        "p95" : 73.531,
+        "p99" : 80.433,
+        "max" : 91.689
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 100,
+        "timeSeconds" : 1.762,
+        "opsPerSecond" : 56.7,
+        "speedup" : 3.96,
+        "p50" : 69.558,
+        "p95" : 75.981,
+        "p99" : 85.549,
+        "max" : 85.727
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 100,
+        "timeSeconds" : 1.76,
+        "opsPerSecond" : 56.8,
+        "speedup" : 4.24,
+        "p50" : 69.722,
+        "p95" : 74.098,
+        "p99" : 78.72,
+        "max" : 87.407
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 12,
+        "timeSeconds" : 0.451,
+        "opsPerSecond" : 26.6,
+        "speedup" : 4.17,
+        "p50" : 140.44,
+        "p95" : 160.846,
+        "p99" : 160.846,
+        "max" : 160.846
+      }, {
+        "op" : "delete",
+        "count" : 100,
+        "timeSeconds" : 3.64,
+        "opsPerSecond" : 27.5,
+        "speedup" : 3.89,
+        "p50" : 138.935,
+        "p95" : 154.321,
+        "p99" : 245.736,
+        "max" : 249.907
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 16,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 320,
+        "timeSeconds" : 1.375,
+        "opsPerSecond" : 232.8,
+        "speedup" : 15.57,
+        "p50" : 67.025,
+        "p95" : 73.123,
+        "p99" : 77.123,
+        "max" : 79.281
+      }, {
+        "op" : "create",
+        "count" : 320,
+        "timeSeconds" : 1.523,
+        "opsPerSecond" : 210.2,
+        "speedup" : 15.16,
+        "p50" : 72.588,
+        "p95" : 78.999,
+        "p99" : 107.176,
+        "max" : 124.047
+      }, {
+        "op" : "load by id",
+        "count" : 320,
+        "timeSeconds" : 1.375,
+        "opsPerSecond" : 232.7,
+        "speedup" : 15.8,
+        "p50" : 66.761,
+        "p95" : 72.778,
+        "p99" : 77.082,
+        "max" : 78.483
+      }, {
+        "op" : "update (version check)",
+        "count" : 320,
+        "timeSeconds" : 2.958,
+        "opsPerSecond" : 108.2,
+        "speedup" : 15.18,
+        "p50" : 139.849,
+        "p95" : 150.955,
+        "p99" : 192.915,
+        "max" : 233.102
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 320,
+        "timeSeconds" : 1.386,
+        "opsPerSecond" : 230.9,
+        "speedup" : 15.66,
+        "p50" : 67.196,
+        "p95" : 73.066,
+        "p99" : 76.297,
+        "max" : 80.52
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.457,
+        "opsPerSecond" : 219.7,
+        "speedup" : 15.36,
+        "p50" : 69.649,
+        "p95" : 74.958,
+        "p99" : 78.732,
+        "max" : 121.661
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 320,
+        "timeSeconds" : 1.486,
+        "opsPerSecond" : 215.3,
+        "speedup" : 15.03,
+        "p50" : 69.557,
+        "p95" : 76.163,
+        "p99" : 78.723,
+        "max" : 144.344
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 320,
+        "timeSeconds" : 1.457,
+        "opsPerSecond" : 219.7,
+        "speedup" : 16.41,
+        "p50" : 69.105,
+        "p95" : 76.333,
+        "p99" : 90.05,
+        "max" : 127.513
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 16,
+        "timeSeconds" : 0.417,
+        "opsPerSecond" : 38.4,
+        "speedup" : 6.01,
+        "p50" : 155.378,
+        "p95" : 415.861,
+        "p99" : 415.861,
+        "max" : 415.861
+      }, {
+        "op" : "delete",
+        "count" : 320,
+        "timeSeconds" : 3.215,
+        "opsPerSecond" : 99.5,
+        "speedup" : 14.11,
+        "p50" : 138.151,
+        "p95" : 190.02,
+        "p99" : 561.648,
+        "max" : 575.525
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 64,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 1280,
+        "timeSeconds" : 1.437,
+        "opsPerSecond" : 890.9,
+        "speedup" : 59.61,
+        "p50" : 66.002,
+        "p95" : 75.159,
+        "p99" : 100.529,
+        "max" : 150.793
+      }, {
+        "op" : "create",
+        "count" : 1280,
+        "timeSeconds" : 4.626,
+        "opsPerSecond" : 276.7,
+        "speedup" : 19.97,
+        "p50" : 200.625,
+        "p95" : 324.553,
+        "p99" : 502.205,
+        "max" : 521.186
+      }, {
+        "op" : "load by id",
+        "count" : 1280,
+        "timeSeconds" : 1.371,
+        "opsPerSecond" : 933.7,
+        "speedup" : 63.39,
+        "p50" : 65.983,
+        "p95" : 70.823,
+        "p99" : 75.64,
+        "max" : 83.783
+      }, {
+        "op" : "update (version check)",
+        "count" : 1280,
+        "timeSeconds" : 4.928,
+        "opsPerSecond" : 259.7,
+        "speedup" : 36.45,
+        "p50" : 229.468,
+        "p95" : 315.662,
+        "p99" : 337.168,
+        "max" : 371.104
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 1280,
+        "timeSeconds" : 1.438,
+        "opsPerSecond" : 890.1,
+        "speedup" : 60.4,
+        "p50" : 66.982,
+        "p95" : 75.193,
+        "p99" : 101.215,
+        "max" : 139.854
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.468,
+        "opsPerSecond" : 872.0,
+        "speedup" : 60.98,
+        "p50" : 67.778,
+        "p95" : 78.076,
+        "p99" : 109.384,
+        "max" : 145.802
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 1280,
+        "timeSeconds" : 1.444,
+        "opsPerSecond" : 886.3,
+        "speedup" : 61.85,
+        "p50" : 67.558,
+        "p95" : 76.66,
+        "p99" : 102.913,
+        "max" : 127.649
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 1280,
+        "timeSeconds" : 1.477,
+        "opsPerSecond" : 866.6,
+        "speedup" : 64.75,
+        "p50" : 67.53,
+        "p95" : 80.324,
+        "p99" : 111.554,
+        "max" : 130.255
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 64,
+        "timeSeconds" : 2.243,
+        "opsPerSecond" : 28.5,
+        "speedup" : 4.47,
+        "p50" : 695.822,
+        "p95" : 2071.195,
+        "p99" : 2242.531,
+        "max" : 2242.531
+      }, {
+        "op" : "delete",
+        "count" : 1280,
+        "timeSeconds" : 7.377,
+        "opsPerSecond" : 173.5,
+        "speedup" : 24.6,
+        "p50" : 293.473,
+        "p95" : 961.568,
+        "p99" : 1696.094,
+        "max" : 1762.158
+      } ]
+    }, {
+      "tableSize" : 10000,
+      "threads" : 100,
+      "ops" : [ {
+        "op" : "ping (round trip, no data)",
+        "count" : 2000,
+        "timeSeconds" : 1.413,
+        "opsPerSecond" : 1415.3,
+        "speedup" : 94.69,
+        "p50" : 66.196,
+        "p95" : 72.84,
+        "p99" : 89.831,
+        "max" : 117.105
+      }, {
+        "op" : "create",
+        "count" : 2000,
+        "timeSeconds" : 5.981,
+        "opsPerSecond" : 334.4,
+        "speedup" : 24.12,
+        "p50" : 262.483,
+        "p95" : 487.539,
+        "p99" : 506.886,
+        "max" : 599.179
+      }, {
+        "op" : "load by id",
+        "count" : 2000,
+        "timeSeconds" : 1.368,
+        "opsPerSecond" : 1461.9,
+        "speedup" : 99.24,
+        "p50" : 65.87,
+        "p95" : 74.903,
+        "p99" : 81.389,
+        "max" : 88.616
+      }, {
+        "op" : "update (version check)",
+        "count" : 2000,
+        "timeSeconds" : 7.193,
+        "opsPerSecond" : 278.1,
+        "speedup" : 39.02,
+        "p50" : 359.13,
+        "p95" : 397.462,
+        "p99" : 411.088,
+        "max" : 426.205
+      }, {
+        "op" : "search: lookup(user, type)",
+        "count" : 2000,
+        "timeSeconds" : 1.6,
+        "opsPerSecond" : 1249.9,
+        "speedup" : 84.81,
+        "p50" : 66.904,
+        "p95" : 106.264,
+        "p99" : 118.98,
+        "max" : 169.48
+      }, {
+        "op" : "search: orders of a user",
+        "count" : 2000,
+        "timeSeconds" : 1.87,
+        "opsPerSecond" : 1069.8,
+        "speedup" : 74.81,
+        "p50" : 68.553,
+        "p95" : 131.333,
+        "p99" : 155.492,
+        "max" : 214.504
+      }, {
+        "op" : "search: active orders of a user",
+        "count" : 2000,
+        "timeSeconds" : 1.918,
+        "opsPerSecond" : 1042.9,
+        "speedup" : 72.77,
+        "p50" : 68.103,
+        "p95" : 142.55,
+        "p99" : 169.258,
+        "max" : 238.341
+      }, {
+        "op" : "search: orders of an account",
+        "count" : 2000,
+        "timeSeconds" : 1.791,
+        "opsPerSecond" : 1116.9,
+        "speedup" : 83.45,
+        "p50" : 68.718,
+        "p95" : 116.02,
+        "p99" : 134.667,
+        "max" : 175.856
+      }, {
+        "op" : "search: newest order per user",
+        "count" : 100,
+        "timeSeconds" : 4.642,
+        "opsPerSecond" : 21.5,
+        "speedup" : 3.37,
+        "p50" : 1279.95,
+        "p95" : 4048.254,
+        "p99" : 4573.578,
+        "max" : 4641.491
+      }, {
+        "op" : "delete",
+        "count" : 2000,
+        "timeSeconds" : 11.17,
+        "opsPerSecond" : 179.1,
+        "speedup" : 25.39,
+        "p50" : 506.065,
+        "p95" : 888.736,
+        "p99" : 1825.417,
+        "max" : 1836.559
+      } ]
+    } ],
+    "race" : {
+      "rounds" : 20,
+      "threads" : 16,
+      "winners" : [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ],
+      "refusals" : {
+        "IllegalStateException" : 300
+      },
+      "versionsOk" : true,
+      "ok" : true
+    },
+    "pollers" : [ {
+      "how" : "a read of its own share of ids, `DELETE … THEN RETURN`, commit",
+      "pollers" : 100,
+      "tableSize" : 10000,
+      "aloneOrdersPerSecond" : 71.9,
+      "orders" : 9750,
+      "timeSeconds" : 19.145,
+      "ordersPerSecond" : 509.3,
+      "ordersPerPoll" : 8.74,
+      "polls" : 1116,
+      "p50" : 840.28,
+      "p95" : 4006.538,
+      "p99" : 7091.663,
+      "looks" : 403,
+      "lost" : 5131,
+      "twice" : 0,
+      "missing" : 0,
+      "stopped" : false,
+      "ok" : true
+    } ],
+    "estimatedCostUsd" : 0.09,
+    "costs" : [ {
+      "part" : "whole-run",
+      "billed" : "hours of 100 processing units",
+      "unitsFrom" : 1.0,
+      "units" : 1.0,
+      "priceUsd" : 0.09,
+      "pricePer" : 1.0,
+      "usdFrom" : 0.09,
+      "usd" : 0.09
+    } ]
+  } ]
+}
