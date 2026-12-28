@@ -29,7 +29,15 @@ final class BenchResults {
 
     record Target(String name, String kind, String about, Double firstConnectSeconds, int removedLeftovers,
                   List<Integer> threads, List<Fill> fills, List<Cell> cells, Race race, List<Pollers> pollers,
-                  Double estimatedCostUsd) {}
+                  Double estimatedCostUsd, List<Cost> costs) {}
+
+    /**
+     * One line of the estimate: {@code units} of what is billed, at {@code priceUsd} per {@code pricePer} of them.
+     * {@code part}: fill, matrix, update-race, poller-race, cleanup, waiting (idle until it pauses) or whole-run (not
+     * split). {@code …From}: the lower end of a range; {@code estimatedCostUsd} adds up the upper ends.
+     */
+    record Cost(String part, String billed, double unitsFrom, double units, double priceUsd, double pricePer,
+                double usdFrom, double usd) {}
 
     /** Filling the table up to {@code tableSize} orders, with all threads of the target. */
     record Fill(int tableSize, int threads, Op create) {}
@@ -93,7 +101,9 @@ final class BenchResults {
                         race.versionsOk(), race.ok()),
                 r.polls().stream().map(BenchResults::pollers).toList(),
                 r.kind() == BenchTarget.Kind.CLOUD && BenchCost.estimate(r).isPresent()
-                        ? round(BenchCost.estimate(r).getAsDouble(), 4) : null);
+                        ? round(BenchCost.estimate(r).getAsDouble(), 4) : null,
+                BenchCost.items(r).stream().map(i -> new Cost(i.part().id, i.billed(), round(i.unitsFrom(), 6), round(i.units(), 6),
+                        i.price(), i.per(), round(i.usdFrom(), 6), round(i.usd(), 6))).toList());
     }
 
     private static Pollers pollers(PollerRace.Result p) {

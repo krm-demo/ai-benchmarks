@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * The report of {@link CrudBenchmarkTest}: {@code target/benchmark/summary.md}. It explains
@@ -45,10 +44,13 @@ final class BenchReport {
         }
     }
 
-    /** What one target measured: the fills of the table, the cells, the race, the pollers. */
+    /**
+     * What one target measured: the fills of the table, the cells, the race, the pollers. For its cost also
+     * the warm-up, whose numbers are not shown, and how long each part of the run took on the clock.
+     */
     record Result(BenchTarget.Kind kind, String name, String about, Duration firstConnect,
                   int removedLeftovers, List<Integer> threads, List<OpStats> fills, List<Cell> cells,
-                  Race race, List<PollerRace.Result> polls) {
+                  Race race, List<PollerRace.Result> polls, Cell warmUp, Map<BenchCost.Part, Double> seconds) {
 
         Optional<Cell> cell(int tableSize, int k) {
             return cells.stream().filter(c -> c.tableSize == tableSize && c.threads == k).findFirst();
@@ -66,11 +68,6 @@ final class BenchReport {
         /** The operations of one kind in all cells of a size, in the order of the threads. */
         List<OpStats> row(int tableSize, String op) {
             return cells.stream().filter(c -> c.tableSize == tableSize).map(c -> c.op(op)).flatMap(Optional::stream).toList();
-        }
-
-        /** Everything the run did to the database (for the cost). */
-        Stream<OpStats> all() {
-            return Stream.concat(fills.stream(), cells.stream().flatMap(c -> c.ops.stream()));
         }
     }
 
