@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The estimates of the targets that only a paid run reaches, on a full run made of numbers alone. */
@@ -53,6 +55,17 @@ class BenchCostTest {
         assertTrue(md.contains("cloud: firestore") && md.contains("cloud: spanner"), md);
         String json = BenchResults.json(List.of(run("firestore"), run("spanner")));
         assertTrue(json.contains("\"estimatedCostUsd\"") && json.contains("\"update-race\"") && json.contains("\"whole-run\""), json);
+    }
+
+    /** Every target has an estimate; the log shows the section as it looks on the page of a run. */
+    @Test
+    void everyTargetHasAnEstimate() {
+        List<BenchReport.Result> all = Stream.of("aurora-postgres", "aurora-mysql", "dynamodb", "s3", "s3-express",
+                "mongodb-atlas", "firestore", "spanner").map(BenchCostTest::run).toList();
+        all.forEach(r -> assertTrue(BenchCost.estimate(r).orElse(0) > 0, r.name()));
+        String md = BenchCost.markdown(all);
+        assertFalse(md.contains("(no estimate)"), md);
+        System.out.println(md);
     }
 
     /** The race of the pollers over 10 000 orders: cents, where every request is billed. */
