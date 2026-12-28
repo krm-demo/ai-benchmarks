@@ -368,11 +368,13 @@ final class BenchReport {
             whose filter has both the id and the expected version (the optimistic lock).
 
             **Firestore** (Google's, Enterprise edition) speaks the protocol of MongoDB, so it runs the
-            same code as MongoDB Atlas: the same documents, indexes, queries and updates, the same
-            driver and as many threads. It has no cluster: every operation is billed by the size of what
-            it reads and writes, as in DynamoDB. A write that Firestore refuses because of contention
-            (error 112, nothing was written) is sent again, inside the time of its operation; how many
-            there were stands in the line about the target.
+            same code as MongoDB Atlas: the same documents, indexes and queries, the same
+            driver and as many threads. Only *update* differs: its `updateOne` is sent in a transaction,
+            so it is two requests, the statement and the commit. Alone, `updateOne` let up to 16 threads of 16
+            win the race (2026-12-28), though one change was stored. Firestore has no cluster: every
+            operation is billed by the size of what it reads and writes, as in DynamoDB. A write that
+            Firestore refuses because of contention (error 112, nothing was written) is sent again, inside the
+            time of its operation; how many there were stands in the line about the target.
 
             **Spanner** (Google's) is SQL over data that is replicated and split between machines. The
             table has the shape of the Postgres row, with generated columns and their indexes as in

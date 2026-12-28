@@ -5,12 +5,12 @@ command creates them again, runs the benchmark and publishes the results.
 
 **State on 2026-12-22:** the AWS stack is deleted and there is no Atlas cluster, so nothing here
 costs money. The one-time setup (role, Atlas service account, variables, secrets) is in place.
-**Since 2026-12-28** the benchmark can take Google's Firestore and Spanner along; their one-time setup is still to be
-done: [Google Cloud](#google-cloud-firestore-and-spanner-once). Until then a run leaves them out.
+**Since 2026-12-28** the benchmark can take Google's Firestore and Spanner along; their
+[one-time setup](#google-cloud-firestore-and-spanner-once) is in place, and both were tried once on 1 000 orders.
 
 ## The next round, step by step
 
-0. Once: [Google Cloud](#google-cloud-firestore-and-spanner-once), and there its cheap first try.
+0. Google Cloud: nothing to do, its [setup](#google-cloud-firestore-and-spanner-once) was done on 2026-12-28.
 1. The free check of the clouds: [Check that a run can start](#check-that-a-run-can-start-free-changes-nothing).
 2. A cheap try first, because the current template has not been created in AWS yet (see
    [Tested and not tested](#tested-and-not-tested)):
@@ -96,9 +96,12 @@ By the owner of the Google project. It costs nothing by itself.
    (one winner in every round), and that the step *Spanner: delete the instance* left none.
 
 **The plan of load by id.** Firestore makes no index on `_id` by itself, and Google's pages do not say whether a
-search by `_id` needs one. If the plan shows a scan of the table (`TableScan`), a full run would read the table for
-every load, update and delete, and cost about $2 instead of $0.15: then add the line `index _id` to `bootstrap.sh`, run it
-again, and only then start the full run.
+search by `_id` needs one. The try of 2026-12-28 answered it: the plan reads the document by its key (`VALUES`, `FETCH`), it does not
+scan the table, so no index is needed and a full run stays at $0.07–0.15. If a later log shows `TableScan`, add the line
+`index _id` to `bootstrap.sh` and run it again before a full run: it would cost about $2.
+
+**The update of Firestore** can be raced alone, for less than a cent:
+`gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=firestore-updates`.
 
 To take all of it away: `infra/google/delete.sh`, in the same way as the first step.
 
@@ -172,12 +175,16 @@ gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=spanne
 | creating the stack from nothing and a full run with Atlas | worked on 2026-12-06 and 2026-12-07, with the template and code of that time |
 | creating the stack from the **current** template (the index `byAccount`), and the current code against the cloud | **not tested**: only the local targets have run since the change of 2026-12-13 |
 | `atlas` `down` with a cluster left behind, a new Atlas secret, the setup from nothing in new accounts | **not tested** as written here |
-| Firestore: the way of working of its target (no index created, `hello`, the plan of a load) | tested in every build against the embedded `mongod`, which is not Firestore |
+| Firestore: the way of working of its target (no index created, `hello`, the plan of a load) | tested in every build against a `mongod` in Docker, which is not Firestore |
 | Spanner: the schema, every query and the race | tested in every build against Google's emulator in Docker, which is not Spanner |
-| `infra/google/bootstrap.sh`, `delete.sh`, the action `google-cloud` | run against a stand-in for `gcloud` on 2026-12-28; the real `gcloud` accepts their flags. **Not run** in a Google project |
+| `infra/google/bootstrap.sh`, the action `google-cloud` | worked on 2026-12-28 in the project of the benchmark |
+| `infra/google/delete.sh` | run against a stand-in for `gcloud` on 2026-12-28; the real `gcloud` accepts its flags. **Not run** in a Google project |
 | the race of the pollers: PostgreSQL, MySQL, H2, MongoDB, DynamoDB Local | tested in every build |
-| the race of the pollers: Spanner, Firestore, S3 | tested in every build against the emulator, the embedded `mongod` and a stand-in in the test, **not** against the services; the conditional `DELETE` of S3 has never run on the real S3 |
-| the race of the pollers in the cloud: its speed, and whether pollers get in each other's way in Firestore | **not tested** |
-| the sign-in to Google, the real Firestore and Spanner, their speed and cost, the credentials after an hour of a run | **not tested**: only the first real run can tell |
+| the race of the pollers: Spanner, Firestore | tested in every build against the emulator and the embedded `mongod`, and against the services with 1 000 orders in the run of 2026-12-28: each order once |
+| the race of the pollers: S3 | tested in every build against a stand-in in the test, **not** against the service; the conditional `DELETE` of S3 has never run on the real S3 |
+| the race of the pollers in the cloud: its speed on a full table | **not tested** (Google with 1 000 orders: about 94 orders/s in both) |
+| the sign-in to Google, the real Firestore and Spanner with 1 000 orders | worked in [a run of 2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52286906936), about $0.12, but for the race of Firestore: its `updateOne` let up to 16 of 16 threads win |
+| an update of Firestore in a transaction | [raced against the real Firestore](https://github.com/krm-demo/ai-benchmarks/actions/runs/52293653306) on 2026-12-28: one winner in each of 20 rounds |
+| Google's part with 10 000 orders, its cost, the credentials after an hour of a run | **not tested**: only the first full run can tell |
 
 Change this table, and the state at the top, after the next round.

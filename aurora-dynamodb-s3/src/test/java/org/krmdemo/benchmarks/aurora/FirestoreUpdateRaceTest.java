@@ -1,8 +1,5 @@
 package org.krmdemo.benchmarks.aurora;
 
-import com.mongodb.ConnectionString;
-import com.mongodb.client.MongoClient;
-import com.mongodb.client.MongoClients;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
 import org.bson.Document;
@@ -11,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.krmdemo.benchmarks.aurora.MongoTarget.VersionCheck;
 import org.krmdemo.benchmarks.aurora.model.Order;
 import org.testcontainers.DockerClientFactory;
-import org.testcontainers.containers.GenericContainer;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,6 +31,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * Which kind of update refuses a stale one? On 2026-12-28 the race of the benchmark let nearly all of its 16
  * threads win on Firestore with {@code updateOne({_id, version}, …)}, where a {@code mongod} lets one win.
+ *
+ * <p>The answer of that day: only {@code updateOne} in a transaction, so that is what {@link MongoTarget} sends to
+ * Firestore; the other two let up to 16 win, and one change was stored.
  *
  * <p>The race again, for each {@link VersionCheck}, but so that the stored document tells what happened. Every
  * racer writes its own mark, adds one to a counter and its mark to a list, and reads the document after it was told
@@ -62,27 +61,56 @@ class FirestoreUpdateRaceTest {
     @Test
     void onMongod() throws Exception {
         assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "no Docker here");
-        try (GenericContainer<?> mongod = new GenericContainer<>("mongo:8.0").withExposedPorts(27017)
-                .withCommand("--replSet", "rs0")) {
-            mongod.start();
-            String server = "mongodb://" + mongod.getHost() + ":" + mongod.getMappedPort(27017);
-            startReplicaSet(server + "/?directConnection=true");
-            try (MongoTarget db = MongoTarget.firestore(
-                    new ConnectionString(server + "/aurora-benchmark?directConnection=true"), null)) {
-                Map<VersionCheck, List<Round>> races = compare(db);
-                races.forEach((how, rounds) -> rounds.forEach(r ->
-                        assertEquals(new Round(1, 1, 1, 1, 2, true), r, how.how)));
-            }
+        try (MongoReplicaSet mongod = new MongoReplicaSet();
+             MongoTarget db = MongoTarget.firestore(mongod.url("aurora-benchmark"), null)) {
+            Map<VersionCheck, List<Round>> races = compare(db);
+            races.forEach((how, rounds) -> rounds.forEach(r ->
+                    assertEquals(new Round(1, 1, 1, 1, 2, true), r, how.how)));
+            oneWins(db);
         }
     }
 
-    /** Reports, does not judge: what comes out decides which kind the benchmark uses. */
+    /** Reports the three kinds, does not judge them; the update that the benchmark uses has to let one win. */
     @Test
     void onFirestore() throws Exception {
         String url = System.getenv("BENCH_FIRESTORE_URL");
         assumeTrue(Boolean.getBoolean("bench.firestore.updates") && url != null && !url.isBlank(), "not asked for");
         try (MongoTarget db = MongoTarget.firestore(url)) {
             compare(db);
+            oneWins(db);
+        }
+    }
+
+    /** The race of the benchmark, through {@link MongoTarget#update}: one wins, the others are told that they are late. */
+    private static void oneWins(MongoTarget db) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(RACERS);
+        try {
+            int[] winners = new int[ROUNDS];
+            for (int i = 0; i < ROUNDS; i++) {
+                Order order = db.create(FirestoreModeTest.order(USERS + "target"));
+                CountDownLatch go = new CountDownLatch(1);
+                List<Future<Boolean>> attempts = new ArrayList<>();
+                for (int k = 0; k < RACERS; k++) {
+                    attempts.add(pool.submit(() -> {
+                        go.await();
+                        try {
+                            return db.update(order).version() == 2;
+                        } catch (IllegalStateException late) {
+                            return false;
+                        }
+                    }));
+                }
+                go.countDown();
+                for (Future<Boolean> attempt : attempts) {
+                    winners[i] += attempt.get() ? 1 : 0;
+                }
+                assertEquals(2, db.load(order.orderId()).orElseThrow().version());
+            }
+            System.out.println("the update of the target, winners in each round: " + each(winners));
+            assertEquals(ROUNDS, Arrays.stream(winners).filter(w -> w == 1).count(), each(winners));
+        } finally {
+            pool.shutdownNow();
+            db.deleteByUserPrefix(USERS);
         }
     }
 
@@ -179,19 +207,5 @@ class FirestoreUpdateRaceTest {
 
     private static String each(int[] numbers) {
         return Arrays.toString(numbers).replaceAll("[\\[\\],]", "");
-    }
-
-    private static void startReplicaSet(String url) throws InterruptedException {
-        try (MongoClient admin = MongoClients.create(url)) {
-            admin.getDatabase("admin").runCommand(new Document("replSetInitiate", new Document("_id", "rs0")
-                    .append("members", List.of(new Document("_id", 0).append("host", "localhost:27017")))));
-            for (int i = 0; i < 100; i++) {
-                if (Boolean.TRUE.equals(admin.getDatabase("admin").runCommand(new Document("hello", 1)).getBoolean("isWritablePrimary"))) {
-                    return;
-                }
-                Thread.sleep(200);
-            }
-            throw new IllegalStateException("the replica set has no primary");
-        }
     }
 }
