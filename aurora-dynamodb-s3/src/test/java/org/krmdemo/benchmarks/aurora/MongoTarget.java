@@ -84,7 +84,12 @@ import java.util.regex.Pattern;
  *       Google lists as supported;</li>
  *   <li>a write that meets another one may be refused with the error 112 (contention): nothing was
  *       written, so it is sent again, inside the measured time of the operation. A {@code mongod}
- *       does the same by itself.</li>
+ *       does the same by itself;</li>
+ *   <li>the {@code updateOne} of an update is sent in a transaction. Alone it does not refuse a stale
+ *       update when several arrive at once: on 2026-12-28 up to 16 of 16 threads were told that they had won,
+ *       in 19 rounds of 20, and only one of their changes was stored. {@code findOneAndUpdate} was no better;
+ *       in a transaction exactly one won in every round, for 35 ms instead of 22
+ *       ({@link FirestoreUpdateRaceTest}).</li>
  * </ul>
  */
 final class MongoTarget implements BenchTarget {
@@ -127,6 +132,7 @@ final class MongoTarget implements BenchTarget {
     private final TransitionWalker.ReachedState<RunningMongodProcess> mongod;
     private final ConnectionString url;
     private final boolean firestore;
+    private final VersionCheck versionCheck;
     private final MongoClient client;
     private final MongoDatabase db;
     private final MongoCollection<Document> orders;
@@ -142,6 +148,7 @@ final class MongoTarget implements BenchTarget {
         this.mongod = mongod;
         this.url = url;
         this.firestore = firestore;
+        this.versionCheck = firestore ? VersionCheck.TRANSACTION : VersionCheck.UPDATE_ONE;
         MongoClientSettings.Builder settings = MongoClientSettings.builder()
                 .applyConnectionString(url)
                 .uuidRepresentation(UuidRepresentation.STANDARD);
@@ -275,7 +282,7 @@ final class MongoTarget implements BenchTarget {
         Bson filter = Filters.and(Filters.eq("_id", order.orderId()), Filters.eq("version", expected));
         Bson change = Updates.combine(Updates.set("version", expected + 1), Updates.set("lastUpdatedAt", at),
                 Updates.set("payload", payload(order)));
-        if (!change(VersionCheck.UPDATE_ONE, filter, change)) {
+        if (!change(versionCheck, filter, change)) {
             throw new IllegalStateException("version " + expected + " of " + order.orderId() + " is not the stored one");
         }
         return order.withEnvelope(order.orderId(), order.createdAt(), utc(at), expected + 1);

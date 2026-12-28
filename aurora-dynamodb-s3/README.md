@@ -19,10 +19,10 @@ summary page of every run.
 | cloud | `s3` | an S3 bucket, one JSON object per order (`orders/<id>.json`); by id only, no search |
 | cloud | `s3-express` | an S3 Express One Zone directory bucket in one availability zone (`use1-az4`): the same code and requests as `s3`, single-digit-millisecond storage |
 | cloud | `mongodb-atlas` | a MongoDB Atlas cluster in AWS us-east-1 (`BENCH_MONGO_URL`); the same code as `embedded-mongo`. AWS's own DocumentDB has no public endpoint, so a GitHub runner cannot reach it |
-| cloud | `firestore` | Google Firestore, Enterprise edition, in us-east4 (Northern Virginia, next to AWS us-east-1), through its MongoDB API (`BENCH_FIRESTORE_URL`): the same code as `mongodb-atlas`, but no cluster, billed per operation like DynamoDB |
+| cloud | `firestore` | Google Firestore, Enterprise edition, in us-east4 (Northern Virginia, next to AWS us-east-1), through its MongoDB API (`BENCH_FIRESTORE_URL`): the same code as `mongodb-atlas` with an update in a transaction, but no cluster, billed per operation like DynamoDB |
 | cloud | `spanner` | Google Spanner, Standard edition, 100 processing units (the least there is, a tenth of a node) in us-east4 (`BENCH_SPANNER_DATABASE`), created for the run and deleted after it |
 
-Firestore and Spanner are new (2026-12-28) and have **not been measured yet**: [REBUILD.md](REBUILD.md#tested-and-not-tested).
+Firestore and Spanner are new (2026-12-28): tried once on 1 000 orders, **not measured in a full run yet**: [REBUILD.md](REBUILD.md#tested-and-not-tested).
 
 *Local* targets are free and need no network: for unit tests and local games. *Cloud* targets
 are the managed services, reached from the GitHub runner over the internet.
@@ -174,6 +174,10 @@ paths inside the payload. Update is one `updateOne` filtered by id *and* the exp
 workflow's account may not create one); the ping is the command `hello`, because `ping` is not among
 the commands that Google lists as supported; and a write that Firestore refuses because of contention
 (error 112, nothing was written) is sent again, inside its measured time. The report says how many.
+And its update is the same `updateOne` *in a transaction*. Alone, `updateOne` does not refuse a stale update when several
+arrive at once: on 2026-12-28 up to 16 threads of 16 were told that they had won, and one change was stored. `findOneAndUpdate`
+did the same. In a transaction exactly one won in each of 20 rounds, at the price of a second request (the commit):
+35 ms instead of 22 for one update from a GitHub runner (`FirestoreUpdateRaceTest`).
 
 **Spanner** has the shape of the Postgres row too, with the order as `JSON` and stored generated columns
 for the searches (`infra/google/spanner.ddl`). Create is one commit, one round trip. Update
@@ -209,7 +213,7 @@ changes the bytes.
   MongoDB Atlas when `BENCH_MONGO_URL` is set; Firestore (`BENCH_FIRESTORE_URL`) and Spanner
   (`BENCH_SPANNER_DATABASE`, the full name `projects/…/instances/…/databases/…`) with Google's Application Default
   Credentials. `mvn test` also tries the Spanner code on Google's emulator in Docker, and the Firestore way of
-  working on the embedded `mongod`, and the pollers of S3 on a small stand-in for it: tests, not targets. The first local run downloads `mongod` once
+  working on a `mongod` in Docker, and the pollers of S3 on a small stand-in for it: tests, not targets. The first local run downloads `mongod` once
   (about 100 MB): the only local target that needs the internet, and only that once.
 - **Every push** (workflow **build**): the local targets with 1 000 orders. Free.
 - **The full benchmark**: Actions → **aurora-benchmark** → *Run workflow*, by hand only. It
@@ -263,6 +267,7 @@ meets all six conditions:
 2. **Reachable.** A GitHub runner gets to it over the internet.
 3. **Cheap.** A run costs cents, and between runs the storage costs little or can be deleted.
 4. **Refuses a stale update itself.** The condition on the version travels with the write (the race checks it).
+   Firestore passes only with its update in a transaction (see **Firestore** above).
 5. **Open to publishing.** Its terms of use let us show the numbers.
 6. **Adds a comparison.** It is a new kind of storage, another engine or storage class of a kind that is already here, or
    a direct rival from another cloud.
@@ -278,8 +283,8 @@ the JVM.
 | S3 | a new kind: objects by key |
 | S3 Express One Zone | another storage class of that kind |
 | MongoDB Atlas | a new kind: documents with a query language of their own |
-| Firestore (new, not measured yet) | Google's direct rival to DynamoDB, with the protocol of MongoDB |
-| Spanner (new, not measured yet) | a new kind: SQL over data spread over many machines |
+| Firestore (new, no full run yet) | Google's direct rival to DynamoDB, with the protocol of MongoDB |
+| Spanner (new, no full run yet) | a new kind: SQL over data spread over many machines |
 
 | does not pass | condition |
 |---|---|

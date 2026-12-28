@@ -13,6 +13,7 @@ import org.krmdemo.benchmarks.aurora.model.OrderStatus;
 import org.krmdemo.benchmarks.aurora.model.OrderType;
 import org.krmdemo.benchmarks.aurora.model.RuntimeInfo;
 import org.krmdemo.benchmarks.aurora.model.ShippingInfo;
+import org.testcontainers.DockerClientFactory;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -29,20 +30,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * What can be checked of the Firestore target without Firestore: its way of working (the database
- * of the URL, no index created, {@code hello}, the plan of a load) against the embedded
- * {@code mongod}, the token, and that the setup script creates the indexes of the code. Whether
- * Firestore itself accepts all of it, only a run against it can tell.
+ * of the URL, no index created, {@code hello}, the plan of a load) against a
+ * {@code mongod} in Docker (a replica set: its update is a transaction), the token, and that the
+ * setup script creates the indexes of the code. Whether Firestore itself accepts all of it, only a
+ * run against it can tell.
  */
 class FirestoreModeTest {
 
     @Test
-    void crudWithoutCreatingAnything() {
-        try (MongoTarget mongod = MongoTarget.embedded()) {
-            String server = mongod.url().getConnectionString();
-            try (MongoTarget db = MongoTarget.firestore(new ConnectionString(server + "/aurora-benchmark"), null)) {
+    void crudWithoutCreatingAnything() throws Exception {
+        assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "no Docker here");
+        try (MongoReplicaSet server = new MongoReplicaSet();
+             MongoTarget mongod = MongoTarget.remote("other", server.url("").getConnectionString())) {
+            try (MongoTarget db = MongoTarget.firestore(server.url("aurora-benchmark"), null)) {
                 assertEquals("firestore", db.name());
                 assertEquals(BenchTarget.Kind.CLOUD, db.kind());
                 db.ping();
