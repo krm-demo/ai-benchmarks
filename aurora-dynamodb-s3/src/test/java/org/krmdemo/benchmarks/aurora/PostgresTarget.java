@@ -6,7 +6,7 @@ import org.krmdemo.benchmarks.aurora.model.Order;
 import org.krmdemo.benchmarks.aurora.model.OrderSearchCriteria;
 import org.krmdemo.benchmarks.aurora.model.OrderStatus;
 import org.krmdemo.benchmarks.aurora.model.OrderType;
-import org.krmdemo.benchmarks.aurora.persistence.jdbc.OrderJdbcClient;
+import org.krmdemo.benchmarks.aurora.persistence.jdbc.OrderTable;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -22,7 +22,7 @@ import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
- * Postgres through {@link OrderJdbcClient}, the persistence code under test, over a pool of
+ * Postgres through {@link OrderTable}, the persistence code under test, over a pool of
  * already open connections ({@link Pools#jdbc}): the numbers are the database and the network,
  * not the handshakes of new connections. The sequential phase uses one of them.
  */
@@ -33,7 +33,7 @@ final class PostgresTarget implements BenchTarget {
     private final EmbeddedPostgres embedded;
     private final HikariDataSource pool;
     private final JdbcClient jdbc;
-    private final OrderJdbcClient orders;
+    private final OrderTable orders;
     /** How long the first connection took (an Aurora that paused itself wakes up for it). */
     final Duration firstConnect;
 
@@ -45,7 +45,7 @@ final class PostgresTarget implements BenchTarget {
         this.firstConnect = firstConnect;
         new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(pool);
         this.jdbc = JdbcClient.create(pool);
-        this.orders = new OrderJdbcClient(jdbc, JsonMapper.builder().build(), Clock.systemUTC());
+        this.orders = new OrderTable(jdbc, JsonMapper.builder().build(), Clock.systemUTC());
         this.about = about + ", " + jdbc.sql("SELECT version()").query(String.class).single();
     }
 

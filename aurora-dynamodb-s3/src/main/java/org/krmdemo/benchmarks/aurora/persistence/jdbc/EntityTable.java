@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
  *
  * @param <T> type of the payload
  */
-public final class VersionedEntityJdbcClient<T> {
+public final class EntityTable<T> {
 
     /** The envelope columns, in the order {@link #mapRow} reads them. */
     public static final String COLUMNS = "id, version, last_updated_at, last_updated_reason, payload";
@@ -55,7 +55,7 @@ public final class VersionedEntityJdbcClient<T> {
      * @param clock source of {@code last_updated_at} and of the time inside new ids
      * @param table table name: lower case letters, digits and underscores
      */
-    public VersionedEntityJdbcClient(JdbcClient jdbc, JsonMapper json, Clock clock, String table, Class<T> payloadType) {
+    public EntityTable(JdbcClient jdbc, JsonMapper json, Clock clock, String table, Class<T> payloadType) {
         this.jdbc = jdbc;
         this.json = json;
         this.clock = clock;

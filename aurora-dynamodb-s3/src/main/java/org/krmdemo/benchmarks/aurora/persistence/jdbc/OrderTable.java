@@ -26,18 +26,18 @@ import java.util.UUID;
  * the envelope's {@code id}, creation time, {@code lastUpdatedAt} and {@code version}. They are
  * not stored inside the payload; an order gets them from the envelope when it is read.
  */
-public class OrderJdbcClient {
+public class OrderTable {
 
     public static final String TABLE = "orders";
 
-    private final VersionedEntityJdbcClient<Order> entities;
+    private final EntityTable<Order> entities;
 
-    public OrderJdbcClient(JdbcClient jdbc, JsonMapper json, Clock clock) {
-        this.entities = new VersionedEntityJdbcClient<>(jdbc, json, clock, TABLE, Order.class);
+    public OrderTable(JdbcClient jdbc, JsonMapper json, Clock clock) {
+        this.entities = new EntityTable<>(jdbc, json, clock, TABLE, Order.class);
     }
 
     public Optional<Order> load(UUID orderId) {
-        return entities.findById(orderId).map(OrderJdbcClient::toOrder);
+        return entities.findById(orderId).map(OrderTable::toOrder);
     }
 
     /**
@@ -91,7 +91,7 @@ public class OrderJdbcClient {
                         Map.of("userId", userId, "orderType", orderType.name()))
                 .stream()
                 .findFirst()
-                .map(OrderJdbcClient::toOrder);
+                .map(OrderTable::toOrder);
     }
 
     /** One page of the orders that match all the given criteria, newest first. */
@@ -137,7 +137,7 @@ public class OrderJdbcClient {
         p.put("limit", c.limit());
         p.put("offset", c.offset());
 
-        return entities.find(sql.toString(), p).stream().map(OrderJdbcClient::toOrder).toList();
+        return entities.find(sql.toString(), p).stream().map(OrderTable::toOrder).toList();
     }
 
     private static UUID firstIdOf(LocalDateTime utc) {

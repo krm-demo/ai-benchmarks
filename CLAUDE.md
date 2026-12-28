@@ -62,9 +62,9 @@ already done. Remove a step from it when it is done; delete the file when nothin
   Spanner instances `aurora-benchmark-*` of the project `krm-demo-519005`, which holds other things too.
 - Which storages take part: the rule in `aurora-dynamodb-s3/README.md` ("Who gets in"); the article on krm-demo.org
   states the same one, so change both.
-- `VersionedEntity` and `VersionedEntityJdbcClient` (`aurora-dynamodb-s3/src/main/java/.../persistence/jdbc`)
-  are kept identical in code to their originals in another project: change them only when the
-  owner asks.
+- `VersionedEntity` (`aurora-dynamodb-s3/src/main/java/.../persistence/jdbc`) is kept identical in code to its
+  original in another project: change it only when the owner asks. `EntityTable` next to it came from there too, but
+  has gone its own way since the owner renamed it here (2026-12-28).
 - No names of the earlier project (its business objects, its repository) in code, docs or
   commit messages: this repository is public, that one is closing.
 - Results are not committed to `main`. Every run of `aurora-benchmark` shows `summary.md` on its

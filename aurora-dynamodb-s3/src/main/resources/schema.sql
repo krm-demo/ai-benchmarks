@@ -1,6 +1,6 @@
 -- The table of a VersionedEntity<Order> (org.krmdemo.benchmarks.aurora.persistence.jdbc):
 -- the envelope columns, and the order as JSONB. The same shape as every table that
--- VersionedEntityJdbcClient serves.
+-- EntityTable serves.
 --
 -- Run by PostgresTarget on every connection (Spring's ResourceDatabasePopulator), so it may run
 -- again on a database that has it: Aurora keeps the table between runs. Hence IF NOT EXISTS.

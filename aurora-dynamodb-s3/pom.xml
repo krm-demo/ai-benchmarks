@@ -53,7 +53,7 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- the code under test: VersionedEntity, VersionedEntityJdbcClient, OrderJdbcClient -->
+        <!-- the code under test: VersionedEntity, EntityTable, OrderTable -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-jdbc</artifactId>

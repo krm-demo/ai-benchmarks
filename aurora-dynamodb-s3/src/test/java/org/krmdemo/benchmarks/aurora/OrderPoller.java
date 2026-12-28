@@ -10,8 +10,8 @@ import com.mongodb.client.model.FindOneAndDeleteOptions;
 import com.mongodb.client.model.Sorts;
 import org.bson.Document;
 import org.krmdemo.benchmarks.aurora.model.Order;
-import org.krmdemo.benchmarks.aurora.persistence.jdbc.OrderJdbcClient;
-import org.krmdemo.benchmarks.aurora.persistence.jdbc.VersionedEntityJdbcClient;
+import org.krmdemo.benchmarks.aurora.persistence.jdbc.OrderTable;
+import org.krmdemo.benchmarks.aurora.persistence.jdbc.EntityTable;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -116,17 +116,17 @@ sealed interface OrderPoller {
         public Session open(int me, int all) throws SQLException {
             Connection connection = pool.getConnection();
             JdbcClient jdbc = JdbcClient.create(new SingleConnectionDataSource(connection, true));
-            var entities = new VersionedEntityJdbcClient<>(jdbc, json, Clock.systemUTC(), OrderJdbcClient.TABLE, Order.class);
+            var entities = new EntityTable<>(jdbc, json, Clock.systemUTC(), OrderTable.TABLE, Order.class);
             // a CTE with FOR UPDATE is never merged into the DELETE, so LIMIT is counted once
             String sql = "WITH next AS (SELECT id AS next_id FROM orders ORDER BY id LIMIT :batch " + locking.sql + ")"
                     + " DELETE FROM orders USING next WHERE id = next_id"
-                    + " RETURNING " + VersionedEntityJdbcClient.COLUMNS;
+                    + " RETURNING " + EntityTable.COLUMNS;
             return new Session() {
                 @Override
                 public List<Order> poll(int batch, Tally tally) {
                     try {
                         return jdbc.sql(sql).param("batch", batch).query(entities::mapRow).list().stream()
-                                .map(OrderJdbcClient::toOrder).toList();
+                                .map(OrderTable::toOrder).toList();
                     } catch (TransientDataAccessException lockedTooLong) {
                         tally.lost++;
                         return List.of();
