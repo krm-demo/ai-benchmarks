@@ -164,6 +164,12 @@ final class H2Target implements BenchTarget {
     }
 
     @Override
+    public List<OrderPoller> pollers() {
+        return List.of(new OrderPoller.SqlTransaction(ds, COLUMNS, rows(), id -> id, OrderPoller.Locking.SKIP_LOCKED),
+                new OrderPoller.SqlTransaction(ds, COLUMNS, rows(), id -> id, OrderPoller.Locking.WAIT));
+    }
+
+    @Override
     public void close() {
         jdbc.sql("SHUTDOWN").update();
         ds.close();

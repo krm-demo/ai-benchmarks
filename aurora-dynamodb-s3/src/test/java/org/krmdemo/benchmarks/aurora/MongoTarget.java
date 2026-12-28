@@ -301,6 +301,11 @@ final class MongoTarget implements BenchTarget {
         return OptionalInt.of(newest.size());
     }
 
+    @Override
+    public List<OrderPoller> pollers() {
+        return List.of(new OrderPoller.Mongo(orders, this::toOrder, !firestore, WRITE_CONFLICT));
+    }
+
     /** Orders of the users with the prefix that an earlier run left behind (it died half-way). */
     int deleteByUserPrefix(String userIdPrefix) {
         return Math.toIntExact(orders.deleteMany(

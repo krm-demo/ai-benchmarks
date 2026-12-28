@@ -137,6 +137,13 @@ final class PostgresTarget implements BenchTarget {
         return OptionalInt.of(ids.size());
     }
 
+    @Override
+    public List<OrderPoller> pollers() {
+        JsonMapper json = JsonMapper.builder().build();
+        return List.of(new OrderPoller.Postgres(pool, json, OrderPoller.Locking.SKIP_LOCKED),
+                new OrderPoller.Postgres(pool, json, OrderPoller.Locking.WAIT));
+    }
+
     /** Removes what an earlier run left behind, for example after a failure. */
     int deleteByUserPrefix(String userIdPrefix) {
         return jdbc.sql("DELETE FROM orders WHERE payload ->> 'userId' LIKE :prefix")

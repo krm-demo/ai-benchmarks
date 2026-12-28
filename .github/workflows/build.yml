@@ -7,6 +7,10 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      orders:
+        description: Orders in the table of the local targets (aurora-dynamodb-s3)
+        default: '1000'
 
 permissions:
   contents: read
@@ -31,8 +35,10 @@ jobs:
         with:
           path: ~/.embedmongo
           key: embedmongo-${{ runner.os }}-${{ hashFiles('aurora-dynamodb-s3/src/test/java/**/MongoTarget.java') }}
-      - name: Build, and the benchmark on the local targets (1 000 orders)
-        run: mvn -B verify -Dbench.orders=1000
+      - name: Build, and the benchmark on the local targets (1 000 orders, more by hand)
+        env:
+          ORDERS: ${{ inputs.orders || '1000' }}
+        run: mvn -B verify "-Dbench.orders=$ORDERS"
       - name: Summary
         if: always()
         run: |

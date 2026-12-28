@@ -43,7 +43,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The CRUD benchmark: the same scenario on every database that this run can reach, as a matrix
- * of <b>table size × threads</b> on each of them, then the race of the optimistic lock.
+ * of <b>table size × threads</b> on each of them, then the race of the optimistic lock and the race of
+ * the pollers.
  *
  * <ol>
  *   <li><b>The table</b> is filled to each size of {@code bench.sizes} in turn (1 000 and
@@ -61,6 +62,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *   <li><b>The race</b>: 20 rounds of 16 threads that update the same order from the same version
  *       at the same moment. Exactly one of them may win, the version grows by one. A check of the
  *       optimistic lock, not a measurement: the test fails when a target lets two of them win.</li>
+ *   <li><b>The pollers</b> ({@link PollerRace}): as many as the target has threads empty the full table at
+ *       once, each order taken exactly once, or the test fails.</li>
  * </ol>
  *
  * The local targets (H2, the embedded Postgres, the embedded DynamoDB, the embedded MongoDB)
@@ -308,6 +311,7 @@ class CrudBenchmarkTest {
         List<OpStats> fills = new ArrayList<>();
         List<BenchReport.Cell> cells = new ArrayList<>();
         BenchReport.Race race = null;
+        List<PollerRace.Result> polls = new ArrayList<>();
         ExecutorService pool = Executors.newFixedThreadPool(Math.max(most, RACE_THREADS));
         try {
             boolean newest = false;
@@ -325,18 +329,32 @@ class CrudBenchmarkTest {
                     cells.add(cell(db, pool, k, size, base, newest, List.copyOf(table),
                             runPrefix + "c" + size + "-" + k + "-", alive));
                     // after every cell: a run that hits the job timeout still shows what it measured
-                    REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, null));
+                    REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, null, polls));
                     REPORT.write(REPORTS);
                 }
             }
             race = race(db, runPrefix + "r", alive);
+            REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, race, polls));
+            REPORT.write(REPORTS);
+            // last, because it empties the table; what it takes, nobody has to delete any more
+            for (OrderPoller poller : db.pollers()) {
+                if (!polls.isEmpty()) {
+                    table.clear();
+                    fill(db, pool, most, runPrefix + "p" + polls.size() + "-", 0, MAX_TABLE / ORDERS_PER_USER, table, alive);
+                    db.analyze();
+                }
+                polls.add(PollerRace.run(poller, most, Set.copyOf(table), alive));
+            }
         } finally {
             pool.shutdownNow();
             deleteAll(db, Math.min(most, RACE_THREADS), alive);
-            REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, race));
+            REPORT.put(result(db, firstConnect, removed, ladder, fills, cells, race, polls));
             REPORT.write(REPORTS);
         }
         assertTrue(race.ok(), db.name() + ": the optimistic lock let more or fewer than one update win: " + race);
+        for (PollerRace.Result p : polls) {
+            assertTrue(p.ok(), db.name() + ": the pollers did not take every order exactly once: " + p);
+        }
     }
 
     /** What the run left in the table, by a few threads at once: one after the other takes minutes over the network. */
@@ -350,9 +368,10 @@ class CrudBenchmarkTest {
     }
 
     private static BenchReport.Result result(BenchTarget db, Duration firstConnect, int removed, List<Integer> ladder,
-                                             List<OpStats> fills, List<BenchReport.Cell> cells, BenchReport.Race race) {
+                                             List<OpStats> fills, List<BenchReport.Cell> cells, BenchReport.Race race,
+                                             List<PollerRace.Result> polls) {
         return new BenchReport.Result(db.kind(), db.name(), db.about(), firstConnect, removed, ladder,
-                List.copyOf(fills), List.copyOf(cells), race);
+                List.copyOf(fills), List.copyOf(cells), race, List.copyOf(polls));
     }
 
     /** Users {@code from} … {@code to - 1} of the table, ten orders each, by {@code threads} threads at once. */

@@ -32,6 +32,8 @@ final class BenchCost {
     static final int DDB_WRU_PER_WRITE = 3;
     /** A query returns ten orders (about 10 KB), eventually consistent: 3 × 4 KB / 2. */
     static final double DDB_RRU_PER_QUERY = 1.5;
+    /** The pollers find an order by a strongly consistent scan: 4 KB to a unit. */
+    static final double DDB_RRU_PER_SCANNED = 0.25;
 
     // S3 Standard
     static final double S3_PUT_PER_THOUSAND = 0.005;
@@ -148,25 +150,27 @@ final class BenchCost {
 
     private static double dynamoDb(BenchReport.Result r, StringBuilder md) {
         long writes = count(r, "create") + count(r, "update (version check)") + count(r, "delete");
-        long wru = writes * DDB_WRU_PER_WRITE;
+        long wru = (writes + polled(r)) * DDB_WRU_PER_WRITE + pollsLost(r);       // a delete of nothing is 1 unit
         double rru = count(r, "ping (round trip, no data)")            // strongly consistent: 1 unit even for a missing key
                 + count(r, "load by id") * 0.5                       // eventually consistent, up to 4 KB
-                + searches(r) * DDB_RRU_PER_QUERY;
+                + searches(r) * DDB_RRU_PER_QUERY
+                + polled(r) * DDB_RRU_PER_SCANNED + looks(r);
         double cost = wru * DDB_WRITE_PER_MILLION / 1e6 + rru * DDB_READ_PER_MILLION / 1e6;
         row(md, r.name(), String.format(Locale.ROOT,
-                "%,d writes × %d write units (table + 2 indexes) at $%.3f per million; %,.0f read units at $%.3f per million. "
+                "%,d writes × %d write units (table + 2 indexes) at $%.3f per million, the orders that the pollers took among them; "
+                        + "%,.0f read units at $%.3f per million. "
                         + "Twice as much if an order is over 1 KB",
-                writes, DDB_WRU_PER_WRITE, DDB_WRITE_PER_MILLION, rru, DDB_READ_PER_MILLION),
+                writes + polled(r), DDB_WRU_PER_WRITE, DDB_WRITE_PER_MILLION, rru, DDB_READ_PER_MILLION),
                 String.format(Locale.ROOT, "%.3f", cost));
         return cost;
     }
 
     private static double s3(BenchReport.Result r, StringBuilder md) {
-        long puts = count(r, "create") + count(r, "update (version check)");
-        long gets = count(r, "load by id") + count(r, "ping (round trip, no data)");
+        long puts = count(r, "create") + count(r, "update (version check)") + looks(r);
+        long gets = count(r, "load by id") + count(r, "ping (round trip, no data)") + polled(r) + pollsLost(r);
         double cost = puts * S3_PUT_PER_THOUSAND / 1000 + gets * S3_GET_PER_THOUSAND / 1000;
         row(md, r.name(), String.format(Locale.ROOT,
-                "%,d PUTs at $%.3f per 1 000; %,d GET/HEADs at $%.4f per 1 000; DELETEs are free. "
+                "%,d PUTs (and LISTs of the pollers) at $%.3f per 1 000; %,d GET/HEADs at $%.4f per 1 000; DELETEs are free. "
                         + "PUTs are most of it: 10 000 orders ≈ $0.10",
                 puts, S3_PUT_PER_THOUSAND, gets, S3_GET_PER_THOUSAND),
                 String.format(Locale.ROOT, "%.3f", cost));
@@ -174,12 +178,12 @@ final class BenchCost {
     }
 
     private static double s3Express(BenchReport.Result r, StringBuilder md) {
-        long puts = count(r, "create") + count(r, "update (version check)");
-        long gets = count(r, "load by id") + count(r, "ping (round trip, no data)");
+        long puts = count(r, "create") + count(r, "update (version check)") + looks(r);
+        long gets = count(r, "load by id") + count(r, "ping (round trip, no data)") + polled(r) + pollsLost(r);
         double cost = puts * S3X_PUT_PER_THOUSAND / 1000 + gets * S3X_GET_PER_THOUSAND / 1000
                 + puts * ORDER_KB / 1024 / 1024 * S3X_UPLOAD_PER_GB;
         row(md, r.name(), String.format(Locale.ROOT,
-                "%,d PUTs at $%.5f per 1 000; %,d GET/HEADs at $%.5f per 1 000; $%.4f per GB uploaded; "
+                "%,d PUTs (and LISTs of the pollers) at $%.5f per 1 000; %,d GET/HEADs at $%.5f per 1 000; $%.4f per GB uploaded; "
                         + "DELETEs are free. About a quarter of S3 Standard",
                 puts, S3X_PUT_PER_THOUSAND, gets, S3X_GET_PER_THOUSAND, S3X_UPLOAD_PER_GB),
                 String.format(Locale.ROOT, "%.3f", cost));
@@ -212,7 +216,7 @@ final class BenchCost {
         long creates = count(r, "create");
         long updates = count(r, "update (version check)");
         long wu = 2 * creates * FIRESTORE_WU_PER_WRITE + updates * FIRESTORE_WU_PER_UPDATE;     // every order is deleted again
-        long ru = count(r, "load by id") + updates + creates
+        long ru = count(r, "load by id") + updates + creates + polled(r) + pollsLost(r)
                 + (searches(r) - count(r, CrudBenchmarkTest.NEWEST)) * FIRESTORE_RU_PER_SEARCH;
         long tables = r.cells().stream().mapToLong(c -> c.op(CrudBenchmarkTest.NEWEST)
                 .map(s -> (long) s.count() * c.tableSize()).orElse(0L)).sum();
@@ -268,6 +272,22 @@ final class BenchCost {
 
     /** How long the target was busy: the operations of one thread added up, the parallel steps on the clock. */
     private static double seconds(BenchReport.Result r) {
-        return r.all().mapToDouble(OpStats::wallSeconds).sum();
+        return r.all().mapToDouble(OpStats::wallSeconds).sum()
+                + r.polls().stream().mapToDouble(p -> p.aloneSeconds() + p.seconds()).sum();
+    }
+
+    /** Orders that the pollers took. */
+    private static long polled(BenchReport.Result r) {
+        return r.polls().stream().mapToLong(PollerRace.Result::taken).sum();
+    }
+
+    /** Requests of the pollers for an order that another one had taken. */
+    private static long pollsLost(BenchReport.Result r) {
+        return r.polls().stream().mapToLong(PollerRace.Result::lost).sum();
+    }
+
+    /** Requests of the pollers that only looked for candidates (scans, lists). */
+    private static long looks(BenchReport.Result r) {
+        return r.polls().stream().mapToLong(PollerRace.Result::looks).sum();
     }
 }

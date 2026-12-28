@@ -206,6 +206,12 @@ final class MySqlTarget implements BenchTarget {
                 .query((rs, i) -> rs.getBytes(1)).list().size());
     }
 
+    @Override
+    public List<OrderPoller> pollers() {
+        return List.of(new OrderPoller.SqlTransaction(pool, COLUMNS, rows(), MySqlTarget::bytes, OrderPoller.Locking.SKIP_LOCKED),
+                new OrderPoller.SqlTransaction(pool, COLUMNS, rows(), MySqlTarget::bytes, OrderPoller.Locking.WAIT));
+    }
+
     /** Orders of the users with the prefix that an earlier run left behind (it died half-way). */
     int deleteByUserPrefix(String userIdPrefix) {
         return jdbc.sql("DELETE FROM orders WHERE user_id LIKE :prefix")

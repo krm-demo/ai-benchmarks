@@ -145,7 +145,7 @@ public class OrderJdbcClient {
     }
 
     /** The stored order with the envelope's fields; the timestamps are UTC. */
-    private static Order toOrder(VersionedEntity<Order> entity) {
+    public static Order toOrder(VersionedEntity<Order> entity) {
         return entity.payload().withEnvelope(entity.id(),
                 LocalDateTime.ofInstant(entity.createdAt(), ZoneOffset.UTC),
                 LocalDateTime.ofInstant(entity.lastUpdatedAt(), ZoneOffset.UTC),

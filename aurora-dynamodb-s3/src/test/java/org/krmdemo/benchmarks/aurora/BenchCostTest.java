@@ -40,7 +40,24 @@ class BenchCostTest {
         assertTrue(BenchResults.json(List.of(run("firestore"), run("spanner"))).contains("\"estimatedCostUsd\""));
     }
 
-    private static BenchReport.Result run(String name) {
+    /** The race of the pollers over 10 000 orders: cents, where every request is billed. */
+    @Test
+    void whatThePollersAdd() {
+        for (Map.Entry<String, Double> e : Map.of("dynamodb", 0.020, "s3", 0.021, "s3-express", 0.004, "firestore", 0.001).entrySet()) {
+            double without = BenchCost.estimate(run(e.getKey())).orElseThrow();
+            // 256 pollers, each through the ten pages of its own share and a few more; 500 attempts lost
+            PollerRace.Result race = new PollerRace.Result("numbers alone", 256, 10, TABLE, TABLE, 50, 3, TABLE - 53, 5,
+                    0, 0, false, 0, stats("poll", TABLE - 53), 3_300, 500);
+            double with = BenchCost.estimate(run(e.getKey(), race)).orElseThrow();
+            assertEquals(e.getValue(), with - without, 0.001, e.getKey());
+        }
+    }
+
+    private static BenchReport.Result run(String name, PollerRace.Result... polls) {
+        return run(name, List.of(polls));
+    }
+
+    private static BenchReport.Result run(String name, List<PollerRace.Result> polls) {
         List<BenchReport.Cell> cells = THREADS.stream().map(k -> {
             int n = CrudBenchmarkTest.ops(k);
             List<OpStats> ops = new java.util.ArrayList<>(List.of(stats(CrudBenchmarkTest.PING, n), stats("create", n),
@@ -54,7 +71,8 @@ class BenchCostTest {
         }).toList();
         return new BenchReport.Result(BenchTarget.Kind.CLOUD, name, "numbers alone", null, 0, THREADS,
                 List.of(stats("create", TABLE)), cells,
-                new BenchReport.Race(20, 16, java.util.Collections.nCopies(20, 1), Map.of("IllegalStateException", 300), true));
+                new BenchReport.Race(20, 16, java.util.Collections.nCopies(20, 1), Map.of("IllegalStateException", 300), true),
+                polls);
     }
 
     private static OpStats stats(String op, int count) {

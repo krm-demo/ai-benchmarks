@@ -21,14 +21,15 @@ final class BenchResults {
 
     record Run(int format, String benchmark, String title, String writtenAt, String region,
                Optional<GitHubRun> github, List<Integer> tableSizes, List<Integer> threads, int opsMin,
-               int opsPerThread, int ordersPerUser, int raceRounds, int raceThreads, String pricesOf,
+               int opsPerThread, int ordersPerUser, int raceRounds, int raceThreads, int pollBatch, String pricesOf,
                double estimatedCostUsd, List<Target> targets) {}
 
     /** Where the run happened, when it ran in GitHub Actions. */
     record GitHubRun(String repository, String runId, String url, String sha, String ref) {}
 
     record Target(String name, String kind, String about, Double firstConnectSeconds, int removedLeftovers,
-                  List<Integer> threads, List<Fill> fills, List<Cell> cells, Race race, Double estimatedCostUsd) {}
+                  List<Integer> threads, List<Fill> fills, List<Cell> cells, Race race, List<Pollers> pollers,
+                  Double estimatedCostUsd) {}
 
     /** Filling the table up to {@code tableSize} orders, with all threads of the target. */
     record Fill(int tableSize, int threads, Op create) {}
@@ -42,6 +43,11 @@ final class BenchResults {
     record Race(int rounds, int threads, List<Integer> winners, Map<String, Integer> refusals,
                 boolean versionsOk, boolean ok) {}
 
+    /** One race of the pollers over the full table ({@link PollerRace.Result}). */
+    record Pollers(String how, int pollers, int tableSize, double aloneOrdersPerSecond, int orders, double timeSeconds,
+                   double ordersPerSecond, double ordersPerPoll, int polls, double p50, double p95, double p99,
+                   long looks, long lost, int twice, int missing, boolean stopped, boolean ok) {}
+
     private BenchResults() {
     }
 
@@ -53,7 +59,7 @@ final class BenchResults {
                 Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(),
                 System.getenv("AWS_REGION"), github(), CrudBenchmarkTest.SIZES, CrudBenchmarkTest.LADDER,
                 CrudBenchmarkTest.MIN_OPS, CrudBenchmarkTest.OPS_PER_THREAD, CrudBenchmarkTest.ORDERS_PER_USER,
-                CrudBenchmarkTest.RACE_ROUNDS, CrudBenchmarkTest.RACE_THREADS, BenchCost.PRICES_OF,
+                CrudBenchmarkTest.RACE_ROUNDS, CrudBenchmarkTest.RACE_THREADS, PollerRace.BATCH, BenchCost.PRICES_OF,
                 round(cost, 4), targets);
         return JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build().writeValueAsString(run);
     }
@@ -85,8 +91,16 @@ final class BenchResults {
                 r.removedLeftovers(), r.threads(), fills, cells,
                 race == null ? null : new Race(race.rounds(), race.threads(), race.winners(), race.refusals(),
                         race.versionsOk(), race.ok()),
+                r.polls().stream().map(BenchResults::pollers).toList(),
                 r.kind() == BenchTarget.Kind.CLOUD && BenchCost.estimate(r).isPresent()
                         ? round(BenchCost.estimate(r).getAsDouble(), 4) : null);
+    }
+
+    private static Pollers pollers(PollerRace.Result p) {
+        return new Pollers(p.how(), p.pollers(), p.table(), round(p.alonePerSecond(), 1), p.orders(), round(p.seconds(), 3),
+                round(p.perSecond(), 1), round(p.perPoll(), 2), p.polls().count(), round(p.polls().p(50), 3),
+                round(p.polls().p(95), 3), round(p.polls().p(99), 3), p.looks(), p.lost(), p.twice(), p.missing(),
+                p.stopped(), p.ok());
     }
 
     private static Op op(OpStats s, OpStats one) {

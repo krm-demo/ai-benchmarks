@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The Spanner target against Google's emulator in Docker: the schema of {@code spanner.ddl}, every
- * query and the optimistic lock. Not a target of the benchmark: the emulator keeps everything in
+ * query, the optimistic lock and the pollers. Not a target of the benchmark: the emulator keeps everything in
  * memory and allows one read-write transaction at a time, its speed says nothing about Spanner.
  */
 class SpannerEmulatorTest {
@@ -58,6 +58,8 @@ class SpannerEmulatorTest {
             try (SpannerTarget db = new SpannerTarget(spanner, id, "the emulator")) {
                 crud(db);
                 race(db);
+                db.delete(db.byUser("sp-u1", null).get(0).orderId());
+                PollerRaceTest.race(db, 200, RACERS);
             }
         }
     }
