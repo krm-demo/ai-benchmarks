@@ -38,7 +38,7 @@ final class PollerRace {
     /** A race that takes longer is stopped, and its speed is that of the orders taken so far. */
     static final Duration LIMIT = Duration.ofSeconds(Integer.getInteger("bench.poll.limit", 120));
     /** Orders are missing and nobody has got any for so long: they are lost. */
-    private static final Duration SILENCE = Duration.ofSeconds(Integer.getInteger("bench.poll.silence", 15));
+    private static final Duration SILENCE = Duration.ofSeconds(15);
 
     /**
      * What one race measured.
@@ -125,6 +125,11 @@ final class PollerRace {
      * @param alive the orders that somebody has to delete at the end of the run: those taken here leave it
      */
     static Result run(OrderPoller poller, int pollers, Set<UUID> table, Set<UUID> alive) throws Exception {
+        return run(poller, pollers, table, alive, SILENCE);
+    }
+
+    static Result run(OrderPoller poller, int pollers, Set<UUID> table, Set<UUID> alive, Duration silence)
+            throws Exception {
         Ledger ledger = new Ledger(table, alive);
         OrderPoller.Tally alone = new OrderPoller.Tally();
         int aloneOrders = 0;
@@ -167,7 +172,7 @@ final class PollerRace {
                             if (!orders.isEmpty()) {
                                 mine.since(t0);
                                 ledger.take(orders);
-                            } else if (t0 - ledger.last > SILENCE.toNanos()) {
+                            } else if (t0 - ledger.last > silence.toNanos()) {
                                 return null;
                             } else {
                                 Thread.sleep(1);     // the last orders are in the hands of the others

@@ -19,6 +19,7 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -244,9 +245,13 @@ sealed interface OrderPoller {
         /** @param next where to go on; {@code null}: this was the last page */
         record Page<C, P>(List<C> found, P next) {}
 
+        /** After so many losses in a row the candidates are out of date: better to look again. */
+        private static final int OUT_OF_DATE = 3;
+
         private final int atOnce;
         private final Deque<C> seen = new ArrayDeque<>();
         private boolean ownShare = true;
+        private int lostInARow;
         private P next;
 
         /** @param atOnce how many candidates one {@link #take} can have at most */
@@ -288,7 +293,13 @@ sealed interface OrderPoller {
                 List<Order> taken = take(candidates);
                 tally.lost += candidates.size() - taken.size();
                 if (!taken.isEmpty()) {
+                    lostInARow = 0;
                     return taken;
+                }
+                if (++lostInARow >= OUT_OF_DATE && !ownShare) {
+                    lostInARow = 0;
+                    seen.clear();
+                    next = null;
                 }
             }
         }
@@ -296,15 +307,18 @@ sealed interface OrderPoller {
 
     /**
      * DynamoDB: a {@code Scan} finds the keys, its own segment first (the parallel scan of DynamoDB). Then a
-     * {@code DeleteItem} that returns the old item: nothing returned means that it was gone. One round trip
-     * and one order each; the order of time is not kept, the keys are spread by their hash.
+     * {@code DeleteItem} on the condition that the item exists, which returns it. One round trip and one order
+     * each; the order of time is not kept, the keys are spread by their hash.
+     *
+     * <p>The condition is not for show: a plain delete that returns the old item says as much, but in DynamoDB
+     * Local two of them at the same moment both got the item. The race found it (2026-12-28).
      */
     record DynamoDb(DynamoDbClient ddb, String table, Function<Map<String, AttributeValue>, Order> toOrder)
             implements OrderPoller {
 
         @Override
         public String how() {
-            return "`Scan` of its own segment, `DeleteItem` that returns the item";
+            return "`Scan` of its own segment, conditional `DeleteItem`";
         }
 
         @Override
@@ -324,10 +338,13 @@ sealed interface OrderPoller {
 
                 @Override
                 List<Order> take(List<Map<String, AttributeValue>> candidates) {
-                    var deleted = ddb.deleteItem(b -> b.tableName(table).key(candidates.get(0))
-                            .returnValues(ReturnValue.ALL_OLD));
-                    return deleted.hasAttributes() && !deleted.attributes().isEmpty()
-                            ? List.of(toOrder.apply(deleted.attributes())) : List.of();
+                    try {
+                        return List.of(toOrder.apply(ddb.deleteItem(b -> b.tableName(table).key(candidates.get(0))
+                                .conditionExpression("attribute_exists(id)")
+                                .returnValues(ReturnValue.ALL_OLD)).attributes()));
+                    } catch (ConditionalCheckFailedException gone) {
+                        return List.of();
+                    }
                 }
             };
         }

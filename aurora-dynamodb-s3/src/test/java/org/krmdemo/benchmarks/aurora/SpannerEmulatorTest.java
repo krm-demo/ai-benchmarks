@@ -58,7 +58,8 @@ class SpannerEmulatorTest {
             try (SpannerTarget db = new SpannerTarget(spanner, id, "the emulator")) {
                 crud(db);
                 race(db);
-                db.delete(db.byUser("sp-u1", null).get(0).orderId());
+                db.byUser("sp-u1", null).forEach(left -> db.delete(left.orderId()));
+                db.byUser("sp-race", null).forEach(left -> db.delete(left.orderId()));
                 PollerRaceTest.race(db, 200, RACERS);
             }
         }

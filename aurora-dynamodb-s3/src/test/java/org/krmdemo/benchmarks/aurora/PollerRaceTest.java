@@ -17,6 +17,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -84,7 +85,8 @@ class PollerRaceTest {
         try (H2Target db = new H2Target(4)) {
             UUID there = db.create(FirestoreModeTest.order("poll-u1")).orderId();
             UUID lost = UUID.randomUUID();
-            PollerRace.Result result = PollerRace.run(db.pollers().get(0), 4, Set.of(there, lost), new HashSet<>());
+            PollerRace.Result result = PollerRace.run(db.pollers().get(0), 4, Set.of(there, lost), new HashSet<>(),
+                    Duration.ofMillis(500));
             assertEquals(1, result.missing());
             assertFalse(result.ok());
         }
@@ -116,6 +118,7 @@ class PollerRaceTest {
         private final ExecutorService threads = Executors.newCachedThreadPool();
 
         FakeS3() throws IOException {
+            System.setProperty("sun.net.httpserver.nodelay", "true");      // else 40 ms for every answer
             server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
             server.setExecutor(threads);
             server.createContext("/bucket", this::handle);
