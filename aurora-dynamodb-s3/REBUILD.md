@@ -175,6 +175,9 @@ gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=spanne
 | Firestore: the way of working of its target (no index created, `hello`, the plan of a load) | tested in every build against the embedded `mongod`, which is not Firestore |
 | Spanner: the schema, every query and the race | tested in every build against Google's emulator in Docker, which is not Spanner |
 | `infra/google/bootstrap.sh`, `delete.sh`, the action `google-cloud` | run against a stand-in for `gcloud` on 2026-12-28; the real `gcloud` accepts their flags. **Not run** in a Google project |
+| the race of the pollers: PostgreSQL, MySQL, H2, MongoDB, DynamoDB Local | tested in every build |
+| the race of the pollers: Spanner, Firestore, S3 | tested in every build against the emulator, the embedded `mongod` and a stand-in in the test, **not** against the services; the conditional `DELETE` of S3 has never run on the real S3 |
+| the race of the pollers in the cloud: its speed, and whether pollers get in each other's way in Firestore | **not tested** |
 | the sign-in to Google, the real Firestore and Spanner, their speed and cost, the credentials after an hour of a run | **not tested**: only the first real run can tell |
 
 Change this table, and the state at the top, after the next round.

@@ -85,6 +85,7 @@ which is what the workflows do.
 ```
 cd aurora-dynamodb-s3
 mvn -B verify -Dbench.orders=1000     # the local targets only; the same as the workflow "build"
+gh workflow run build.yml --ref <branch> -f orders=10000     # the same with a full table, on GitHub, free
 ```
 
 Java 21. The report of a run: `aurora-dynamodb-s3/target/benchmark/summary.md` (for people) and
