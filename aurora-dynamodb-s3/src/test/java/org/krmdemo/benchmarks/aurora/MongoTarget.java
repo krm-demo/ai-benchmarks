@@ -8,6 +8,7 @@ import com.mongodb.MongoClientSettings;
 import com.mongodb.MongoCredential;
 import com.mongodb.MongoException;
 import com.mongodb.MongoWriteException;
+import com.mongodb.client.ClientSession;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
@@ -15,7 +16,9 @@ import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Accumulators;
 import com.mongodb.client.model.Aggregates;
 import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.Indexes;
+import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
 import de.flapdoodle.commons.reverse.TransitionWalker;
@@ -85,6 +88,22 @@ import java.util.regex.Pattern;
  * </ul>
  */
 final class MongoTarget implements BenchTarget {
+
+    /**
+     * The ways to change a document only when it still has the expected version: the version is always
+     * in the filter, what differs is who says whether it matched. {@link FirestoreUpdateRaceTest} compares them.
+     */
+    enum VersionCheck {
+        UPDATE_ONE("`updateOne`"),
+        FIND_AND_UPDATE("`findOneAndUpdate`"),
+        TRANSACTION("`updateOne` in a transaction");
+
+        final String how;
+
+        VersionCheck(String how) {
+            this.how = how;
+        }
+    }
 
     /** The version of the local mongod; Atlas runs its own (shown in the report). */
     static final Version.Main EMBEDDED_VERSION = Version.Main.V8_0;
@@ -256,11 +275,41 @@ final class MongoTarget implements BenchTarget {
         Bson filter = Filters.and(Filters.eq("_id", order.orderId()), Filters.eq("version", expected));
         Bson change = Updates.combine(Updates.set("version", expected + 1), Updates.set("lastUpdatedAt", at),
                 Updates.set("payload", payload(order)));
-        long matched = write(() -> orders.updateOne(filter, change)).getMatchedCount();
-        if (matched != 1) {
+        if (!change(VersionCheck.UPDATE_ONE, filter, change)) {
             throw new IllegalStateException("version " + expected + " of " + order.orderId() + " is not the stored one");
         }
         return order.withEnvelope(order.orderId(), order.createdAt(), utc(at), expected + 1);
+    }
+
+    /** Changes the one document of the filter; false: nothing matched, so the version is another one. */
+    boolean change(VersionCheck how, Bson filter, Bson change) {
+        return write(() -> switch (how) {
+            case UPDATE_ONE -> orders.updateOne(filter, change).getMatchedCount() == 1;
+            case FIND_AND_UPDATE -> orders.findOneAndUpdate(filter, change,
+                    new FindOneAndUpdateOptions().projection(Projections.include("_id"))) != null;
+            case TRANSACTION -> changeInTransaction(filter, change);
+        });
+    }
+
+    private boolean changeInTransaction(Bson filter, Bson change) {
+        try (ClientSession session = client.startSession()) {
+            session.startTransaction();
+            try {
+                boolean matched = orders.updateOne(session, filter, change).getMatchedCount() == 1;
+                session.commitTransaction();
+                return matched;
+            } catch (RuntimeException e) {
+                if (session.hasActiveTransaction()) {
+                    session.abortTransaction();
+                }
+                throw e;
+            }
+        }
+    }
+
+    /** For {@link FirestoreUpdateRaceTest}, which looks at what is stored. */
+    MongoCollection<Document> orders() {
+        return orders;
     }
 
     @Override
