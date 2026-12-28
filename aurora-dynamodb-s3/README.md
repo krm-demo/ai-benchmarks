@@ -234,7 +234,7 @@ about **$8 a month** while it exists, run or not. The report of each run works o
 cost from the operations it made (`BenchCost`). Prices: us-east-1, on demand, 2026-12-04/06.
 
 **Which part of the run costs what.** The report splits the cost of every target into filling the table, the matrix, the race of the
-updates, the race of the pollers and the rest; every line, with its units and its price, is below the table and in
+updates, the race of the pollers, the clean-up and the rest; every line, with its units and its price, is below the table and in
 `results.json` (`costs`).
 
 - DynamoDB, S3, S3 Express and Firestore bill requests, so each part has the price of its own requests.

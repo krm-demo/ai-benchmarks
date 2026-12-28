@@ -228,7 +228,7 @@ final class BenchCost {
         };
     }
 
-    private static final Set<Part> SPLIT = EnumSet.of(Part.FILL, Part.MATRIX, Part.UPDATE_RACE, Part.POLLER_RACE);
+    private static final Set<Part> SPLIT = EnumSet.of(Part.FILL, Part.MATRIX, Part.UPDATE_RACE, Part.POLLER_RACE, Part.CLEANUP);
 
     /** The Markdown section; empty when no cloud target ran. */
     static String markdown(List<BenchReport.Result> results) {
@@ -241,8 +241,8 @@ final class BenchCost {
         md.append("Worked out from the requests and the time of this run, at ").append(PRICES_OF)
           .append(". Not read from a bill; free tiers are not subtracted. The local targets cost nothing. US dollars; ")
           .append("where there is a range, its upper end.\n\n");
-        md.append("| target | filling the table | the matrix | race of the updates | race of the pollers | the rest | total, $ | what is paid |\n");
-        md.append("|---|--:|--:|--:|--:|--:|--:|---|\n");
+        md.append("| target | filling the table | the matrix | race of the updates | race of the pollers | the clean-up | the rest | total, $ | what is paid |\n");
+        md.append("|---|--:|--:|--:|--:|--:|--:|--:|---|\n");
         Map<Part, Double> sums = new EnumMap<>(Part.class);
         double total = 0;
         for (BenchReport.Result r : cloud) {
@@ -264,10 +264,10 @@ final class BenchCost {
         md.append("| **all** |");
         SPLIT.forEach(part -> md.append(String.format(Locale.ROOT, " %.4f |", sums.get(part))));
         md.append(String.format(Locale.ROOT, " %.4f | **%.2f** | |%n%n",
-                total - sums.values().stream().mapToDouble(Double::doubleValue).sum(), total));
+                Math.max(0, total - sums.values().stream().mapToDouble(Double::doubleValue).sum()), total));
         md.append("*The rest*: for Aurora the time it wakes up and the idle minutes until it pauses; for MongoDB Atlas and Spanner everything: ")
           .append("they are paid while they exist, also when the other targets have their turn, so a price for each race would be made up; ")
-          .append("for the others what the pollers left in the table. Not counted: the minutes between the creation of an Aurora cluster and ")
+          .append("so their clean-up is in it too. The matrix includes the warm-up. *The clean-up*: deleting what the pollers left. Not counted: the minutes between the creation of an Aurora cluster and ")
           .append("its first use (at most 15, then it pauses), $0.02–0.06 for each cluster that this run had to create.\n\n");
         md.append("<details><summary>Every line of the estimate</summary>\n\n");
         md.append("| target | part of the run | billed | units | price, $ | this run, $ |\n|---|---|---|--:|--:|--:|\n");

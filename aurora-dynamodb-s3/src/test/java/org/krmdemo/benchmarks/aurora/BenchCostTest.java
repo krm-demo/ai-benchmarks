@@ -22,7 +22,7 @@ class BenchCostTest {
         BenchReport.Result run = run("firestore");
         assertEquals(0.15, BenchCost.estimate(run).orElseThrow(), 0.01);
         String md = BenchCost.markdown(List.of(run));
-        assertTrue(md.contains("| firestore | 0.0130 | 0.1228 | 0.0001 | — | 0.0135 | **0.149** (from 0.069) |"), md);
+        assertTrue(md.contains("| firestore | 0.0130 | 0.1228 | 0.0001 | — | 0.0135 | — | **0.149** (from 0.069) |"), md);
         assertTrue(md.contains("| firestore | filling the table | write units | 50,000 | 0.26 per 1,000,000 | 0.01300 |"), md);
     }
 
@@ -31,7 +31,7 @@ class BenchCostTest {
         BenchReport.Result run = run("spanner");
         assertEquals(0.09, BenchCost.estimate(run).orElseThrow(), 0.001);
         String md = BenchCost.markdown(List.of(run));
-        assertTrue(md.contains("| spanner | — | — | — | — | 0.0900 | **0.090** |"), md);
+        assertTrue(md.contains("| spanner | — | — | — | — | — | 0.0900 | **0.090** |"), md);
     }
 
     /** Aurora bills its capacity by the second: each part of the run by its own time, and the wait after it. */
