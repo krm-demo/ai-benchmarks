@@ -35,10 +35,10 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:1rem;color:v
 and an article on <a href="https://krm-demo.org/">krm-demo.org</a> that tells the story behind the numbers.
 How to build and run them yourself: <a href="https://github.com/krm-demo/ai-benchmarks#readme">the README of the repository</a>.</p>
 <div class="cards">
-<section class="card"><h2 class="cardh"><a href="#crud">CRUD on eleven storages: Aurora PostgreSQL and MySQL vs DynamoDB vs S3 vs MongoDB Atlas</a></h2>
-<p>Create, load, update with a version check, search and delete on Aurora Serverless v2, DynamoDB, S3,
-S3 Express One Zone and MongoDB Atlas, plus local twins: latency, throughput from 1 to 256 threads, optimistic locking,
-and what a run costs. The workflow creates the whole cloud stack and a MongoDB Atlas cluster for each run and deletes them after it.</p>
+<section class="card"><h2 class="cardh"><a href="#crud">CRUD and a queue on thirteen storages: Aurora PostgreSQL and MySQL vs DynamoDB vs S3 vs MongoDB Atlas vs Firestore vs Spanner</a></h2>
+<p>Create, load, update with a version check, search, delete and take from a queue on Aurora Serverless v2, DynamoDB, S3,
+S3 Express One Zone, MongoDB Atlas, Firestore and Spanner, plus local twins: latency, throughput from 1 to 256 threads, optimistic locking,
+a race of pollers and what a run costs. The workflow creates the cloud databases, a MongoDB Atlas cluster and a Spanner instance for a run; the last two are deleted at its end.</p>
 <p><a href="#latest">Latest results</a> · <a href="#workflow">the workflow</a> ·
 <a href="https://krm-demo.org/crud-benchmark.en.html">the article</a> (<a href="https://krm-demo.org/crud-benchmark.ru.html" hreflang="ru">ru</a>) ·
 <a href="https://github.com/krm-demo/ai-benchmarks/tree/main/aurora-dynamodb-s3">code</a></p></section>
@@ -49,14 +49,15 @@ JSON-to-table tool start on four JVMs, as a native executable, and in jq, Go, No
 (<a href="https://krm-demo.org/jackson-vs-jq.ru.html" hreflang="ru">ru</a>) · <a href="https://github.com/krm-demo/ai-benchmarks/tree/main/json-benchmark">code</a></p></section>
 </div>
 
-<h2 id="crud">CRUD benchmark: Aurora PostgreSQL and MySQL vs DynamoDB vs S3 vs MongoDB Atlas</h2>
-<p>The same CRUD scenario (create, load by id, update with a version check, four searches, delete)
-on eleven storages: <strong>Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and
-MongoDB Atlas</strong> in AWS, and their local twins on the runner: H2, embedded PostgreSQL, DynamoDB Local,
+<h2 id="crud">CRUD benchmark: Aurora PostgreSQL and MySQL vs DynamoDB vs S3 vs MongoDB Atlas vs Firestore vs Spanner</h2>
+<p>The same scenario (create, load by id, update with a version check, five searches, delete, take from a queue)
+on thirteen storages: <strong>Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and
+MongoDB Atlas</strong> in AWS, <strong>Firestore and Spanner</strong> in Google Cloud, and local twins on the runner: H2, embedded PostgreSQL, DynamoDB Local,
 embedded MongoDB and MySQL in Docker. It measures the latency of one request, the throughput and the speedup
-from 1 to 256 threads, checks the optimistic lock with a race, and works out what a run costs in AWS.</p>
+from 1 to 256 threads, checks the optimistic lock with a race, lets all pollers empty a full table at once
+(<code>SELECT … FOR UPDATE SKIP LOCKED</code> and its counterparts), and works out what a run costs.</p>
 <p>The story behind the numbers is the article
-<a href="https://krm-demo.org/crud-benchmark.en.html"><strong>What does the cruiser Aurora dream of? CRUD on eleven storages, one thread and 256</strong></a>
+<a href="https://krm-demo.org/crud-benchmark.en.html"><strong>What does the cruiser Aurora dream of? CRUD on thirteen storages, one thread and 256</strong></a>
 (<a href="https://krm-demo.org/crud-benchmark.ru.html" hreflang="ru">«Что тебе снится, крейсер Аврора?» по-русски</a>). The code and how to run
 it yourself: <a href="https://github.com/krm-demo/ai-benchmarks/tree/main/aurora-dynamodb-s3">aurora-dynamodb-s3</a> on GitHub.</p>
 <p><a href="#workflow">How the GitHub Actions workflow creates and deletes the whole cloud stack</a> ·
