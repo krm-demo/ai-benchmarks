@@ -3,16 +3,15 @@
 The databases of this benchmark are disposable. Delete them whenever they are not needed; one
 command creates them again, runs the benchmark and publishes the results.
 
-**State on 2026-12-22:** the AWS stack is deleted and there is no Atlas cluster, so nothing here
-costs money. The one-time setup (role, Atlas service account, variables, secrets) is in place.
-**Since 2026-12-28** the benchmark can take Google's Firestore and Spanner along; their
-[one-time setup](#google-cloud-firestore-and-spanner-once) is in place, and both were tried once on 1 000 orders.
+**State on 2026-12-28, after the full run:** the AWS stack is deleted, there is no Atlas cluster and no Spanner instance, so nothing here
+costs money. The one-time setup (role, Atlas service account, variables, secrets, [Google Cloud](#google-cloud-firestore-and-spanner-once)) is in place.
+The [full run](https://github.com/krm-demo/ai-benchmarks/actions/runs/52305879391) took all thirteen targets with 10 000 orders.
 
 ## The next round, step by step
 
 0. Google Cloud: nothing to do, its [setup](#google-cloud-firestore-and-spanner-once) was done on 2026-12-28.
 1. The free check of the clouds: [Check that a run can start](#check-that-a-run-can-start-free-changes-nothing).
-2. A cheap try first, because the current template has not been created in AWS yet (see
+2. A cheap try first, when the template or the code of a cloud target has changed since the last full run (see
    [Tested and not tested](#tested-and-not-tested)):
    ```
    gh workflow run aurora-benchmark.yml --repo krm-demo/ai-benchmarks -f orders=1000
@@ -36,8 +35,8 @@ or in the browser: [Actions → aurora-benchmark](https://github.com/krm-demo/ai
 3. opens both for its own IP only, creates a Spanner instance, runs the benchmark, deletes the instance, closes the ports;
 4. deletes the Atlas cluster and publishes the results to https://krm-demo.github.io/ai-benchmarks/.
 
-It takes about 1.5–2 hours and costs about $0.60–0.95 (AWS 0.35–0.45, Atlas 0.08–0.16, Firestore 0.07–0.15, Spanner
-0.09–0.18). Atlas, Firestore and Spanner cost nothing between runs. **The AWS stack
+It takes about an hour and costs about $0.80 (on 2026-12-28: 49 minutes; AWS 0.45, Atlas 0.08, Firestore 0.07–0.16, Spanner
+0.09). Atlas, Firestore and Spanner cost nothing between runs. **The AWS stack
 stays and costs about $8 a month until it is deleted.** For a cheap try use the input `orders` = 1000.
 
 ## Delete the AWS part after a run
@@ -173,7 +172,8 @@ gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=spanne
 | `aurora` `down` | worked on 2026-12-22 ([run](https://github.com/krm-demo/ai-benchmarks/actions/runs/51097610133)), 15 minutes; a look at the account afterwards found nothing left of the stack |
 | `aurora` `status` without a stack, `atlas` `status` | worked on 2026-12-22 |
 | creating the stack from nothing and a full run with Atlas | worked on 2026-12-06 and 2026-12-07, with the template and code of that time |
-| creating the stack from the **current** template (the index `byAccount`), and the current code against the cloud | **not tested**: only the local targets have run since the change of 2026-12-13 |
+| creating the stack from the current template (the index `byAccount`), and the current code against the cloud | worked in the [full run of 2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52305879391) |
+| `aurora` `down` after it | worked on 2026-12-28; it wakes both Aurora clusters for about ten minutes, $0.06 |
 | `atlas` `down` with a cluster left behind, a new Atlas secret, the setup from nothing in new accounts | **not tested** as written here |
 | Firestore: the way of working of its target (no index created, `hello`, the plan of a load) | tested in every build against a `mongod` in Docker, which is not Firestore |
 | Spanner: the schema, every query and the race | tested in every build against Google's emulator in Docker, which is not Spanner |
@@ -181,10 +181,12 @@ gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=spanne
 | `infra/google/delete.sh` | run against a stand-in for `gcloud` on 2026-12-28; the real `gcloud` accepts its flags. **Not run** in a Google project |
 | the race of the pollers: PostgreSQL, MySQL, H2, MongoDB, DynamoDB Local | tested in every build |
 | the race of the pollers: Spanner, Firestore | tested in every build against the emulator and the embedded `mongod`, and against the services with 1 000 orders in the run of 2026-12-28: each order once |
-| the race of the pollers: S3 | tested in every build against a stand-in in the test, **not** against the service; the conditional `DELETE` of S3 has never run on the real S3 |
-| the race of the pollers in the cloud: its speed on a full table | **not tested** (Google with 1 000 orders: about 94 orders/s in both) |
+| the race of the pollers: S3 | tested in every build against a stand-in in the test, and against S3 and S3 Express in the full run of 2026-12-28: each order once |
+| the race of the pollers in the cloud: its speed on a full table | [measured](README.md#taking-orders-a-table-as-a-queue) in the full run of 2026-12-28. Firestore and Aurora MySQL without `SKIP LOCKED` do not finish in two minutes and are stopped |
+| S3 without `Expect: 100-continue`, a table filled and emptied many times | **not tested** |
 | the sign-in to Google, the real Firestore and Spanner with 1 000 orders | worked in [a run of 2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52286906936), about $0.12, but for the race of Firestore: its `updateOne` let up to 16 of 16 threads win |
 | an update of Firestore in a transaction | [raced against the real Firestore](https://github.com/krm-demo/ai-benchmarks/actions/runs/52293653306) on 2026-12-28: one winner in each of 20 rounds |
-| Google's part with 10 000 orders, its cost, the credentials after an hour of a run | **not tested**: only the first full run can tell |
+| Google's part with 10 000 orders, its cost | worked in the full run of 2026-12-28: $0.07–0.16 for Firestore, $0.09 for Spanner |
+| the credentials of Google after an hour of a run | **not tested**: that run was over in 49 minutes |
 
 Change this table, and the state at the top, after the next round.
