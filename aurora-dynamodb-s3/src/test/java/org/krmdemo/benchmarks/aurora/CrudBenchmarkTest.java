@@ -48,10 +48,10 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * the pollers.
  *
  * <ol>
- *   <li><b>The table</b> is filled to each size of {@code bench.sizes} in turn (1 000 and
- *       {@code bench.orders}, 10 000 by default; ten orders per user), then {@code analyze()}
+ *   <li><b>The table</b> is filled to each size of {@code bench.sizes} in turn (by default one,
+ *       {@code bench.orders}, 10 000; ten orders per user), then {@code analyze()}
  *       brings the statistics of the query planner up to date (SQL targets).</li>
- *   <li><b>A cell</b> for every number of threads K of {@code bench.threads} (1, 2, 4 … 256) that
+ *   <li><b>A cell</b> for every number of threads K of {@code bench.threads} (1, 4, 16, 64, 256) that
  *       suits the target: ping, create, load by id, update (with the version check), the four
  *       searches of a user (not on S3), the newest order of every user (where there is one query
  *       for it), delete. Each operation as one step: all K threads start together, each does

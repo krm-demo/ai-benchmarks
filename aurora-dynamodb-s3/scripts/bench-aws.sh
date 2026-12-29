@@ -10,9 +10,9 @@
 #
 # Needs: AWS credentials of the account 560574854768 (aws sts get-caller-identity), Java 21,
 # Maven; the stack must exist (the workflow aurora-benchmark or aurora → up creates it).
-# Not free: about the same as a run of the workflow with the same number of orders.
+# Not free: about what the AWS part of a run of the workflow with the same number of orders costs.
 #
-#   scripts/bench-aws.sh                    # 1 000 orders, every target
+#   scripts/bench-aws.sh                    # 1 000 orders, the local and the AWS targets
 #   ORDERS=10000 scripts/bench-aws.sh
 #   scripts/bench-aws.sh -Dtest='CrudBenchmarkTest#s3Express'      # one target (Maven arguments pass through)
 #   SKIP=mysql,s3 scripts/bench-aws.sh      # leave cloud targets out: pg, mysql, dynamodb, s3, s3x

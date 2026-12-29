@@ -24,7 +24,9 @@ import java.util.Set;
  *
  * <p>Checked against the counters of AWS (CloudWatch) for the run of 2026-12-07, 05:06 UTC. DynamoDB: 124,200 write and
  * 38,950 read units, the same as here to the unit. Aurora: 0.62 (PostgreSQL) and 0.64 (MySQL) ACU-hours, about the upper
- * end of the range.
+ * end of the range. For the run of 2026-12-28, 13:34 UTC. DynamoDB: 125,336 write units, the same as here; 64,570 read units
+ * against 42,214 here, which does not see the orders that a poller reads in vain. Aurora: 0.71 and 0.86 ACU-hours against at
+ * most 0.62 and 0.68 here, which does not see the minutes between the creation of a cluster and its first use.
  *
  * <p>Prices: on-demand, us-east-1, from the AWS Price List API on 2026-12-04 (Firestore and Spanner: Google's
  * price pages). Other regions cost about the same or a little more. Free tiers are not subtracted.

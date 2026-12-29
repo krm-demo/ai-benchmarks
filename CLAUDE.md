@@ -43,8 +43,8 @@ krm-demo. Several sessions often work at the same time, sometimes in one reposit
 Benchmarks of krm-demo, one folder each; see README.md:
 - `aurora-dynamodb-s3/` («Что тебе снится, крейсер Аврора?»), the article `crud-benchmark` of krm-demo.org;
 - `json-benchmark/` (Jackson in a native image, json-table), the article `jackson-vs-jq`; moved from
-  `ai-misc-graalvm` on 2026-12-07. Its release `json-table-bench-9` is linked from the article: never
-  delete it (the workflow `json-table-bench` skips it when it prunes old releases).
+  `ai-misc-graalvm` on 2026-12-07. Its releases `json-table-bench-9` and `json-table-bench-12` are linked from the article:
+  never delete them. The workflow `json-table-bench` skips only the first when it prunes old releases (`PINNED`).
 
 If `HANDOFF.md` exists in the root, read it first: it lists the open one-time steps and what is
 already done. Remove a step from it when it is done; delete the file when nothing is left.
@@ -53,7 +53,7 @@ already done. Remove a step from it when it is done; delete the file when nothin
 
 - **The clouds cost money.** Ask the owner before anything that creates, changes or deletes resources in
   AWS, Atlas or Google Cloud, and before starting the workflow `aurora-benchmark` (one run of 10 000 orders is
-  about $0.60–0.95 and 1.5–2 hours with every cloud target: the matrix of threads 1, 4, 16, 64 … 256; the Atlas M10 and the Spanner instance are created for the run and deleted after it). Reading (`describe-*`, `list-*`, `gh run view`) needs no question.
+  about $0.80 and an hour with every cloud target ($0.78 and 49 minutes on 2026-12-28): the matrix of threads 1, 4, 16, 64 … 256; the Atlas M10 and the Spanner instance are created for the run and deleted after it). Reading (`describe-*`, `list-*`, `gh run view`) needs no question.
 - AWS account of the benchmarks: **560574854768**, region **us-east-1**. Check
   `aws sts get-caller-identity` before any AWS command; stop if it is another account.
 - The role of the workflows (`infra/github-role.yaml`, stack `ai-benchmarks-github-role`) may
@@ -101,7 +101,8 @@ against the stack (opens the ports for this IP and closes them again).
 | `json-table`, `native-tests` | pushes to `json-benchmark/` | json-table on the JVM and native; Jackson and Spring Boot in a native image; free |
 | `json-table-bench` | pushes to `json-benchmark/json-table/`, by hand | the start-up benchmark; publishes the release `json-table-bench-N` (N = run number + 9); free |
 | `atlas` | by hand | `status` / `down` of the Atlas project `ATLAS_PROJECT_ID` (service account in the secrets `ATLAS_CLIENT_ID`, `ATLAS_CLIENT_SECRET`) |
-| `google-cloud` | by hand | `status` / `spanner-down` of the Google project `GCP_PROJECT_ID` (no secret: OIDC, the branch `main` only) |
+| `google-cloud` | by hand | `status` / `spanner-down` / `firestore-updates` (a race of three kinds of update, under 1 cent) of the Google project `GCP_PROJECT_ID` (no secret: OIDC, the branch `main` only) |
+| `publish-run` | after every `aurora-benchmark`, pushes to `main` that change the pages, by hand | adds a run to the archive on `gh-pages` and rebuilds its pages; free |
 
 Every step to delete the cloud databases and bring them back: `aurora-dynamodb-s3/REBUILD.md`.
 `gh workflow run aurora-benchmark.yml` starts it; `gh run watch` follows it.
