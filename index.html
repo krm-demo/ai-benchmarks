@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open benchmarks: Aurora vs DynamoDB vs S3 vs MongoDB Atlas, and Jackson vs jq in GraalVM native image</title>
-<meta name="description" content="Two open benchmarks with code and raw results. Databases: the same CRUD workload on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and MongoDB Atlas, with p50 latency, throughput from 1 to 256 threads and the AWS cost, run by a GitHub Actions workflow that creates and deletes the AWS stack and an Atlas cluster. JSON: Jackson in a GraalVM native image and the start-up of one tool on the JVM, native, jq, Go, Node.js and Python.">
+<title>Open benchmarks: Aurora, DynamoDB, S3, MongoDB Atlas, Firestore, Spanner; Jackson vs jq in GraalVM</title>
+<meta name="description" content="Two open benchmarks with code and raw results. Databases: the same CRUD workload and a queue on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone, MongoDB Atlas, Firestore and Spanner, with p50 latency, throughput from 1 to 256 threads and the cost, run by a GitHub Actions workflow that creates the cloud databases. JSON: Jackson in a GraalVM native image and the start-up of one tool on the JVM, native, jq, Go, Node.js and Python.">
 <link rel="canonical" href="https://krm-demo.github.io/ai-benchmarks/">
-<meta property="og:type" content="website"><meta property="og:title" content="Open benchmarks: Aurora vs DynamoDB vs S3 vs MongoDB Atlas, and Jackson vs jq in GraalVM native image">
-<meta property="og:description" content="Two open benchmarks with code and raw results. Databases: the same CRUD workload on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and MongoDB Atlas, with p50 latency, throughput from 1 to 256 threads and the AWS cost, run by a GitHub Actions workflow that creates and deletes the AWS stack and an Atlas cluster. JSON: Jackson in a GraalVM native image and the start-up of one tool on the JVM, native, jq, Go, Node.js and Python."><meta property="og:url" content="https://krm-demo.github.io/ai-benchmarks/">
+<meta property="og:type" content="website"><meta property="og:title" content="Open benchmarks: Aurora, DynamoDB, S3, MongoDB Atlas, Firestore, Spanner; Jackson vs jq in GraalVM">
+<meta property="og:description" content="Two open benchmarks with code and raw results. Databases: the same CRUD workload and a queue on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone, MongoDB Atlas, Firestore and Spanner, with p50 latency, throughput from 1 to 256 threads and the cost, run by a GitHub Actions workflow that creates the cloud databases. JSON: Jackson in a GraalVM native image and the start-up of one tool on the JVM, native, jq, Go, Node.js and Python."><meta property="og:url" content="https://krm-demo.github.io/ai-benchmarks/">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "ai-benchmarks: CRUD on Aurora, DynamoDB, S3 and MongoDB Atlas; Jackson vs jq in GraalVM", "description": "Two open benchmarks with code and raw results. Databases: the same CRUD workload on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and MongoDB Atlas, with p50 latency, throughput from 1 to 256 threads and the AWS cost, run by a GitHub Actions workflow that creates and deletes the AWS stack and an Atlas cluster. JSON: Jackson in a GraalVM native image and the start-up of one tool on the JVM, native, jq, Go, Node.js and Python.", "url": "https://krm-demo.github.io/ai-benchmarks/", "sameAs": "https://github.com/krm-demo/ai-benchmarks", "creator": {"@type": "Person", "name": "krm-demo", "url": "https://krm-demo.org/"}, "keywords": ["benchmark", "Aurora Serverless v2", "PostgreSQL", "MySQL", "DynamoDB", "Amazon S3", "S3 Express One Zone", "MongoDB Atlas", "H2", "latency", "throughput", "optimistic locking", "GitHub Actions", "CloudFormation", "OIDC", "Jackson", "GraalVM native image", "jq", "JSON"], "isAccessibleForFree": true, "dateModified": "2026-12-28T14:21:42Z", "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://krm-demo.github.io/ai-benchmarks/runs/2026-12-28-52305879391-10000/results.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://krm-demo.github.io/ai-benchmarks/runs/2026-12-07-47753846452-10000/results.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://krm-demo.github.io/ai-benchmarks/runs/2026-12-07-47731741070-10000/results.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://krm-demo.github.io/ai-benchmarks/runs/2026-12-07-47723184532-10000/results.json"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "ai-benchmarks: CRUD on Aurora, DynamoDB, S3, MongoDB Atlas, Firestore and Spanner; Jackson vs jq in GraalVM", "description": "Two open benchmarks with code and raw results. Databases: the same CRUD workload and a queue on Aurora Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone, MongoDB Atlas, Firestore and Spanner, with p50 latency, throughput from 1 to 256 threads and the cost, run by a GitHub Actions workflow that creates the cloud databases. JSON: Jackson in a GraalVM native image and the start-up of one tool on the JVM, native, jq, Go, Node.js and Python.", "url": "https://krm-demo.github.io/ai-benchmarks/", "sameAs": "https://github.com/krm-demo/ai-benchmarks", "creator": {"@type": "Person", "name": "krm-demo", "url": "https://krm-demo.org/"}, "keywords": ["benchmark", "Aurora Serverless v2", "PostgreSQL", "MySQL", "DynamoDB", "Amazon S3", "S3 Express One Zone", "MongoDB Atlas", "Firestore", "Spanner", "H2", "latency", "throughput", "optimistic locking", "GitHub Actions", "CloudFormation", "OIDC", "Jackson", "GraalVM native image", "jq", "JSON"], "isAccessibleForFree": true, "dateModified": "2026-12-28T14:21:42Z", "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://krm-demo.github.io/ai-benchmarks/runs/2026-12-28-52305879391-10000/results.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://krm-demo.github.io/ai-benchmarks/runs/2026-12-07-47753846452-10000/results.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://krm-demo.github.io/ai-benchmarks/runs/2026-12-07-47731741070-10000/results.json"}, {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://krm-demo.github.io/ai-benchmarks/runs/2026-12-07-47723184532-10000/results.json"}]}</script>
 <style>
 :root{--surface:#fff;--text:#191919;--muted:#666;--line:#e3e3e3;--soft:#f6f6f6;--bar:#257de0;--link:#1a64b8;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--surface:#191919;--text:#efefef;--muted:#9c9c9c;--line:#333;--soft:#222;--bar:#338ced;--link:#6aaaf0;color-scheme:dark}}
@@ -30,7 +30,7 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:1rem;color:v
 </style>
 </head><body>
 <nav><a href="https://krm-demo.org/">krm-demo.org</a> › ai-benchmarks</nav>
-<h1>ai-benchmarks: databases on AWS and JSON in a GraalVM native image</h1>
+<h1>ai-benchmarks: databases in the cloud and JSON in a GraalVM native image</h1>
 <p class="lead">Two open benchmarks, each with its code, the GitHub Actions workflows that run it, the raw results,
 and an article on <a href="https://krm-demo.org/">krm-demo.org</a> that tells the story behind the numbers.
 How to build and run them yourself: <a href="https://github.com/krm-demo/ai-benchmarks#readme">the README of the repository</a>.</p>
@@ -60,18 +60,20 @@ from 1 to 256 threads, checks the optimistic lock with a race, lets all pollers 
 <a href="https://krm-demo.org/crud-benchmark.en.html"><strong>What does the cruiser Aurora dream of? CRUD on thirteen storages, one thread and 256</strong></a>
 (<a href="https://krm-demo.org/crud-benchmark.ru.html" hreflang="ru">«Что тебе снится, крейсер Аврора?» по-русски</a>). The code and how to run
 it yourself: <a href="https://github.com/krm-demo/ai-benchmarks/tree/main/aurora-dynamodb-s3">aurora-dynamodb-s3</a> on GitHub.</p>
-<p><a href="#workflow">How the GitHub Actions workflow creates and deletes the whole cloud stack</a> ·
+<p><a href="#workflow">How the GitHub Actions workflow creates and deletes the cloud databases</a> ·
 <a href="#latest">results of the latest run</a> · <a href="#runs">every run</a></p>
 
-<h3 id="workflow">GitHub Actions example: spin up Aurora, DynamoDB, S3 and a MongoDB Atlas cluster for a benchmark, then tear it all down</h3>
+<h3 id="workflow">GitHub Actions example: spin up Aurora, DynamoDB, S3, a MongoDB Atlas cluster and Spanner for a benchmark, then tear it all down</h3>
 <p>Every number on this page comes from one manually started workflow,
 <a href="https://github.com/krm-demo/ai-benchmarks/blob/main/.github/workflows/aurora-benchmark.yml"><code>aurora-benchmark.yml</code></a>.
 It is a working example of running integration tests or benchmarks against real managed databases from
-GitHub Actions, paying only for the minutes of the run and leaving nothing behind:</p>
+GitHub Actions. What is paid by the hour exists for the run alone; only the AWS stack stays until one more workflow deletes it:</p>
 <ol>
-<li><strong>Signs in to AWS through GitHub OIDC</strong>: no access keys are stored anywhere. The role
+<li><strong>Signs in to AWS and Google Cloud through GitHub OIDC</strong>: no access keys are stored anywhere. The AWS role
 (<a href="https://github.com/krm-demo/ai-benchmarks/blob/main/infra/github-role.yaml">infra/github-role.yaml</a>) trusts only branches of this repository
-and may touch only the benchmark's own resources.</li>
+and may touch only the benchmark's own resources; Google lets in the branch <code>main</code> only
+(<a href="https://github.com/krm-demo/ai-benchmarks/blob/main/aurora-dynamodb-s3/infra/google/bootstrap.sh">bootstrap.sh</a>). Before anything that costs money it checks that the
+empty Firestore database, which is there all the time, is ready.</li>
 <li><strong>Asks MongoDB Atlas for a fresh M10 cluster first</strong> (the Atlas Administration API v2 with a service account,
 <a href="https://github.com/krm-demo/ai-benchmarks/blob/main/.github/actions/atlas/action.yml">.github/actions/atlas</a>), because it takes about ten minutes,
 and gets everything else ready meanwhile. Clusters left behind by an earlier failed run are deleted on the way.</li>
@@ -83,15 +85,19 @@ It creates them when missing, updates them when the template changed, and starts
 <li><strong>Opens the database ports for the IP of this runner only</strong>, and does the same in the Atlas access list
 with a database user that has a random password and expires by itself after a day. Connection strings reach the
 test as masked environment variables.</li>
+<li><strong>Creates the smallest Spanner instance last</strong>
+(<a href="https://github.com/krm-demo/ai-benchmarks/blob/main/.github/actions/google-cloud/action.yml">.github/actions/google-cloud</a>): it is ready in seconds and paid
+while it exists.</li>
 <li><strong>Runs the benchmark</strong> (JUnit, the same scenario on every target) and publishes the report on the run's
 summary page, as an artifact, and on this site.</li>
-<li><strong>Cleans up with <code>if: always()</code></strong>, also after a failure or a cancel: the ports are closed again and the
-Atlas cluster, its user and its access list entry are deleted. Aurora pauses itself after 15 idle minutes, so between
-runs the stack costs about $8 a month.</li>
+<li><strong>Cleans up with <code>if: always()</code></strong>, also after a failure or a cancel: the Spanner instance is deleted, the ports are
+closed again, and the Atlas cluster, its user and its access list entry are deleted. Aurora pauses itself after 15 idle minutes, and
+the AWS stack costs about $8 a month until <code>aurora.yml</code> (down) deletes it.</li>
 </ol>
 <p>Separate manual workflows <a href="https://github.com/krm-demo/ai-benchmarks/blob/main/.github/workflows/aurora.yml">aurora.yml</a>
-(status, up, start, stop, down) and <a href="https://github.com/krm-demo/ai-benchmarks/blob/main/.github/workflows/atlas.yml">atlas.yml</a> (status, down)
-manage the same resources without a benchmark. Actions are pinned by commit SHA, and the AWS token goes only to the job
+(status, up, start, stop, down), <a href="https://github.com/krm-demo/ai-benchmarks/blob/main/.github/workflows/atlas.yml">atlas.yml</a> (status, down) and
+<a href="https://github.com/krm-demo/ai-benchmarks/blob/main/.github/workflows/google-cloud.yml">google-cloud.yml</a> (status, spanner-down, firestore-updates)
+manage the same resources without a benchmark. Actions are pinned by commit SHA, and the sign-in token goes only to the job
 that needs it.</p>
 
 
@@ -100,13 +106,14 @@ that needs it.</p>
 us-east-1, the load from a GitHub Actions runner.
 The optimistic-lock race (16 threads update one order from the same version):
 passed on every target ✅.
-What the run cost: about $0.75.
+What the run cost by its own estimate: about $0.75.
 Everything else (latency p50/p99 and throughput by threads for each target, the method, the cost by service):
 <a href="runs/2026-12-28-52305879391-10000/">the full report of this run</a> · raw data: <a href="runs/2026-12-28-52305879391-10000/results.json">results.json</a>.</p>
 
 <h4>The cloud targets at a glance</h4>
-<p class="muted">Cloud numbers include the network round trip from the runner to AWS
-(about 65 ms here): compare them with each other, not with the local ones.</p>
+<p class="muted">Cloud numbers include the network round trip from the runner to Northern Virginia, where all these databases stand
+(about 65 ms here): compare them with each other, not with the local ones. The most threads are not the same for every target
+(64 to 256), so the best throughput of a target shows what it gives at its own limit, not which one is faster.</p>
 <div class="charts"><figure><figcaption>Update with a version check: median latency at one thread, ms (lower is better)</figcaption>
 <svg viewBox="0 0 550 246" width="100%" role="img" aria-label="ms"><path class="bar" d="M150,8.0 h118.6 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-118.6 z"><title>Aurora PostgreSQL: 66.0 ms</title></path><text x="142" y="22.0" text-anchor="end">Aurora PostgreSQL</text><text x="278.6" y="22.0">66.0</text><path class="bar" d="M150,38.0 h135.2 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-135.2 z"><title>Aurora MySQL: 74.9 ms</title></path><text x="142" y="52.0" text-anchor="end">Aurora MySQL</text><text x="295.2" y="52.0">74.9</text><path class="bar" d="M150,68.0 h128.2 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-128.2 z"><title>DynamoDB: 71.1 ms</title></path><text x="142" y="82.0" text-anchor="end">DynamoDB</text><text x="288.2" y="82.0">71.1</text><path class="bar" d="M150,98.0 h326.0 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-326.0 z"><title>S3: 177.5 ms</title></path><text x="142" y="112.0" text-anchor="end">S3</text><text x="486.0" y="112.0">177.5</text><path class="bar" d="M150,128.0 h261.6 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-261.6 z"><title>S3 Express One Zone: 142.9 ms</title></path><text x="142" y="142.0" text-anchor="end">S3 Express One Zone</text><text x="421.6" y="142.0">142.9</text><path class="bar" d="M150,158.0 h129.6 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-129.6 z"><title>MongoDB Atlas: 71.9 ms</title></path><text x="142" y="172.0" text-anchor="end">MongoDB Atlas</text><text x="289.6" y="172.0">71.9</text><path class="bar" d="M150,188.0 h270.3 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-270.3 z"><title>Firestore: 147.5 ms</title></path><text x="142" y="202.0" text-anchor="end">Firestore</text><text x="430.3" y="202.0">147.5</text><path class="bar" d="M150,218.0 h256.0 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-256.0 z"><title>Spanner: 139.9 ms</title></path><text x="142" y="232.0" text-anchor="end">Spanner</text><text x="416.0" y="232.0">139.9</text></svg></figure><figure><figcaption>Load by id: median latency at one thread, ms (lower is better)</figcaption>
 <svg viewBox="0 0 550 246" width="100%" role="img" aria-label="ms"><path class="bar" d="M150,8.0 h226.1 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-226.1 z"><title>Aurora PostgreSQL: 63.5 ms</title></path><text x="142" y="22.0" text-anchor="end">Aurora PostgreSQL</text><text x="386.1" y="22.0">63.5</text><path class="bar" d="M150,38.0 h237.6 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-237.6 z"><title>Aurora MySQL: 66.7 ms</title></path><text x="142" y="52.0" text-anchor="end">Aurora MySQL</text><text x="397.6" y="52.0">66.7</text><path class="bar" d="M150,68.0 h249.5 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-249.5 z"><title>DynamoDB: 70.0 ms</title></path><text x="142" y="82.0" text-anchor="end">DynamoDB</text><text x="409.5" y="82.0">70.0</text><path class="bar" d="M150,98.0 h326.0 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-326.0 z"><title>S3: 91.1 ms</title></path><text x="142" y="112.0" text-anchor="end">S3</text><text x="486.0" y="112.0">91.1</text><path class="bar" d="M150,128.0 h261.1 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-261.1 z"><title>S3 Express One Zone: 73.2 ms</title></path><text x="142" y="142.0" text-anchor="end">S3 Express One Zone</text><text x="421.1" y="142.0">73.2</text><path class="bar" d="M150,158.0 h246.7 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-246.7 z"><title>MongoDB Atlas: 69.2 ms</title></path><text x="142" y="172.0" text-anchor="end">MongoDB Atlas</text><text x="406.7" y="172.0">69.2</text><path class="bar" d="M150,188.0 h242.4 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-242.4 z"><title>Firestore: 68.0 ms</title></path><text x="142" y="202.0" text-anchor="end">Firestore</text><text x="402.4" y="202.0">68.0</text><path class="bar" d="M150,218.0 h238.4 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-238.4 z"><title>Spanner: 66.9 ms</title></path><text x="142" y="232.0" text-anchor="end">Spanner</text><text x="398.4" y="232.0">66.9</text></svg></figure><figure><figcaption>Load by id: the most operations per second, 1–256 threads (higher is better)</figcaption>
