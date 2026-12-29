@@ -39,7 +39,7 @@ This prepares the project $PROJECT ($NUMBER) for the benchmark of $REPOSITORY. W
        - use and delete the Spanner instances named $SPANNER_PREFIX…, no others
   4. lets GitHub Actions of $REPOSITORY, branch main only, become that account: the identity pool $POOL
 It costs nothing now: an empty Firestore database is free, and it makes no Spanner instance.
-A run of the benchmark costs money: about \$0.07-0.15 for Firestore, and \$0.09 an hour (one hour at least) for the
+A run of the benchmark costs money: about \$0.07-0.16 for Firestore, and \$0.09 an hour (one hour at least) for the
 smallest Spanner instance, which the run creates and deletes. Google cannot limit by a right how big an instance is.
 
 END

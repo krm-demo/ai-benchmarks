@@ -4,7 +4,7 @@ The databases of this benchmark are disposable. Delete them whenever they are no
 command creates them again, runs the benchmark and publishes the results.
 
 **State on 2026-12-28, after the full run:** the AWS stack is deleted, there is no Atlas cluster and no Spanner instance, so nothing here
-costs money. The one-time setup (role, Atlas service account, variables, secrets, [Google Cloud](#google-cloud-firestore-and-spanner-once)) is in place.
+costs money (looked up again [that evening](https://github.com/krm-demo/ai-benchmarks/actions/runs/52404043526): no stack in AWS). The one-time setup (role, Atlas service account, variables, secrets, [Google Cloud](#google-cloud-firestore-and-spanner-once)) is in place.
 The [full run](https://github.com/krm-demo/ai-benchmarks/actions/runs/52305879391) took all thirteen targets with 10 000 orders.
 
 ## The next round, step by step
@@ -32,11 +32,11 @@ or in the browser: [Actions → aurora-benchmark](https://github.com/krm-demo/ai
 1. asks MongoDB Atlas for a new M10 cluster;
 2. creates the AWS stack `aurora-benchmark` when it is missing (about 10 minutes): both Aurora
    clusters, the DynamoDB table, both S3 buckets, the security group, new passwords;
-3. opens both for its own IP only, creates a Spanner instance, runs the benchmark, deletes the instance, closes the ports;
+3. opens both Aurora clusters and Atlas for its own IP only, creates a Spanner instance, runs the benchmark, deletes the instance, closes the ports;
 4. deletes the Atlas cluster and publishes the results to https://krm-demo.github.io/ai-benchmarks/.
 
-It takes about an hour and costs about $0.80 (on 2026-12-28: 49 minutes; AWS 0.45, Atlas 0.08, Firestore 0.07–0.16, Spanner
-0.09). Atlas, Firestore and Spanner cost nothing between runs. **The AWS stack
+It takes about an hour and costs about $0.80 (on 2026-12-28: 49 minutes and $0.78; AWS 0.45, Atlas 0.08, Firestore 0.07–0.16, Spanner
+0.09). The report of the run says a few cents less: [why](README.md#cost). Atlas, Firestore and Spanner cost nothing between runs. **The AWS stack
 stays and costs about $8 a month until it is deleted.** For a cheap try use the input `orders` = 1000.
 
 ## Delete the AWS part after a run
@@ -96,7 +96,7 @@ By the owner of the Google project. It costs nothing by itself.
 
 **The plan of load by id.** Firestore makes no index on `_id` by itself, and Google's pages do not say whether a
 search by `_id` needs one. The try of 2026-12-28 answered it: the plan reads the document by its key (`VALUES`, `FETCH`), it does not
-scan the table, so no index is needed and a full run stays at $0.07–0.15. If a later log shows `TableScan`, add the line
+scan the table, so no index is needed and a full run stays at $0.07–0.16. If a later log shows `TableScan`, add the line
 `index _id` to `bootstrap.sh` and run it again before a full run: it would cost about $2.
 
 **The update of Firestore** can be raced alone, for less than a cent:
@@ -170,7 +170,8 @@ gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=spanne
 | what | state |
 |---|---|
 | `aurora` `down` | worked on 2026-12-22 ([run](https://github.com/krm-demo/ai-benchmarks/actions/runs/51097610133)), 15 minutes; a look at the account afterwards found nothing left of the stack |
-| `aurora` `status` without a stack, `atlas` `status` | worked on 2026-12-22 |
+| `aurora` `status` without a stack, `atlas` `status` | worked on 2026-12-22 and 2026-12-28 |
+| the sign-in to AWS with `configure-aws-credentials` 6.3.3 | worked in [`aurora` `status`](https://github.com/krm-demo/ai-benchmarks/actions/runs/52404043526) on 2026-12-28; the full run used the version before it |
 | creating the stack from nothing and a full run with Atlas | worked on 2026-12-06 and 2026-12-07, with the template and code of that time |
 | creating the stack from the current template (the index `byAccount`), and the current code against the cloud | worked in the [full run of 2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52305879391) |
 | `aurora` `down` after it | worked on 2026-12-28; it wakes both Aurora clusters for about ten minutes, $0.06 |
@@ -182,7 +183,8 @@ gh workflow run google-cloud.yml --repo krm-demo/ai-benchmarks -f command=spanne
 | the race of the pollers: PostgreSQL, MySQL, H2, MongoDB, DynamoDB Local | tested in every build |
 | the race of the pollers: Spanner, Firestore | tested in every build against the emulator and the embedded `mongod`, and against the services with 1 000 orders in the run of 2026-12-28: each order once |
 | the race of the pollers: S3 | tested in every build against a stand-in in the test, and against S3 and S3 Express in the full run of 2026-12-28: each order once |
-| the race of the pollers in the cloud: its speed on a full table | [measured](README.md#taking-orders-a-table-as-a-queue) in the full run of 2026-12-28. Firestore and Aurora MySQL without `SKIP LOCKED` do not finish in two minutes and are stopped |
+| the race of the pollers in the cloud: its speed on a full table | [measured](README.md#taking-orders-a-table-as-a-queue) in the full run of 2026-12-28. Two races do not finish in two minutes and are stopped: Firestore, and Aurora MySQL without `SKIP LOCKED` |
+| why only about five of the hundred pollers of Firestore are at work at once | **not found out** |
 | S3 without `Expect: 100-continue`, a table filled and emptied many times | **not tested** |
 | the sign-in to Google, the real Firestore and Spanner with 1 000 orders | worked in [a run of 2026-12-28](https://github.com/krm-demo/ai-benchmarks/actions/runs/52286906936), about $0.12, but for the race of Firestore: its `updateOne` let up to 16 of 16 threads win |
 | an update of Firestore in a transaction | [raced against the real Firestore](https://github.com/krm-demo/ai-benchmarks/actions/runs/52293653306) on 2026-12-28: one winner in each of 20 rounds |

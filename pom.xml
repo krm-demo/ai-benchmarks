@@ -25,7 +25,7 @@
     <description>Benchmarks of krm-demo: every module of the repository</description>
 
     <modules>
-        <!-- «Что тебе снится, крейсер Аврора?»: CRUD on Aurora, DynamoDB, S3, MongoDB Atlas and local twins -->
+        <!-- «Что тебе снится, крейсер Аврора?»: CRUD and a queue on Aurora, DynamoDB, S3, MongoDB Atlas, Firestore, Spanner and local twins -->
         <module>aurora-dynamodb-s3</module>
         <!-- Jackson in a GraalVM native image, plain and with Spring Boot; json-table and its benchmark -->
         <module>json-benchmark</module>

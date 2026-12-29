@@ -384,7 +384,7 @@ final class BenchReport {
             - *p99*: 1 in 100 was slower; the first cells also carry the warm-up (JIT, caches, a database waking up);
             - *ops/s*: the operations of a step / its time on the clock.
 
-            The cloud numbers include the round trip from the GitHub runner (Azure) to AWS,
+            The cloud numbers include the round trip from the GitHub runner (in Azure, sometimes in AWS) to AWS,
             for Firestore and Spanner to Google Cloud (us-east4, Northern Virginia, next to AWS us-east-1). Where
             the runner is changes from run to run, and with it *ping*: compare the cloud lines
             with the *ping* of the same run. The local targets cost nothing and need no network, but

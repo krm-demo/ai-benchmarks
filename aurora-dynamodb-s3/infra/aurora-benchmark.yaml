@@ -3,7 +3,7 @@ Description: >-
   ai-benchmarks / aurora-dynamodb-s3: the cloud databases of the benchmark
   (.github/workflows/aurora-benchmark.yml).
   Aurora Serverless v2 PostgreSQL and Aurora Serverless v2 MySQL that pause themselves when
-  idle (0 ACU: only storage is paid), a DynamoDB table on demand, an S3 bucket and an S3 Express
+  idle (0 ACU: storage, the public address and the password are still paid), a DynamoDB table on demand, an S3 bucket and an S3 Express
   One Zone directory bucket. The workflow deploys this stack itself (a no-op when nothing
   changed), so a deleted stack comes back on the next run.
 

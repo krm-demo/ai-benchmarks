@@ -300,13 +300,14 @@ def landing_results(r, d):
 {esc(d.get("region") or "")}, the load from a GitHub Actions runner.
 The optimistic-lock race (16 threads update one order from the same version):
 {"passed on every target ✅" if race_ok else "failed on some target ❌" if race_ok is False else "not run"}.
-{"What the run cost: about $" + f"{cost:.2f}." if cost is not None else ""}
+{"What the run cost by its own estimate: about $" + f"{cost:.2f}." if cost is not None else ""}
 Everything else (latency p50/p99 and throughput by threads for each target, the method, the cost by service):
 <a href="{page_link}">the full report of this run</a> · raw data: <a href="{esc(r["results"])}">results.json</a>.</p>
 
 <h4>The cloud targets at a glance</h4>
-<p class="muted">Cloud numbers include the network round trip from the runner to AWS
-(about {num(latency(cloud[0], ops[0]) if cloud and ops else None)} ms here): compare them with each other, not with the local ones.</p>
+<p class="muted">Cloud numbers include the network round trip from the runner to Northern Virginia, where all these databases stand
+(about {num(latency(cloud[0], ops[0]) if cloud and ops else None)} ms here): compare them with each other, not with the local ones. The most threads are not the same for every target
+(64 to 256), so the best throughput of a target shows what it gives at its own limit, not which one is faster.</p>
 <div class="charts">{"".join(charts)}</div>
 
 <h4>Latency: one thread, median (p50) of one operation, ms</h4>
@@ -329,6 +330,7 @@ for r in runs:
         continue
     day = (r["writtenAt"] or "")[:10]
     names = ", ".join(pretty(n) for n in r["targets"])
+    clouds = ", ".join(pretty(t["name"]) for t in data[r["folder"]].get("targets", []) if t.get("kind") == "cloud")
     body = f"""<nav><a href="../../">ai-benchmarks</a> › run of {esc(day)}</nav>
 <h1>CRUD benchmark run of {esc(day)}: {r["loadOrders"] or 0:,} orders on {len(r["targets"])} storages</h1>
 <p class="lead">Latency and throughput of create, load, update with a version check, search and delete on {esc(names)}.
@@ -340,7 +342,7 @@ The story behind the numbers: the article <a href="{ARTICLE_CRUD["en"]}">What do
 """
     pathlib.Path("runs", r["folder"], "index.html").write_text(page(
         f"runs/{r['folder']}/",
-        f"CRUD benchmark run {day}: Aurora, DynamoDB, S3, MongoDB Atlas — latency and throughput",
+        f"CRUD benchmark run {day}: {clouds or names} — latency and throughput",
         f"Benchmark run of {day}: CRUD latency (p50, p99) and throughput from 1 to 256 threads on {names}"
         f"{', AWS ' + r['region'] if r['region'] else ''}.",
         body), encoding="utf-8")
@@ -360,19 +362,19 @@ rows = "\n".join(
         run=f" · <a href=\"{esc(r['run'])}\">run</a>" if r["run"] else "")
     for r in runs)
 
-TITLE = "Open benchmarks: Aurora vs DynamoDB vs S3 vs MongoDB Atlas, and Jackson vs jq in GraalVM native image"
-DESCRIPTION = ("Two open benchmarks with code and raw results. Databases: the same CRUD workload on Aurora "
-               "Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone and MongoDB Atlas, with "
-               "p50 latency, throughput from 1 to 256 threads and the AWS cost, run by a GitHub Actions workflow "
-               "that creates and deletes the AWS stack and an Atlas cluster. JSON: Jackson in a GraalVM native "
+TITLE = "Open benchmarks: Aurora, DynamoDB, S3, MongoDB Atlas, Firestore, Spanner; Jackson vs jq in GraalVM"
+DESCRIPTION = ("Two open benchmarks with code and raw results. Databases: the same CRUD workload and a queue on Aurora "
+               "Serverless v2 PostgreSQL and MySQL, DynamoDB, S3, S3 Express One Zone, MongoDB Atlas, Firestore and Spanner, with "
+               "p50 latency, throughput from 1 to 256 threads and the cost, run by a GitHub Actions workflow "
+               "that creates the cloud databases. JSON: Jackson in a GraalVM native "
                "image and the start-up of one tool on the JVM, native, jq, Go, Node.js and Python.")
 dataset = {
     "@context": "https://schema.org", "@type": "Dataset",
-    "name": "ai-benchmarks: CRUD on Aurora, DynamoDB, S3 and MongoDB Atlas; Jackson vs jq in GraalVM",
+    "name": "ai-benchmarks: CRUD on Aurora, DynamoDB, S3, MongoDB Atlas, Firestore and Spanner; Jackson vs jq in GraalVM",
     "description": DESCRIPTION, "url": SITE, "sameAs": REPO,
     "creator": {"@type": "Person", "name": "krm-demo", "url": HOME},
     "keywords": ["benchmark", "Aurora Serverless v2", "PostgreSQL", "MySQL", "DynamoDB", "Amazon S3",
-                 "S3 Express One Zone", "MongoDB Atlas", "H2", "latency", "throughput", "optimistic locking",
+                 "S3 Express One Zone", "MongoDB Atlas", "Firestore", "Spanner", "H2", "latency", "throughput", "optimistic locking",
                  "GitHub Actions", "CloudFormation", "OIDC", "Jackson", "GraalVM native image", "jq", "JSON"],
     "isAccessibleForFree": True,
     "dateModified": runs[0]["writtenAt"] if runs else None,
@@ -380,7 +382,7 @@ dataset = {
                      for r in runs],
 }
 body = f"""<nav><a href="{HOME}">krm-demo.org</a> › ai-benchmarks</nav>
-<h1>ai-benchmarks: databases on AWS and JSON in a GraalVM native image</h1>
+<h1>ai-benchmarks: databases in the cloud and JSON in a GraalVM native image</h1>
 <p class="lead">Two open benchmarks, each with its code, the GitHub Actions workflows that run it, the raw results,
 and an article on <a href="{HOME}">krm-demo.org</a> that tells the story behind the numbers.
 How to build and run them yourself: <a href="{REPO}#readme">the README of the repository</a>.</p>
@@ -410,18 +412,20 @@ from 1 to 256 threads, checks the optimistic lock with a race, lets all pollers 
 <a href="{ARTICLE_CRUD["en"]}"><strong>What does the cruiser Aurora dream of? CRUD on thirteen storages, one thread and 256</strong></a>
 (<a href="{ARTICLE_CRUD["ru"]}" hreflang="ru">«Что тебе снится, крейсер Аврора?» по-русски</a>). The code and how to run
 it yourself: <a href="{REPO}/tree/main/aurora-dynamodb-s3">aurora-dynamodb-s3</a> on GitHub.</p>
-<p><a href="#workflow">How the GitHub Actions workflow creates and deletes the whole cloud stack</a> ·
+<p><a href="#workflow">How the GitHub Actions workflow creates and deletes the cloud databases</a> ·
 <a href="#latest">results of the latest run</a> · <a href="#runs">every run</a></p>
 
-<h3 id="workflow">GitHub Actions example: spin up Aurora, DynamoDB, S3 and a MongoDB Atlas cluster for a benchmark, then tear it all down</h3>
+<h3 id="workflow">GitHub Actions example: spin up Aurora, DynamoDB, S3, a MongoDB Atlas cluster and Spanner for a benchmark, then tear it all down</h3>
 <p>Every number on this page comes from one manually started workflow,
 <a href="{REPO}/blob/main/.github/workflows/aurora-benchmark.yml"><code>aurora-benchmark.yml</code></a>.
 It is a working example of running integration tests or benchmarks against real managed databases from
-GitHub Actions, paying only for the minutes of the run and leaving nothing behind:</p>
+GitHub Actions. What is paid by the hour exists for the run alone; only the AWS stack stays until one more workflow deletes it:</p>
 <ol>
-<li><strong>Signs in to AWS through GitHub OIDC</strong>: no access keys are stored anywhere. The role
+<li><strong>Signs in to AWS and Google Cloud through GitHub OIDC</strong>: no access keys are stored anywhere. The AWS role
 (<a href="{REPO}/blob/main/infra/github-role.yaml">infra/github-role.yaml</a>) trusts only branches of this repository
-and may touch only the benchmark's own resources.</li>
+and may touch only the benchmark's own resources; Google lets in the branch <code>main</code> only
+(<a href="{REPO}/blob/main/aurora-dynamodb-s3/infra/google/bootstrap.sh">bootstrap.sh</a>). Before anything that costs money it checks that the
+empty Firestore database, which is there all the time, is ready.</li>
 <li><strong>Asks MongoDB Atlas for a fresh M10 cluster first</strong> (the Atlas Administration API v2 with a service account,
 <a href="{REPO}/blob/main/.github/actions/atlas/action.yml">.github/actions/atlas</a>), because it takes about ten minutes,
 and gets everything else ready meanwhile. Clusters left behind by an earlier failed run are deleted on the way.</li>
@@ -433,15 +437,19 @@ It creates them when missing, updates them when the template changed, and starts
 <li><strong>Opens the database ports for the IP of this runner only</strong>, and does the same in the Atlas access list
 with a database user that has a random password and expires by itself after a day. Connection strings reach the
 test as masked environment variables.</li>
+<li><strong>Creates the smallest Spanner instance last</strong>
+(<a href="{REPO}/blob/main/.github/actions/google-cloud/action.yml">.github/actions/google-cloud</a>): it is ready in seconds and paid
+while it exists.</li>
 <li><strong>Runs the benchmark</strong> (JUnit, the same scenario on every target) and publishes the report on the run's
 summary page, as an artifact, and on this site.</li>
-<li><strong>Cleans up with <code>if: always()</code></strong>, also after a failure or a cancel: the ports are closed again and the
-Atlas cluster, its user and its access list entry are deleted. Aurora pauses itself after 15 idle minutes, so between
-runs the stack costs about $8 a month.</li>
+<li><strong>Cleans up with <code>if: always()</code></strong>, also after a failure or a cancel: the Spanner instance is deleted, the ports are
+closed again, and the Atlas cluster, its user and its access list entry are deleted. Aurora pauses itself after 15 idle minutes, and
+the AWS stack costs about $8 a month until <code>aurora.yml</code> (down) deletes it.</li>
 </ol>
 <p>Separate manual workflows <a href="{REPO}/blob/main/.github/workflows/aurora.yml">aurora.yml</a>
-(status, up, start, stop, down) and <a href="{REPO}/blob/main/.github/workflows/atlas.yml">atlas.yml</a> (status, down)
-manage the same resources without a benchmark. Actions are pinned by commit SHA, and the AWS token goes only to the job
+(status, up, start, stop, down), <a href="{REPO}/blob/main/.github/workflows/atlas.yml">atlas.yml</a> (status, down) and
+<a href="{REPO}/blob/main/.github/workflows/google-cloud.yml">google-cloud.yml</a> (status, spanner-down, firestore-updates)
+manage the same resources without a benchmark. Actions are pinned by commit SHA, and the sign-in token goes only to the job
 that needs it.</p>
 
 {landing_results(latest, data[latest["folder"]]) if latest else ""}

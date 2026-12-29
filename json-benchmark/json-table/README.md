@@ -128,14 +128,14 @@ They print `createdAt` as it is written in the input, while Java parses it into 
 
 ## Benchmark
 
-The [`json-table-bench`](../../.github/workflows/json-table-bench.yml) workflow times all nine candidates:
+The [`json-table-bench`](../../.github/workflows/json-table-bench.yml) workflow times eleven candidates:
 the same jar on Corretto 25, Oracle JDK 25, Zulu 25 and GraalVM 25, the GraalVM native executable,
-the jq script, Go, Node.js 24, Python 3.14 and th-tool (its native binary and JBang).
+the jq script, Go, Node.js 24, Python 3.14 and th-tool (its native binary, and on the JVM through JBang).
 
 ### Where the results are
 
 **[Latest benchmark report](https://github.com/krm-demo/ai-benchmarks/releases/latest)**, published as a GitHub Release.
-[All reports](https://github.com/krm-demo/ai-benchmarks/releases): the 5 newest are kept.
+[All reports](https://github.com/krm-demo/ai-benchmarks/releases): the 5 newest are kept, and №9, which the article quotes.
 
 Each report has the result tables for every platform and input size, how many times the native
 executable beats the JVM, the sources at that commit, the sample input and output, the machine and
@@ -150,7 +150,7 @@ summaries and artifacts after 90 days, so the release is the copy that stays.
 - **Automatically:** on every push to `main` that changes code under `json-table/` or the workflow itself;
   changes to Markdown files and `docs/` do not start it.
 
-A run takes about 10 minutes.
+The runs of December 2026 took from 10 to 45 minutes.
 
 ### How it works
 
@@ -167,13 +167,13 @@ json-table-bench
     ├── download the results of every job
     ├── build one combined report (bench-report.py)
     ├── write it to the run summary and publish it as release json-table-bench-<run number>
-    └── delete benchmark releases older than the 5 newest
+    └── delete benchmark releases older than the 5 newest (№9 stays)
 ```
 
 Numbers are comparable only inside one table column: each job gets a different machine.
 Shared CI machines are noisy, the macOS ones most of all.
 
-### What we saw (November 2026)
+### What we saw (November 2026, and the same in the run of 2026-12-12)
 
 - Go was the fastest at every input size and on every platform.
 - Corretto, Oracle JDK and Zulu could not be told apart.
@@ -181,6 +181,7 @@ Shared CI machines are noisy, the macOS ones most of all.
   (somewhat less on macOS), on a par with jq.
 - On 100,000 objects the native executable and the JVMs were close, and Node.js was about twice as fast as both.
 - jq fell far behind on large inputs, because the table layout is written in the jq language.
+- th-tool, which joined in December, starts in under 0.1 s as a native binary and in 1-2 s through JBang; its native binary is the slowest of all on 100,000 objects.
 
 ## Which technology for which job
 

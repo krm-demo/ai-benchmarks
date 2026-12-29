@@ -46,11 +46,11 @@ in jq + bash, Go, Node.js, Python and as a th-tool template, and all of them pri
 
 The [`json-table-bench`](../.github/workflows/json-table-bench.yml) workflow times them on three platforms
 and three input sizes and publishes the combined report as a **[GitHub Release](https://github.com/krm-demo/ai-benchmarks/releases/latest)**.
-Releases are permanent; workflow runs and their summaries are deleted by GitHub after 90 days.
+A release stays when GitHub deletes the workflow run and its summary, after 90 days.
 
 - **Run it:** Actions, [`json-table-bench`](https://github.com/krm-demo/ai-benchmarks/actions/workflows/json-table-bench.yml), *Run workflow*;
   it also runs on every push to `main` that changes code under `json-table/`.
-- **Read it:** [the latest release](https://github.com/krm-demo/ai-benchmarks/releases/latest); the 5 newest reports are kept.
+- **Read it:** [the latest release](https://github.com/krm-demo/ai-benchmarks/releases/latest); the 5 newest reports are kept, and №9, which the article quotes.
 - **Understand it:** how the benchmark works and which technology suits which job: [json-table/README.md](json-table/README.md#benchmark).
 
 ## Workflows
