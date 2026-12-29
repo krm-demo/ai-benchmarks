@@ -135,7 +135,7 @@ the jq script, Go, Node.js 24, Python 3.14 and th-tool (its native binary, and o
 ### Where the results are
 
 **[Latest benchmark report](https://github.com/krm-demo/ai-benchmarks/releases/latest)**, published as a GitHub Release.
-[All reports](https://github.com/krm-demo/ai-benchmarks/releases): the 5 newest are kept, and №9, which the article quotes.
+[All reports](https://github.com/krm-demo/ai-benchmarks/releases): the 5 newest are kept, and №9 and №12, which the article quotes.
 
 Each report has the result tables for every platform and input size, how many times the native
 executable beats the JVM, the sources at that commit, the sample input and output, the machine and
@@ -167,7 +167,7 @@ json-table-bench
     ├── download the results of every job
     ├── build one combined report (bench-report.py)
     ├── write it to the run summary and publish it as release json-table-bench-<run number>
-    └── delete benchmark releases older than the 5 newest (№9 stays)
+    └── delete benchmark releases older than the 5 newest (№9 and №12 stay)
 ```
 
 Numbers are comparable only inside one table column: each job gets a different machine.
