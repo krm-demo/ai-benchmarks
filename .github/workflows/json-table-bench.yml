@@ -11,7 +11,7 @@ run-name: json-table-bench №${{ github.run_number }} (${{ github.event_name }}
 # Releases are kept forever; workflow runs, their summaries and artifacts expire after 90 days.
 # Moved here from the repository ai-misc-graalvm (2026-12-07) with its releases json-table-bench-8 and -9:
 # the number of a release is the run number + 9, so that new releases follow them, and
-# json-table-bench-9 is never deleted (the article jackson-vs-jq on krm-demo.org links to it).
+# json-table-bench-9 and -12 are never deleted (the article jackson-vs-jq on krm-demo.org links to them).
 
 on:
   push:
@@ -213,8 +213,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       KEEP: 5
-      # the release the article jackson-vs-jq links to
-      PINNED: json-table-bench-9
+      # the releases that the article jackson-vs-jq links to, separated by spaces
+      PINNED: json-table-bench-9 json-table-bench-12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -255,7 +255,7 @@ jobs:
       - name: Keep the ${{ env.KEEP }} newest benchmark releases
         run: |
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | select(.tag_name | startswith("json-table-bench-")) | select(.tag_name != env.PINNED) | "\(.created_at) \(.tag_name)"' \
+            --jq '.[] | select(.tag_name | startswith("json-table-bench-")) | select(.tag_name | IN((env.PINNED / " ")[]) | not) | "\(.created_at) \(.tag_name)"' \
             | sort -r | tail -n +$((KEEP + 1)) | while read -r _ tag; do
               echo "deleting $tag"
               gh release delete "$tag" --cleanup-tag --yes

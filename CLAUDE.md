@@ -44,7 +44,7 @@ Benchmarks of krm-demo, one folder each; see README.md:
 - `aurora-dynamodb-s3/` («Что тебе снится, крейсер Аврора?»), the article `crud-benchmark` of krm-demo.org;
 - `json-benchmark/` (Jackson in a native image, json-table), the article `jackson-vs-jq`; moved from
   `ai-misc-graalvm` on 2026-12-07. Its releases `json-table-bench-9` and `json-table-bench-12` are linked from the article:
-  never delete them. The workflow `json-table-bench` skips only the first when it prunes old releases (`PINNED`).
+  never delete them (the workflow `json-table-bench` skips both when it prunes old releases: `PINNED`).
 
 If `HANDOFF.md` exists in the root, read it first: it lists the open one-time steps and what is
 already done. Remove a step from it when it is done; delete the file when nothing is left.
